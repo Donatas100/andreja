@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12082a">
+  <title>ANDREJOS DARŽELIS — ŽAIDIMAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=18">
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <picture>
+      <source type="image/webp" srcset="../assets/hero.webp?v=24">
+      <img class="hero-art" src="../assets/hero.jpg?v=24" alt="" width="4096" height="2304" decoding="async">
+    </picture>
+    <div class="mist"></div>
+  </div>
+
+  <header class="top">
+    <a class="back" href="../">← DARŽELIS</a>
+    <div class="stars-pill" id="stars-pill" title="ŽVAIGŽDUTĖS">
+      <span class="star-icon" aria-hidden="true">★</span>
+      <span id="stars-count">0</span>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="view" id="view-hub" data-view="hub">
+      <p class="brand">ANDREJOS DARŽELIS</p>
+      <h1 class="hero-title">PASIRINK ŽAIDIMĄ</h1>
+      <p class="hero-sub">SKIEMENYS, SKAIČIAI IR MAGIŠKI PASAULIAI.</p>
+      <div class="menu">
+        <button class="menu-card syllables" type="button" data-go="syllables">
+          <span class="menu-orb syl" aria-hidden="true"></span>
+          <span class="menu-label">SKIEMENYS</span>
+          <span class="menu-hint">SURINK ŽODĮ</span>
+        </button>
+        <button class="menu-card train" type="button" data-go="train">
+          <span class="menu-orb train-orb" aria-hidden="true"></span>
+          <span class="menu-label">TRAUKINUKAS</span>
+          <span class="menu-hint">PAKRAUK VAGONUS</span>
+        </button>
+        <button class="menu-card math" type="button" data-go="math">
+          <span class="menu-orb math-orb" aria-hidden="true"></span>
+          <span class="menu-label">SKAIČIAI</span>
+          <span class="menu-hint">OBUOLIŲ KREPŠYS</span>
+        </button>
+        <button class="menu-card draw" type="button" data-go="draw">
+          <span class="menu-orb draw-orb" aria-hidden="true"></span>
+          <span class="menu-label">PASAULIAI</span>
+          <span class="menu-hint">KURK MAGIŠKĄ PASAULĮ</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-syllables" data-view="syllables">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">SURINK ŽODĮ</h2>
+      <p class="game-sub">PAŽIŪRĖK Į PAVEIKSLĖLĮ IR SUDĖK SKIEMENIS</p>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="syl-progress"></div></div>
+        <span class="progress-label" id="syl-round">1 / 12</span>
+      </div>
+      <div class="word-stage">
+        <button class="word-picture" type="button" id="syl-picture" aria-label="KLAUSYK ŽODŽIO">
+          <span class="word-emoji" id="syl-emoji" aria-hidden="true">🍎</span>
+        </button>
+        <button class="speak-btn" type="button" id="syl-speak" aria-label="IŠTARK ŽODĮ">KLAUSYK</button>
+        <div class="built" id="syl-built" aria-live="polite"></div>
+        <p class="target-hint" id="syl-hint" hidden></p>
+      </div>
+      <div class="syllable-bank" id="syl-bank"></div>
+      <div class="feedback" id="syl-feedback" hidden></div>
+      <div class="game-actions">
+        <button class="btn ghost" type="button" id="syl-clear">IŠ NAUJO</button>
+        <button class="btn primary" type="button" id="syl-check">TIKRINTI</button>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-train" data-view="train">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">SKIEMENŲ TRAUKINUKAS</h2>
+      <p class="game-sub">SPĖK PAKRAUTI SKIEMENĮ, KOL VAGONAS PRIE RAMPOS!</p>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="train-progress"></div></div>
+        <span class="progress-label" id="train-round">1 / 10</span>
+      </div>
+      <div class="word-stage train-stage">
+        <button class="word-picture word-picture-sm" type="button" id="train-picture" aria-label="KLAUSYK ŽODŽIO">
+          <span class="word-emoji" id="train-emoji" aria-hidden="true">🚂</span>
+        </button>
+        <button class="speak-btn" type="button" id="train-speak" aria-label="IŠTARK ŽODĮ">KLAUSYK</button>
+        <div class="train-scene">
+          <div class="train-dock" aria-hidden="true">
+            <span class="train-dock-flag">▼ PAKRAUK</span>
+          </div>
+          <div class="train-rail">
+            <div class="train-convoy" id="train-track"></div>
+          </div>
+        </div>
+        <div class="train-timer" aria-hidden="true">
+          <div class="train-timer-fill" id="train-timer"></div>
+        </div>
+      </div>
+      <div class="syllable-bank" id="train-bank"></div>
+      <div class="feedback" id="train-feedback" hidden></div>
+    </section>
+
+    <section class="view hidden" id="view-draw" data-view="draw">
+      <button class="nav-home world-nav" type="button" data-go="hub">← ŽAIDIMAI</button>
+
+      <div class="world-studio" id="world-studio">
+        <div class="world-picker" id="world-picker" role="group" aria-label="PASAULIAI"></div>
+
+        <div class="world-stage" id="world-stage">
+          <canvas id="world-bg" width="960" height="640" aria-hidden="true"></canvas>
+          <canvas id="world-paint" width="960" height="640" aria-label="MAGIŠKAS TEPTUKAS"></canvas>
+          <div class="world-stickers" id="world-stickers"></div>
+          <canvas id="world-fx" width="960" height="640" aria-hidden="true"></canvas>
+          <div class="world-sky" id="world-sky" aria-hidden="true"></div>
+          <div class="sticker-handles hidden" id="sticker-handles">
+            <button type="button" class="handle-btn" id="sticker-grow" aria-label="DIDINTI">➕</button>
+            <button type="button" class="handle-btn" id="sticker-shrink" aria-label="MAŽINTI">➖</button>
+            <button type="button" class="handle-btn" id="sticker-spin" aria-label="PASUKTI">🔄</button>
+            <button type="button" class="handle-btn" id="sticker-trash" aria-label="PAŠALINTI">🗑️</button>
+          </div>
+        </div>
+
+        <div class="world-dock" id="world-dock">
+          <div class="dock-row" id="world-brushes" role="group" aria-label="MAGIŠKI TEPTUKAI"></div>
+          <div class="dock-row stickers-dock" id="world-sticker-bank" role="group" aria-label="LIPDUKAI"></div>
+          <div class="dock-row mood-dock">
+            <div class="mood-group" id="world-time" role="group" aria-label="DIENA IR NAKTIS"></div>
+            <div class="mood-group" id="world-weather" role="group" aria-label="ORAS"></div>
+          </div>
+          <div class="dock-actions">
+            <button class="world-action" type="button" id="world-undo" aria-label="ATGAL"><span>↩️</span></button>
+            <button class="world-action" type="button" id="world-clear" aria-label="IŠVALYTI"><span>🧹</span></button>
+            <button class="world-action save" type="button" id="world-save" aria-label="PARSISIŲSTI"><span>💾</span></button>
+            <button class="world-action life" type="button" id="world-life" aria-label="ATGAIVINK PASAULĮ"><span>✨</span></button>
+          </div>
+        </div>
+
+        <button class="world-wake hidden" type="button" id="world-wake" aria-label="GRĮŽTI REDAGUOTI">🪄</button>
+      </div>
+    </section>
+
+    <section class="view hidden" id="view-math" data-view="math">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">OBUOLIŲ KREPŠYS</h2>
+      <p class="game-sub" id="math-prompt">SUSKAIČIUOK IR PASIRINK ATSAKYMĄ</p>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="math-progress"></div></div>
+        <span class="progress-label" id="math-round">1 / 20</span>
+      </div>
+      <p class="math-equation" id="math-equation"></p>
+      <div class="orchard" id="math-orchard" aria-hidden="true"></div>
+      <div class="answer-pad" id="math-pad"></div>
+      <div class="feedback" id="math-feedback" hidden></div>
+    </section>
+
+    <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true">
+      <div class="overlay-card">
+        <p class="overlay-stars" id="overlay-stars">★★★</p>
+        <h2 id="overlay-title">ŠAUNU!</h2>
+        <p id="overlay-text">SURINKAI ŽVAIGŽDUTES.</p>
+        <div class="overlay-actions">
+          <button class="btn primary" type="button" id="overlay-again">DAR KARTĄ</button>
+          <button class="btn ghost" type="button" data-go="hub">Į ŽAIDIMUS</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js?v=18"></script>
+</body>
+</html>

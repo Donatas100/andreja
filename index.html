@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12082a">
+  <meta name="description" content="Andrejos darželis 2027 — žaidimai, edukacijos ir augančios klasės-pasauliai.">
+  <title>Andreja — Darželis 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=29">
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <picture>
+      <source type="image/webp" srcset="assets/hero.webp?v=24">
+      <img class="hero-art" src="assets/hero.jpg?v=24" alt="" width="4096" height="2304" decoding="async" fetchpriority="high">
+    </picture>
+    <canvas id="stars"></canvas>
+    <div class="fairies" id="fairies"></div>
+    <div class="mist"></div>
+  </div>
+
+  <main class="stage" id="darzelis">
+    <div class="orbit-anchor" id="orbit-anchor">
+      <div class="orbit-field" id="orbit-field">
+        <svg class="orbit-rings" viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="50" rx="26" ry="23" />
+          <ellipse cx="50" cy="50" rx="36" ry="31" />
+          <ellipse cx="50" cy="50" rx="46" ry="40" />
+        </svg>
+
+        <a class="hub" href="zaidimai/" aria-label="Andrejos darželis 2027 — žaisti">
+          <span class="hub-planet" aria-hidden="true"></span>
+          <span class="hub-text">ANDREJOS<br>DARŽELIS<br>2027</span>
+        </a>
+
+        <div class="worlds-layer" id="worlds-layer">
+          <button class="world" type="button" data-world="1" aria-label="1 KLASĖ">
+            <span class="world-ball w1"></span>
+            <span class="world-name">1 KLASĖ</span>
+          </button>
+          <button class="world" type="button" data-world="2" aria-label="2 KLASĖ">
+            <span class="world-ball w2"></span>
+            <span class="world-name">2 KLASĖ</span>
+          </button>
+          <button class="world" type="button" data-world="3" aria-label="3 KLASĖ">
+            <span class="world-ball w3"></span>
+            <span class="world-name">3 KLASĖ</span>
+          </button>
+          <button class="world" type="button" data-world="4" aria-label="4 KLASĖ">
+            <span class="world-ball w4"></span>
+            <span class="world-name">4 KLASĖ</span>
+          </button>
+          <button class="world" type="button" data-world="5" aria-label="5 KLASĖ">
+            <span class="world-ball w5"></span>
+            <span class="world-name">5 KLASĖ</span>
+          </button>
+          <button class="world" type="button" data-world="more" aria-label="DAUGIAU KLASIŲ">
+            <span class="world-ball wmore">…</span>
+            <span class="world-name">DAUGIAU</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" hidden>ŠIS PASAULIS DAR MIEGA. GREITAI ATSIBŪS.</div>
+
+  <script src="app.js?v=28"></script>
+</body>
+</html>
