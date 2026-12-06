@@ -2519,6 +2519,10 @@
     state.music.timers.forEach((id) => clearTimeout(id));
     state.music.timers = [];
     state.music.playingDemo = false;
+    el.musicPads?.classList.remove('demoing');
+    el.musicPads?.querySelectorAll('.music-pad.pulse').forEach((btn) => {
+      btn.classList.remove('pulse');
+    });
   }
 
   function musicLater(fn, ms) {
@@ -2535,13 +2539,13 @@
     if (visual) pulseMusicPad(padIndex);
   }
 
-  function pulseMusicPad(padIndex) {
+  function pulseMusicPad(padIndex, holdMs) {
     const btn = el.musicPads?.querySelector(`[data-pad="${padIndex}"]`);
     if (!btn) return;
     btn.classList.remove('pulse');
     void btn.offsetWidth;
     btn.classList.add('pulse');
-    setTimeout(() => btn.classList.remove('pulse'), 220);
+    setTimeout(() => btn.classList.remove('pulse'), holdMs || 520);
   }
 
   function setMusicPrompt(text) {
@@ -2667,20 +2671,27 @@
     setMusicPadsEnabled(false);
     setMusicFeedback('', false);
     setMusicPrompt('KLAUSYK...');
+    el.musicPads?.classList.add('demoing');
     const seq = state.music.sequence;
+    const startDelay = 700;
+    const stepMs = 1100;
+    const holdMs = 650;
     seq.forEach((padIndex, i) => {
       musicLater(() => {
         if (state.view !== 'music') return;
-        playMusicNote(padIndex, true);
-      }, 420 + i * 620);
+        playTone(MUSIC_PADS[padIndex].freq, 0.55, 'triangle', 0.12);
+        playTone(MUSIC_PADS[padIndex].freq * 2, 0.3, 'sine', 0.04);
+        pulseMusicPad(padIndex, holdMs);
+      }, startDelay + i * stepMs);
     });
     musicLater(() => {
       if (state.view !== 'music' || state.music.mode !== 'echo') return;
+      el.musicPads?.classList.remove('demoing');
       state.music.playingDemo = false;
       state.music.locked = false;
       setMusicPadsEnabled(true);
       setMusicPrompt('DABAR TU! KARTOK.');
-    }, 420 + seq.length * 620 + 180);
+    }, startDelay + seq.length * stepMs + 280);
   }
 
   function onMusicPad(padIndex) {
