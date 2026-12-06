@@ -214,7 +214,7 @@
   function onWorldActivate(e) {
     e.preventDefault();
     e.stopPropagation();
-    showToast('Šis pasaulis dar miega. Greitai atsibūs.');
+    showToast('Šis pasaulis dar miega. Greitai atsibus.');
   }
 
   worlds.forEach((el) => {
