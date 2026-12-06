@@ -1,69 +1,79 @@
 /**
- * Soft kids BGM — warm Lithuanian pop vibe (simplified, original melodies).
- * Autoplay is blocked by browsers after reload → gentle tap gate.
- * Mute + duck during speech; preference in localStorage.
+ * Soft kids BGM — simplified "Gėlės" (Žemaitukai) feel from A–E–D chords
+ * (manoakordai.lt/akordai/zemaitukai-geles). Soft lead + bass, not a full cover.
+ * Autoplay blocked after reload → tap gate. Mute/duck in localStorage.
  */
 (() => {
   const KEY = 'andrejai-bgm-muted';
-  const MASTER = 0.062;
+  const MASTER = 0.06;
   const DUCK = 0.008;
 
-  // Note table
+  // A major (sheet chords: A E D)
   const N = {
-    G3: 196.0, A3: 220.0, B3: 246.94, C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
-    Fs4: 369.99, G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25,
-    F5: 698.46, Fs5: 739.99, G5: 783.99, A5: 880.0, R: 0,
+    A2: 110.0, D3: 146.83, E3: 164.81, Fs3: 185.0, Gs3: 207.65, A3: 220.0,
+    B3: 246.94, Cs4: 277.18, D4: 293.66, E4: 329.63, Fs4: 369.99, Gs4: 415.3,
+    A4: 440.0, B4: 493.88, Cs5: 554.37, D5: 587.33, E5: 659.25, Fs5: 739.99,
+    Gs5: 830.61, A5: 880.0, R: 0,
+  };
+
+  // Chord pads under melody (root → triad)
+  const CHORD = {
+    [N.A3]: [N.A3, N.Cs4, N.E4],
+    [N.E3]: [N.E3, N.Gs3, N.B3],
+    [N.D3]: [N.D3, N.Fs3, N.A3],
   };
 
   /**
-   * Original warm pop phrases (not copies of commercial tracks).
-   * Feel: soft accordion lead, singable leaps, I–V–vi–IV bounce.
-   * [melodyHz, beats, bassHz?]
+   * Simplified kids arrangement of "Gėlės" chorus/verse rhythm.
+   * Chords: A → E → D → E → A (Priedainis).
+   * [melodyHz, beats, bassHz]
    */
+  // Priedainis: "Visas gėles padovanosiu…"
+  const CHORUS = [
+    // Visas gėlės padov- (A) -anosiu (E)
+    [N.Cs5, 0.5, N.A3], [N.Cs5, 0.5, N.A3], [N.B4, 0.5, N.A3], [N.A4, 0.5, N.A3],
+    [N.A4, 0.5, N.E3], [N.B4, 0.5, N.E3], [N.Cs5, 0.5, N.E3], [N.B4, 0.5, N.E3],
+    // Dainom gyv- (D) -enimą papuošiu (E→A)
+    [N.A4, 0.5, N.D3], [N.A4, 0.5, N.D3], [N.B4, 0.5, N.E3], [N.Cs5, 0.5, N.E3],
+    [N.D5, 0.5, N.A3], [N.Cs5, 0.5, N.A3], [N.B4, 0.5, N.A3], [N.A4, 0.5, N.A3],
+    // Tu man vienintelė pas- (A) -auly (E)
+    [N.E5, 0.5, N.A3], [N.E5, 0.5, N.A3], [N.D5, 0.5, N.A3], [N.Cs5, 0.5, N.A3],
+    [N.B4, 0.5, N.E3], [N.A4, 0.5, N.E3], [N.Gs4, 1, N.E3],
+    // Be konkur- (D) -encijos pirmauji (E→A)
+    [N.A4, 0.5, N.D3], [N.B4, 0.5, N.D3], [N.Cs5, 0.5, N.E3], [N.D5, 0.5, N.E3],
+    [N.E5, 0.5, N.A3], [N.D5, 0.5, N.A3], [N.Cs5, 0.5, N.A3], [N.A4, 0.5, N.A3],
+    // Visas gėles padovanosiu (A→E)
+    [N.Cs5, 0.5, N.A3], [N.Cs5, 0.5, N.A3], [N.B4, 0.5, N.A3], [N.A4, 0.5, N.A3],
+    [N.A4, 0.5, N.E3], [N.B4, 0.5, N.E3], [N.Cs5, 0.5, N.E3], [N.E5, 0.5, N.E3],
+    // Dainom… papuošiu (D→E→A)
+    [N.Fs5, 0.5, N.D3], [N.E5, 0.5, N.D3], [N.D5, 0.5, N.E3], [N.Cs5, 0.5, N.E3],
+    [N.B4, 0.5, N.A3], [N.Cs5, 0.5, N.A3], [N.A4, 1, N.A3],
+    // Švieti ryškiau… žvaigždės (A→E)
+    [N.E5, 0.5, N.A3], [N.E5, 0.5, N.A3], [N.Fs5, 0.5, N.A3], [N.E5, 0.5, N.A3],
+    [N.D5, 0.5, N.E3], [N.Cs5, 0.5, N.E3], [N.B4, 1, N.E3],
+    // Tavęs aš niekad nepaleisiu (D→E→A)
+    [N.A4, 0.5, N.D3], [N.B4, 0.5, N.D3], [N.Cs5, 0.5, N.E3], [N.D5, 0.5, N.E3],
+    [N.E5, 0.5, N.A3], [N.Cs5, 0.5, N.A3], [N.A4, 1, N.A3],
+  ];
+
+  // Couplet feel: "Aš per dienas ir per naktis…"
+  const VERSE = [
+    [N.A4, 1, N.A3], [N.Cs5, 1, N.A3], [N.E5, 1, N.E3], [N.Cs5, 1, N.E3],
+    [N.D5, 1, N.D3], [N.Cs5, 1, N.E3], [N.B4, 1, N.A3], [N.A4, 1, N.A3],
+    [N.Cs5, 1, N.A3], [N.B4, 1, N.E3], [N.A4, 1, N.D3], [N.Gs4, 1, N.E3],
+    [N.A4, 2, N.A3], [N.R, 2, N.A3],
+    [N.E5, 1, N.A3], [N.D5, 1, N.E3], [N.Cs5, 1, N.D3], [N.B4, 1, N.E3],
+    [N.A4, 1, N.A3], [N.B4, 1, N.A3], [N.Cs5, 2, N.E3],
+    [N.D5, 1, N.D3], [N.Cs5, 1, N.E3], [N.B4, 1, N.A3], [N.A4, 1, N.A3],
+  ];
+
   const SONGS = {
-    // Hub — gift-song energy, mid tempo
-    hub: [
-      [N.G4, 1, N.G3], [N.B4, 1, N.G3], [N.D5, 1, N.D4], [N.G5, 1, N.D4],
-      [N.E5, 1, N.C4], [N.D5, 1, N.C4], [N.C5, 1, N.A3], [N.B4, 1, N.A3],
-      [N.A4, 1, N.D4], [N.B4, 1, N.D4], [N.C5, 1, N.G3], [N.D5, 1, N.G3],
-      [N.E5, 2, N.C4], [N.D5, 2, N.D4],
-      [N.G4, 1, N.G3], [N.A4, 1, N.G3], [N.B4, 1, N.E4], [N.C5, 1, N.E4],
-      [N.D5, 1, N.C4], [N.E5, 1, N.C4], [N.D5, 1, N.D4], [N.B4, 1, N.D4],
-      [N.C5, 1, N.A3], [N.B4, 1, N.A3], [N.A4, 1, N.D4], [N.G4, 1, N.D4],
-      [N.A4, 2, N.C4], [N.G4, 2, N.G3],
-      // chorus lift
-      [N.D5, 1, N.G3], [N.D5, 1, N.G3], [N.E5, 1, N.C4], [N.D5, 1, N.C4],
-      [N.C5, 1, N.A3], [N.B4, 1, N.A3], [N.A4, 2, N.D4],
-      [N.B4, 1, N.G3], [N.C5, 1, N.G3], [N.D5, 1, N.D4], [N.E5, 1, N.D4],
-      [N.D5, 1, N.C4], [N.C5, 1, N.C4], [N.B4, 2, N.G3],
-      [N.G5, 1, N.C4], [N.E5, 1, N.C4], [N.D5, 1, N.G3], [N.B4, 1, N.G3],
-      [N.C5, 1, N.A3], [N.A4, 1, N.A3], [N.G4, 2, N.G3],
-    ],
-    // Play — brighter bounce for games
-    play: [
-      [N.G4, 0.5, N.G3], [N.B4, 0.5, N.G3], [N.D5, 1, N.D4], [N.G5, 1, N.G3],
-      [N.Fs5, 1, N.D4], [N.E5, 1, N.C4], [N.D5, 2, N.G3],
-      [N.E5, 0.5, N.C4], [N.Fs5, 0.5, N.C4], [N.G5, 1, N.G3], [N.E5, 1, N.C4],
-      [N.D5, 1, N.D4], [N.B4, 1, N.G3], [N.A4, 2, N.D4],
-      [N.B4, 0.5, N.G3], [N.C5, 0.5, N.G3], [N.D5, 1, N.D4], [N.E5, 1, N.C4],
-      [N.D5, 1, N.G3], [N.C5, 1, N.A3], [N.B4, 2, N.G3],
-      [N.G5, 1, N.C4], [N.D5, 1, N.G3], [N.E5, 1, N.C4], [N.G5, 1, N.G3],
-      [N.A5, 1, N.D4], [N.G5, 1, N.G3], [N.Fs5, 1, N.D4], [N.D5, 1, N.D4],
-      [N.E5, 2, N.C4], [N.D5, 1, N.G3], [N.G4, 1, N.G3],
-    ],
-    // Calm — slower ballad for stories / quiet
-    calm: [
-      [N.G4, 2, N.G3], [N.B4, 2, N.G3], [N.A4, 2, N.D4], [N.G4, 2, N.D4],
-      [N.E4, 2, N.C4], [N.G4, 2, N.C4], [N.A4, 2, N.A3], [N.B4, 2, N.G3],
-      [N.D5, 2, N.D4], [N.C5, 2, N.C4], [N.B4, 2, N.G3], [N.A4, 2, N.D4],
-      [N.G4, 2, N.G3], [N.A4, 1, N.C4], [N.B4, 1, N.C4], [N.C5, 2, N.A3],
-      [N.B4, 2, N.G3], [N.A4, 2, N.D4], [N.G4, 4, N.G3],
-      [N.D5, 2, N.G3], [N.E5, 2, N.C4], [N.D5, 2, N.G3], [N.B4, 2, N.G3],
-      [N.C5, 2, N.A3], [N.A4, 2, N.D4], [N.G4, 4, N.G3],
-    ],
+    hub: CHORUS,
+    play: CHORUS,
+    calm: VERSE.concat(CHORUS.slice(0, 32)),
   };
 
-  const BPM = { hub: 100, play: 112, calm: 84 };
+  const BPM = { hub: 96, play: 104, calm: 82 };
 
   let ctx = null;
   let master = null;
@@ -133,21 +143,26 @@
     o.stop(t0 + dur + 0.04);
   }
 
-  /** Soft accordion / Lithuanian pop lead */
+  /** Soft pop lead + A/E/D chord pad (Gėlės sheet) */
   function playNote(mel, beats, bass, when) {
-    const bpm = BPM[pattern] || 100;
-    const dur = Math.max(0.14, (beats * 60) / bpm * 0.9);
+    const bpm = BPM[pattern] || 96;
+    const dur = Math.max(0.14, (beats * 60) / bpm * 0.88);
     if (mel) {
-      // accordion-ish: triangle + slightly detuned saw
-      tone(mel, dur, when, 0.17, 'triangle', 0);
-      tone(mel, dur * 0.95, when, 0.06, 'sawtooth', 7);
-      tone(mel * 2, dur * 0.45, when, 0.035, 'sine', 0);
-      // soft third harmony
-      tone(mel * 1.25, dur * 0.75, when + 0.015, 0.04, 'triangle', -4);
+      tone(mel, dur, when, 0.18, 'triangle', 0);
+      tone(mel, dur * 0.95, when, 0.055, 'sawtooth', 6);
+      tone(mel * 2, dur * 0.4, when, 0.03, 'sine', 0);
     }
     if (bass) {
-      tone(bass, dur * 1.05, when, 0.09, 'sine', 0);
-      tone(bass * 2, dur * 0.5, when, 0.03, 'triangle', 0);
+      tone(bass, dur * 1.08, when, 0.1, 'sine', 0);
+      tone(bass * 2, dur * 0.55, when, 0.035, 'triangle', 0);
+      const pad = CHORD[bass];
+      if (pad) {
+        // soft triad stab on chord changes / longer notes
+        if (beats >= 0.5) {
+          tone(pad[1], dur * 0.85, when, 0.035, 'triangle', 0);
+          tone(pad[2], dur * 0.85, when, 0.028, 'sine', 0);
+        }
+      }
     }
   }
 
