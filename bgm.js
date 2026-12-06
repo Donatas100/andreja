@@ -7,10 +7,11 @@
   const KEY = 'andrejai-bgm-muted';
   const POS_KEY = 'andrejai-bgm-t';
   const PLAY_KEY = 'andrejai-bgm-play';
-  const MASTER = 0.15; // quiet ambient background
-  const DUCK = 0.025;
-  const HOLD = 0.03;
-  const TRACK = 'audio/geles-gitara.mp3?v=3';
+  // File already encoded quiet for iOS (HTMLAudioElement.volume is unreliable there)
+  const MASTER = 0.85;
+  const DUCK = 0.2;
+  const HOLD = 0.25;
+  const TRACK = 'audio/geles-gitara.mp3?v=4';
 
   function parentBgm() {
     try {
@@ -362,6 +363,8 @@
       // frame.removeAttribute('src');
     }
     document.body.classList.remove('games-open');
+    // Main page should hear BGM again
+    setSuppressed(false);
     syncButtons();
     try {
       if (history.state && history.state.andrejaGames) history.back();

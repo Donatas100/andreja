@@ -646,12 +646,10 @@
     try {
       window.AndrejaBgm?.tryUnlock?.();
       window.AndrejaBgm?.setPattern(bgmPatternForView(name));
-      // Music game: no BGM at all (pads are the music)
-      window.AndrejaBgm?.setSuppressed?.(name === 'music');
-      // Keep BGM soft in speech-heavy games (stories list stays audible)
-      const quiet = name === 'syllables' || name === 'train' || name === 'math';
-      window.AndrejaBgm?.setHoldDuck(quiet);
-      if (!quiet && name !== 'music') window.AndrejaBgm?.unduck();
+      // BGM only on main hub page + games menu — nowhere inside a game
+      window.AndrejaBgm?.setSuppressed?.(name !== 'hub');
+      window.AndrejaBgm?.setHoldDuck?.(false);
+      if (name === 'hub') window.AndrejaBgm?.unduck?.();
     } catch (_) { /* ignore */ }
     if (name !== 'music') stopMusicTimers();
     if (name !== 'pet') stopPetLoop();
@@ -3608,11 +3606,6 @@
     state.stories.storyId = null;
     state.stories.page = 0;
     state.stories.playing = false;
-    try {
-      window.AndrejaBgm?.setHoldDuck?.(false);
-      window.AndrejaBgm?.unduck?.();
-      window.AndrejaBgm?.setPattern?.('calm');
-    } catch (_) { /* ignore */ }
     if (el.storiesTitle) el.storiesTitle.textContent = 'PASAKOS';
     if (el.storiesSub) el.storiesSub.textContent = 'PASIRINK PASAKĄ IR KLAUSYK';
     if (el.storiesList) el.storiesList.classList.remove('hidden');
@@ -3647,9 +3640,6 @@
     state.stories.storyId = id;
     state.stories.page = 0;
     state.stories.auto = true;
-    try {
-      window.AndrejaBgm?.setHoldDuck?.(true); // soft under narration
-    } catch (_) { /* ignore */ }
     if (el.storiesTitle) el.storiesTitle.textContent = story.title;
     if (el.storiesSub) el.storiesSub.textContent = 'KLAUSYK IR ŽIŪRĖK PAVEIKSLĖLIUS';
     if (el.storiesList) el.storiesList.classList.add('hidden');
