@@ -84,6 +84,7 @@
   let muted = localStorage.getItem(KEY) === '1';
   let ducked = false;
   let holdDuck = false;
+  let suppressed = false; // fully off (e.g. music game)
   let unduckTimer = 0;
   let gateEl = null;
   let gateShown = false;
@@ -127,7 +128,7 @@
   }
 
   function targetVol() {
-    if (muted || !started) return 0;
+    if (muted || !started || suppressed) return 0;
     if (ducked || holdDuck) return pattern === 'calm' ? HOLD * 0.7 : DUCK;
     if (pattern === 'calm') return MASTER * 0.65;
     if (pattern === 'play') return MASTER * 1.02;
@@ -174,6 +175,10 @@
     ensure();
     started = true;
     applyVol();
+    if (suppressed) {
+      syncButtons();
+      return;
+    }
     const p = audio.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
@@ -232,6 +237,22 @@
   function setHoldDuck(on) {
     holdDuck = !!on;
     applyVol();
+  }
+
+  function setSuppressed(on) {
+    suppressed = !!on;
+    if (!audio) ensure();
+    if (suppressed) {
+      persist(true);
+      applyVol();
+      if (audio && !audio.paused) audio.pause();
+    } else if (!muted && started) {
+      applyVol();
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } else {
+      applyVol();
+    }
   }
 
   function setPattern(name) {
@@ -423,6 +444,7 @@
     duck,
     unduck,
     setHoldDuck,
+    setSuppressed,
     setPattern,
     syncButtons,
     persist,
