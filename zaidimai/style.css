@@ -1825,6 +1825,55 @@ main {
 }
 
 /* ——— Robot programming ——— */
+.robot-menu {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.robot-pack {
+  appearance: none;
+  border: 1px solid rgba(192, 132, 252, 0.4);
+  cursor: pointer;
+  text-align: left;
+  background: var(--card);
+  backdrop-filter: blur(14px);
+  border-radius: var(--radius);
+  padding: 18px;
+  color: inherit;
+  font: inherit;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  row-gap: 2px;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.robot-pack:hover {
+  transform: translateY(-2px);
+  border-color: rgba(103, 232, 249, 0.55);
+}
+
+.robot-pack .pack-emoji {
+  grid-row: 1 / span 2;
+  font-size: 2rem;
+  align-self: center;
+  text-align: center;
+}
+
+.robot-pack .pack-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.robot-pack .pack-hint {
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
 .robot-board {
   --robot-cols: 5;
   display: grid;

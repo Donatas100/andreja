@@ -240,6 +240,11 @@
     storyNext: document.getElementById('story-next'),
     storyExit: document.getElementById('story-exit'),
     robotPrompt: document.getElementById('robot-prompt'),
+    robotTitle: document.getElementById('robot-title'),
+    robotMenu: document.getElementById('robot-menu'),
+    robotPlay: document.getElementById('robot-play'),
+    robotBack: document.getElementById('robot-back'),
+    robotExit: document.getElementById('robot-exit'),
     robotBoard: document.getElementById('robot-board'),
     robotProgram: document.getElementById('robot-program'),
     robotProgress: document.getElementById('robot-progress'),
@@ -320,6 +325,8 @@
     },
     robot: {
       ready: false,
+      packs: null,
+      packId: null,
       level: 0,
       program: [],
       pos: { x: 0, y: 0 },
@@ -3675,91 +3682,40 @@
   }
 
   /* ——— Robot programming (arrow sequences) ——— */
-  const ROBOT_LEVELS = [
-    {
-      name: 'EIK PRIE ŽVAIGŽDĖS',
-      map: [
-        'R...',
-        '....',
-        '....',
-        '...G',
-      ],
-    },
-    {
-      name: 'TIESIAI IR ŽEMYN',
-      map: [
-        'R....',
-        '.....',
-        '.....',
-        '....G',
-      ],
-    },
-    {
-      name: 'APLINK AKMENĮ',
-      map: [
-        'R.#.',
-        '..#.',
-        '....',
-        '...G',
-      ],
-    },
-    {
-      name: 'SIEK ŽVAIGŽDĘ',
-      map: [
-        'R...',
-        '.#..',
-        '.#..',
-        '..#G',
-      ],
-    },
-    {
-      name: 'ZIGZAGAS',
-      map: [
-        'R.#..',
-        '..#..',
-        '..#..',
-        '....G',
-      ],
-    },
-    {
-      name: 'KORIDORIUS',
-      map: [
-        'R#...',
-        '.#.#.',
-        '...#.',
-        '.###.',
-        '....G',
-      ],
-    },
-    {
-      name: 'LABIRINTAS',
-      map: [
-        'R..#.',
-        '##.#.',
-        '...#.',
-        '.###.',
-        '....G',
-      ],
-    },
-    {
-      name: 'ČEMPIONĖ',
-      map: [
-        'R...#',
-        '.##..',
-        '...#.',
-        '##...',
-        '..#.#',
-        '....G',
-      ],
-    },
-  ];
-
   const ROBOT_DIRS = {
     up: { x: 0, y: -1, icon: '↑' },
     down: { x: 0, y: 1, icon: '↓' },
     left: { x: -1, y: 0, icon: '←' },
     right: { x: 1, y: 0, icon: '→' },
   };
+
+  let robotPacksLoad = null;
+
+  function loadRobotPacks() {
+    if (state.robot.packs) return Promise.resolve(state.robot.packs);
+    if (robotPacksLoad) return robotPacksLoad;
+    robotPacksLoad = fetch('robot-levels.json', { cache: 'no-cache' })
+      .then((r) => r.json())
+      .then((data) => {
+        state.robot.packs = data || {};
+        return state.robot.packs;
+      })
+      .catch(() => {
+        state.robot.packs = {};
+        return state.robot.packs;
+      });
+    return robotPacksLoad;
+  }
+
+  function currentRobotPack() {
+    if (!state.robot.packs || !state.robot.packId) return null;
+    return state.robot.packs[state.robot.packId] || null;
+  }
+
+  function currentRobotLevels() {
+    const pack = currentRobotPack();
+    return (pack && pack.levels) || [];
+  }
 
   function stopRobotRun() {
     state.robot.token += 1;
@@ -3795,7 +3751,9 @@
   }
 
   function currentRobotLevel() {
-    return parseRobotLevel(ROBOT_LEVELS[state.robot.level] || ROBOT_LEVELS[0]);
+    const levels = currentRobotLevels();
+    const raw = levels[state.robot.level] || levels[0];
+    return raw ? parseRobotLevel(raw) : null;
   }
 
   function setRobotControlsEnabled(on) {
@@ -3819,7 +3777,7 @@
   }
 
   function updateRobotProgress() {
-    const total = ROBOT_LEVELS.length;
+    const total = currentRobotLevels().length || 1;
     const i = Math.min(state.robot.level + 1, total);
     if (el.robotRound) el.robotRound.textContent = `${i} / ${total}`;
     if (el.robotProgress) {
@@ -3840,7 +3798,7 @@
 
   function renderRobotBoard(trail) {
     const level = currentRobotLevel();
-    if (!el.robotBoard) return;
+    if (!el.robotBoard || !level) return;
     el.robotBoard.style.setProperty('--robot-cols', String(level.w));
     el.robotBoard.innerHTML = '';
     const trailSet = new Set((trail || []).map((p) => `${p.x},${p.y}`));
@@ -3869,31 +3827,87 @@
     }
   }
 
-  function startRobot() {
+  async function startRobot() {
     state.lastGame = 'robot';
     setupRobotUi();
-    state.robot.level = 0;
-    loadRobotLevel();
+    if (el.robotPrompt) el.robotPrompt.textContent = 'KRAUNAMA...';
+    await loadRobotPacks();
+    showRobotMenu();
   }
 
   function setupRobotUi() {
     if (state.robot.ready) return;
     state.robot.ready = true;
+    document.querySelectorAll('[data-robot-pack]').forEach((btn) => {
+      btn.addEventListener('click', () => openRobotPack(btn.dataset.robotPack));
+    });
     document.querySelectorAll('.robot-arrow').forEach((btn) => {
       btn.addEventListener('click', () => addRobotStep(btn.dataset.dir));
     });
     el.robotUndo?.addEventListener('click', undoRobotStep);
     el.robotClear?.addEventListener('click', clearRobotProgram);
     el.robotRun?.addEventListener('click', runRobotProgram);
+    el.robotExit?.addEventListener('click', () => {
+      stopRobotRun();
+      showRobotMenu();
+    });
+    el.robotBack?.addEventListener('click', (e) => {
+      if (state.robot.packId) {
+        e.preventDefault();
+        e.stopPropagation();
+        stopRobotRun();
+        showRobotMenu();
+      }
+    }, true);
+  }
+
+  function showRobotMenu() {
+    stopRobotRun();
+    state.robot.packId = null;
+    state.robot.level = 0;
+    state.robot.program = [];
+    if (el.robotTitle) el.robotTitle.textContent = 'ROBOTUKAS';
+    if (el.robotPrompt) el.robotPrompt.textContent = 'PASIRINK SUNKUMĄ';
+    if (el.robotMenu) el.robotMenu.classList.remove('hidden');
+    if (el.robotPlay) el.robotPlay.classList.add('hidden');
+    if (el.robotBack) el.robotBack.setAttribute('data-go', 'hub');
+    // refresh pack hints with room counts
+    document.querySelectorAll('[data-robot-pack]').forEach((btn) => {
+      const id = btn.dataset.robotPack;
+      const pack = state.robot.packs?.[id];
+      const hint = btn.querySelector('.pack-hint');
+      if (pack && hint) {
+        const n = (pack.levels || []).length;
+        hint.textContent = `${n} KAMBARIŲ · ${pack.hint || ''}`.trim();
+      }
+    });
+  }
+
+  function openRobotPack(packId) {
+    const pack = state.robot.packs?.[packId];
+    if (!pack || !(pack.levels || []).length) return;
+    state.robot.packId = packId;
+    state.robot.level = 0;
+    if (el.robotTitle) el.robotTitle.textContent = pack.title || 'ROBOTUKAS';
+    if (el.robotMenu) el.robotMenu.classList.add('hidden');
+    if (el.robotPlay) el.robotPlay.classList.remove('hidden');
+    if (el.robotBack) el.robotBack.removeAttribute('data-go');
+    loadRobotLevel();
   }
 
   function loadRobotLevel() {
     stopRobotRun();
     const level = currentRobotLevel();
+    if (!level) {
+      showRobotMenu();
+      return;
+    }
     state.robot.program = [];
     state.robot.pos = { ...level.start };
     updateRobotProgress();
-    if (el.robotPrompt) el.robotPrompt.textContent = level.name;
+    if (el.robotPrompt) {
+      el.robotPrompt.textContent = `KAMBARYS: ${level.name}`;
+    }
     setRobotFeedback('', false);
     renderRobotProgram();
     renderRobotBoard();
@@ -3902,7 +3916,8 @@
 
   function addRobotStep(dir) {
     if (state.robot.running || !ROBOT_DIRS[dir]) return;
-    if (state.robot.program.length >= 20) {
+    const maxSteps = state.robot.packId === 'hard' ? 28 : 20;
+    if (state.robot.program.length >= maxSteps) {
       setRobotFeedback('PER DAUG ŽINGSNIŲ', true);
       return;
     }
@@ -3925,7 +3940,7 @@
     if (state.robot.running) return;
     state.robot.program = [];
     const level = currentRobotLevel();
-    state.robot.pos = { ...level.start };
+    if (level) state.robot.pos = { ...level.start };
     setRobotFeedback('', false);
     renderRobotProgram();
     renderRobotBoard();
@@ -3937,6 +3952,7 @@
     stopRobotRun();
     const token = ++state.robot.token;
     const level = currentRobotLevel();
+    if (!level) return;
     state.robot.running = true;
     state.robot.pos = { ...level.start };
     setRobotControlsEnabled(false);
@@ -3961,7 +3977,7 @@
           robotLater(() => {
             if (token !== state.robot.token) return;
             state.robot.level += 1;
-            if (state.robot.level >= ROBOT_LEVELS.length) finishRobot();
+            if (state.robot.level >= currentRobotLevels().length) finishRobot();
             else loadRobotLevel();
           }, 900);
         } else {
@@ -4015,7 +4031,13 @@
 
   function finishRobot() {
     if (el.robotProgress) el.robotProgress.style.width = '100%';
-    showOverlay('ROBOTŲ ČEMPIONĖ!', 'VISI LYGIŲ ĮVEIKTI!', 5);
+    const pack = currentRobotPack();
+    const title = pack?.title || '';
+    showOverlay(
+      'ROBOTŲ ČEMPIONĖ!',
+      title ? `${title}: VISI KAMBARIAI ĮVEIKTI!` : 'VISI KAMBARIAI ĮVEIKTI!',
+      5
+    );
     speakPhrase('cempione', 'Čempionė!');
   }
 
@@ -4079,8 +4101,10 @@
     else if (state.lastGame === 'memory') startMemory();
     else if (state.lastGame === 'habitat') startHabitat();
     else if (state.lastGame === 'stories') startStories();
-    else if (state.lastGame === 'robot') startRobot();
-    else startSyllables();
+    else if (state.lastGame === 'robot') {
+      if (state.robot.packId) openRobotPack(state.robot.packId);
+      else startRobot();
+    } else startSyllables();
   });
 
   // Chrome loads voices async
