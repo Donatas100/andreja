@@ -644,6 +644,7 @@
     });
     el.overlay.classList.add('hidden');
     try {
+      window.AndrejaBgm?.tryUnlock?.();
       window.AndrejaBgm?.setPattern(bgmPatternForView(name));
       // Keep BGM almost silent in speech-heavy games
       const quiet = name === 'syllables' || name === 'train' || name === 'stories' || name === 'math';

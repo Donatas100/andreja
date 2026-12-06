@@ -214,10 +214,15 @@
   function onWorldActivate(e) {
     e.preventDefault();
     e.stopPropagation();
+    try { window.AndrejaBgm?.tryUnlock?.(); } catch (_) { /* ignore */ }
     showToast('Šis pasaulis dar miega. Greitai atsibus.');
   }
 
   worlds.forEach((el) => {
     el.addEventListener('pointerup', onWorldActivate);
   });
+
+  document.querySelector('.hub')?.addEventListener('pointerdown', () => {
+    try { window.AndrejaBgm?.tryUnlock?.(); } catch (_) { /* ignore */ }
+  }, { passive: true });
 })();
