@@ -502,7 +502,7 @@
     }
   }
 
-  function playUrl(url, fallbackText, onDone) {
+  function playUrl(url, fallbackText, onDone, maxMs) {
     const token = audio.token;
     let settled = false;
     const finish = () => {
@@ -535,7 +535,8 @@
         });
       }
       clearTimeout(audio.endingTimer);
-      audio.endingTimer = setTimeout(finish, 4000);
+      const safety = maxMs || Math.max(4000, String(fallbackText || '').length * 90);
+      audio.endingTimer = setTimeout(finish, safety);
     } catch (_) {
       speakBrowser(fallbackText, finish);
     }
@@ -3446,108 +3447,25 @@
     speakPhrase(win ? 'cempione' : 'puiku', win ? 'Čempionė!' : 'Puiku!');
   }
 
-  /* ——— Stories (narrated picture books) ——— */
-  const STORIES = [
-    {
-      id: 'dragon',
-      title: 'AUKSINIS KIAUŠINIS',
-      meta: '5 SCENOS · DRAKONIUKAS',
-      cover: '../assets/stories/story-dragon-1.jpg',
-      pages: [
-        {
-          img: '../assets/stories/story-dragon-1.jpg',
-          say: 'Giliai miške, tarp žėrinčių žiburėlių, gulėjo auksinis kiaušinis.',
-          show: 'GILIAI MIŠKE GULĖJO AUKSINIS KIAUŠINIS.',
-        },
-        {
-          img: '../assets/stories/story-dragon-1.jpg',
-          say: 'Maža Andreja šildė kiaušinį šiltais delnais ir švelniai dainavo.',
-          show: 'ANDREJA ŠILDĖ KIAUŠINĮ IR ŠVELNIAI DAINAVO.',
-        },
-        {
-          img: '../assets/stories/story-dragon-2.jpg',
-          say: 'Trinkt! Kiaušinis sutrūko, ir išlindo mažytis violetinis drakoniukas.',
-          show: 'TRINKT! IŠLINDĘS DRAKONIUKAS PASISVEIKINO.',
-        },
-        {
-          img: '../assets/stories/story-dragon-2.jpg',
-          say: 'Drakoniukas plazdeno sparneliais, juokėsi ir mokėsi skraidyti.',
-          show: 'DRAKONIUKAS MOKĖSI SKRAIDYTI IR JUOKĖSI.',
-        },
-        {
-          img: '../assets/stories/story-dragon-2.jpg',
-          say: 'Nuo tos dienos jie abu saugojo miško magiją. Pasakos pabaiga.',
-          show: 'JIE SAUGOJO MIŠKO MAGIJĄ. PASAKOS PABAIGA.',
-        },
-      ],
-    },
-    {
-      id: 'moon',
-      title: 'ZUIKIS IR MĖNULIS',
-      meta: '5 SCENOS · NAKTIS',
-      cover: '../assets/stories/story-moon-1.jpg',
-      pages: [
-        {
-          img: '../assets/stories/story-moon-1.jpg',
-          say: 'Ant kalnelio sėdėjo zuikis ir žiūrėjo į didelį šviesų mėnulį.',
-          show: 'ZUIKIS ŽIŪRĖJO Į DIDELĮ ŠVIESŲ MĖNULĮ.',
-        },
-        {
-          img: '../assets/stories/story-moon-1.jpg',
-          say: 'Zuikiui pasirodė, kad mėnulis šypsosi ir moja žvaigždėmis.',
-          show: 'MĖNULIS LYGTUM ŠYPSOSI ŽVAIGŽDĖMIS.',
-        },
-        {
-          img: '../assets/stories/story-moon-2.jpg',
-          say: 'Zuikis pasiėmė mažą žibintuvėlį ir patraukė takeliu į dangų sapnuose.',
-          show: 'ZUIKIS SU ŽIBINTUVĖLIU IŠKELIAVO SAPNE.',
-        },
-        {
-          img: '../assets/stories/story-moon-2.jpg',
-          say: 'Ten mėnulis padovanojo jam švelnią sidabrinę plunksną.',
-          show: 'MĖNULIS PADOVANOJO SIDABRINĘ PLUNKSĄ.',
-        },
-        {
-          img: '../assets/stories/story-moon-1.jpg',
-          say: 'Rytą zuikis pabudo laimingas. Dabar jis visada turėjo šviesos. Pasakos pabaiga.',
-          show: 'RYTĄ ZUIKIS PABUDO LAIMINGAS. PASAKOS PABAIGA.',
-        },
-      ],
-    },
-    {
-      id: 'star',
-      title: 'JŪROS ŽVAIGŽDĖ',
-      meta: '5 SCENOS · JŪRA',
-      cover: '../assets/stories/story-star-1.jpg',
-      pages: [
-        {
-          img: '../assets/stories/story-star-1.jpg',
-          say: 'Smėlėtame dugne gyveno linksma oranžinė jūros žvaigždė.',
-          show: 'DUGNĖ GYVENO LINKSMA JŪROS ŽVAIGŽDĖ.',
-        },
-        {
-          img: '../assets/stories/story-star-1.jpg',
-          say: 'Ji svajojo pamatyti saulę virš bangų ir nudažyti vandenį auksu.',
-          show: 'JI SVAJOJO PAMATYTI SAULĘ VIRŠ BANGŲ.',
-        },
-        {
-          img: '../assets/stories/story-star-2.jpg',
-          say: 'Draugiški delfinai pakėlė žvaigždę aukštyn, arčiau šviesos.',
-          show: 'DELFINAI PAKĖLĖ ŽVAIGŽDĘ ARČIAU ŠVIESOS.',
-        },
-        {
-          img: '../assets/stories/story-star-2.jpg',
-          say: 'Patekėjo saulė, ir visa jūra sušvito šilta oranžine šviesa.',
-          show: 'JŪRA SUŠVITO ŠILTA ORANŽINE ŠVIESA.',
-        },
-        {
-          img: '../assets/stories/story-star-2.jpg',
-          say: 'Žvaigždė grįžo namo su širdimi pilna saulės. Pasakos pabaiga.',
-          show: 'ŽVAIGŽDĖ GRIŽO NAMO LAIMINGA. PASAKOS PABAIGA.',
-        },
-      ],
-    },
-  ];
+  /* ——— Stories (narrated picture books, Gemini TTS) ——— */
+  let STORIES = [];
+  let storiesLoad = null;
+
+  function loadStoriesData() {
+    if (STORIES.length) return Promise.resolve(STORIES);
+    if (storiesLoad) return storiesLoad;
+    storiesLoad = fetch('stories/data.json', { cache: 'no-cache' })
+      .then((r) => r.json())
+      .then((data) => {
+        STORIES = Array.isArray(data.stories) ? data.stories : [];
+        return STORIES;
+      })
+      .catch(() => {
+        STORIES = [];
+        return STORIES;
+      });
+    return storiesLoad;
+  }
 
   function stopStoryPlayback() {
     state.stories.token += 1;
@@ -3566,41 +3484,24 @@
     return story.pages[state.stories.page] || null;
   }
 
-  function speakStoryLine(text, onDone) {
-    const token = ++audio.token;
+  function speakStoryLine(page, onDone) {
+    ++audio.token;
     clearTimeout(audio.endingTimer);
-    try {
-      if (!window.speechSynthesis) {
-        if (onDone) onDone();
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'lt-LT';
-      u.rate = 0.84;
-      u.pitch = 1.05;
-      const voices = window.speechSynthesis.getVoices();
-      const lt = voices.find((v) => /^lt/i.test(v.lang));
-      if (lt) u.voice = lt;
-      let settled = false;
-      const finish = () => {
-        if (settled || token !== audio.token) return;
-        settled = true;
-        clearTimeout(audio.endingTimer);
-        if (onDone) onDone();
-      };
-      u.onend = finish;
-      u.onerror = finish;
-      window.speechSynthesis.speak(u);
-      audio.endingTimer = setTimeout(finish, Math.max(2500, String(text).length * 160));
-    } catch (_) {
-      if (onDone) onDone();
+    const text = page?.say || '';
+    const url = page?.audio;
+    if (url) {
+      // Gemini WAV — long safety window; onended advances when clip finishes
+      playUrl(url, text, onDone, Math.max(18000, text.length * 160));
+      return;
     }
+    speakBrowser(text, onDone);
   }
 
-  function startStories() {
+  async function startStories() {
     state.lastGame = 'stories';
     setupStoriesUi();
+    if (el.storiesSub) el.storiesSub.textContent = 'KRAUNAMA...';
+    await loadStoriesData();
     showStoriesList();
   }
 
@@ -3709,7 +3610,7 @@
     const localToken = ++state.stories.token;
     state.stories.playing = true;
     updateStoryPlayButton();
-    speakStoryLine(page.say, () => {
+    speakStoryLine(page, () => {
       if (localToken !== state.stories.token) return;
       state.stories.playing = false;
       updateStoryPlayButton();

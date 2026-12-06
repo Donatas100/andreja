@@ -1,0 +1,244 @@
+{
+  "stories": [
+    {
+      "id": "dragon",
+      "title": "AUKSINIS KIAUŠINIS",
+      "meta": "PAMOKA: KANTRYBĖ IR RŪPESTIS · ~4 MIN",
+      "cover": "../assets/stories/story-dragon-1.jpg",
+      "pages": [
+        {
+          "img": "../assets/stories/story-dragon-1.jpg",
+          "audio": "audio/stories/dragon-0.wav",
+          "say": "Kartą, giliai magiškame miške, tarp švelnių žiburėlių ir kvepiančių samanos, gulėjo auksinis kiaušinis. Jis blizgėjo taip gražiai, kad lapai šypsojosi, o paukščiai tyliai dainavo apie būsimą stebuklą.",
+          "show": "MAGIŠKAME MIŠKE GULĖJO AUKSINIS KIAUŠINIS."
+        },
+        {
+          "img": "../assets/stories/story-dragon-3.jpg",
+          "audio": "audio/stories/dragon-1.wav",
+          "say": "Maža Andreja rado kiaušinį ir labai apsidžiaugė. Ji panoro, kad drakoniukas išsiristų iškart. Šildyk greičiau, greičiau! — šaukė ji, trypdama kojomis, nes laukti jai atrodė per sunku.",
+          "show": "ANDREJA NORĖJO, KAD DRAKONIUKAS IŠSIRISTŲ IŠKART."
+        },
+        {
+          "img": "../assets/stories/story-dragon-2.jpg",
+          "audio": "audio/stories/dragon-2.wav",
+          "say": "Bet kiaušinis tylėjo. Andreja supyko ir papurtė jį. Tada miško vėjelis švelniai pašnibždėjo: kantrybės, mažyte. Geriems dalykams reikia laiko, lygiai kaip gėlei reikia saulės, vandens ir ramybės.",
+          "show": "VĖJELIS ŠNIBŽDĖJO: GEREMS DALYKAMS REIKIA LAIKO."
+        },
+        {
+          "img": "../assets/stories/story-dragon-1.jpg",
+          "audio": "audio/stories/dragon-3.wav",
+          "say": "Andreja atsiduso ir paniro į ramybę. Ji nusprendė rūpintis kitaip: ne skubėti, o būti šalia. Kiekvieną rytą šildė kiaušinį delnais, dainavo ramias daineles ir laukė be pykčio.",
+          "show": "JI NUSPRENDĖ RŪPINTIS — NE SKUBĖTI, O BŪTI ŠALIA."
+        },
+        {
+          "img": "../assets/stories/story-dragon-3.jpg",
+          "audio": "audio/stories/dragon-4.wav",
+          "say": "Ji klojo minkštas samanas, saugojo nuo lietaus bei vėjo, o vakare šnibždėdavo: aš tavęs laukiu. Tu saugus. Aš niekur neisiu, net jei užtruks ilgai.",
+          "show": "JI SAUGOJO KIAUŠINĮ IR ŠNIBŽDĖJO: AŠ TAVĘS LAUKIU."
+        },
+        {
+          "img": "../assets/stories/story-dragon-2.jpg",
+          "audio": "audio/stories/dragon-5.wav",
+          "say": "Kartais būdavo nuobodu. Kartais norėjosi bėgti žaisti su draugais. Bet Andreja prisiminė: rūpestis — tai ne vienas didelis darbas, o mažos šiltos akimirkos, kartojamos su meile kiekvieną dieną.",
+          "show": "RŪPESTIS — TAI MAŽOS ŠILTOS AKIMIRKOS KIEKVIENĄ DIENĄ."
+        },
+        {
+          "img": "../assets/stories/story-dragon-1.jpg",
+          "audio": "audio/stories/dragon-6.wav",
+          "say": "Vieną vakarą kiaušinis sujudėjo. Paskui dar kartą. Andreja nenusigando — ji šypsojosi, apglėbė kiaušinį abiem rankom ir laukė ramiai, kaip moko miškas ir vėjelis.",
+          "show": "KIAUŠINIS SUJUDĖJO. ANDREJA RAMIAI LAUKĖ."
+        },
+        {
+          "img": "../assets/stories/story-dragon-3.jpg",
+          "audio": "audio/stories/dragon-7.wav",
+          "say": "Trinkt! Kiaušinis atsivėrė, ir išlindo mažytis violetinis drakoniukas. Jis pažvelgė į Andreją, suvirpino sparnelius ir švelniai pukštelėjo jai į nosį, tarsi sakydamas ačiū, kad laukei.",
+          "show": "TRINKT! IŠLINDĘS DRAKONIUKAS PASISVEIKINO."
+        },
+        {
+          "img": "../assets/stories/story-dragon-2.jpg",
+          "audio": "audio/stories/dragon-8.wav",
+          "say": "Drakoniukas dar nemokėjo skraidyti. Jis krisdavo, keldavosi ir bandė vėl. Andreja plojo rankomis: bandyk dar kartą, tu gali! Aš šalia. Mes mokomės kartu, be skubėjimo.",
+          "show": "DRAKONIUKAS MOKĖSI SKRAIDYTI. ANDREJA SKATINO JĮ."
+        },
+        {
+          "img": "../assets/stories/story-dragon-1.jpg",
+          "audio": "audio/stories/dragon-9.wav",
+          "say": "Kartais drakoniukas norėjo visko iškart ir pyko ant savo sparnelių. Tada Andreja juokėsi: prisimink kiaušinį. Geriems dalykams reikia laiko. Ir drakoniukas vėl bandė švelniau.",
+          "show": "GERIEMS DALYKAMS REIKIA LAIKO — IR SKRAIDYMUI."
+        },
+        {
+          "img": "../assets/stories/story-dragon-3.jpg",
+          "audio": "audio/stories/dragon-10.wav",
+          "say": "Po daugelio bandymų drakoniukas pakilo virš medžių. Jie juokėsi po žvaigždėmis. Andreja suprato: kantrybė ir rūpestis padeda užaugti gražiausiems stebuklams — ir tikrai draugystei.",
+          "show": "KANTRYBĖ IR RŪPESTIS PADEDA UŽAUGTI STEBUKLAMS."
+        },
+        {
+          "img": "../assets/stories/story-dragon-2.jpg",
+          "audio": "audio/stories/dragon-11.wav",
+          "say": "Nuo tada jie saugojo mišką kartu. O kai kas nors skubėdavo, Andreja sakydavo: palauk. Geri dalykai ateina tiems, kas moka laukti, rūpintis ir tikėti. Pasakos pabaiga.",
+          "show": "GERI DALYKAI ATEINA TIEMS, KAS MOKA LAUKTI IR RŪPINTIS."
+        }
+      ]
+    },
+    {
+      "id": "moon",
+      "title": "ZUIKIS IR MĖNULIS",
+      "meta": "PAMOKA: DALINKIS IR PRAŠYK PAGALBOS · ~4 MIN",
+      "cover": "../assets/stories/story-moon-1.jpg",
+      "pages": [
+        {
+          "img": "../assets/stories/story-moon-1.jpg",
+          "audio": "audio/stories/moon-0.wav",
+          "say": "Ant kalnelio gyveno zuikis, kuris labai mylėjo naktį. Jam patiko žvaigždės, tyluma, vėsus oras ir didelis šviesus mėnulis, kuris atrodė lyg geras draugas danguje.",
+          "show": "ZUIKIS MYLĖJO NAKTĮ IR DIDELĮ ŠVIESŲ MĖNULĮ."
+        },
+        {
+          "img": "../assets/stories/story-moon-2.jpg",
+          "audio": "audio/stories/moon-1.wav",
+          "say": "Vieną vakarą jo žibintuvėlis užgeso. Takelis tapo tamsus ir nepažįstamas. Zuikis išsigando ir pamanė: aš pats viską turiu sutvarkyti. Pagalbos prašyti negaliu, nes būsiu silpnas.",
+          "show": "ŽIBINTUVĖLIS UŽGESO. ZUIKIS IŠSIGANDO TAMSOJE."
+        },
+        {
+          "img": "../assets/stories/story-moon-3.jpg",
+          "audio": "audio/stories/moon-2.wav",
+          "say": "Jis bandė eiti vienas, bet klydo kelią tarp krūmų. Pelėda paklausė: gal nori pagalbos? Zuikis išdidžiai atsakė: ne, aš galiu pats. Aš stiprus ir man nieko nereikia.",
+          "show": "PELĖDA SIŪLĖ PAGALBĄ, BET ZUIKIS NORĖJO VIENAS."
+        },
+        {
+          "img": "../assets/stories/story-moon-1.jpg",
+          "audio": "audio/stories/moon-3.wav",
+          "say": "Kuo toliau ėjo, tuo labiau drebėjo. Širdelė plakė greitai. Pagaliau zuikis pažvelgė į mėnulį, nuleido ausis ir švelniai tarė: mėnuli, man reikia pagalbos. Aš bijau eiti vienas.",
+          "show": "ZUIKIS PAGALIAU PAPRAŠĖ PAGALBOS."
+        },
+        {
+          "img": "../assets/stories/story-moon-2.jpg",
+          "audio": "audio/stories/moon-4.wav",
+          "say": "Mėnulis nusišypsojo ir nuleido sidabrinę šviesos juostą. Kartu atskubėjo voverė, ežiukas ir pelėda su žiburėliais. Niekas nesityčiojo, kad jis paprašė. Visi tik apsidžiaugė galėdami padėti.",
+          "show": "MĖNULIS IR DRAUGAI ATNEŠĖ ŠVIESĄ."
+        },
+        {
+          "img": "../assets/stories/story-moon-3.jpg",
+          "audio": "audio/stories/moon-5.wav",
+          "say": "Zuikis norėjo visą šviesą pasilikti sau, kad vėl jaustųsi saugus. Bet voverė pasakė: jei pasidalinsime, visiems bus jaukiau eiti namo. Šviesa auga, kai ją dalijame su kitais.",
+          "show": "JEI PASIDALINSIME, VISIEMS BUS JAUKIAU."
+        },
+        {
+          "img": "../assets/stories/story-moon-1.jpg",
+          "audio": "audio/stories/moon-6.wav",
+          "say": "Zuikis pagalvojo ir padalijo šviesą. Kiekvienas gavo po trupinėlį spindesio. Takelis sužibo kaip karoliukai, ir net naktiniai vabalėliai ėmė šokti aplinkui iš džiaugsmo.",
+          "show": "ZUIKIS PADALIJO ŠVIESĄ — TAKELIS SUŽIBO."
+        },
+        {
+          "img": "../assets/stories/story-moon-2.jpg",
+          "audio": "audio/stories/moon-7.wav",
+          "say": "Kartu jie rado kelią greičiau nei zuikis būtų radęs vienas. Juokas miške skambėjo garsiau už baimę. Zuikis pajuto, koks šiltas ir saugus yra draugų buvimas šalia.",
+          "show": "KARTU JIE RADĘ KELIĄ GREIČIAU NEI VIENAS."
+        },
+        {
+          "img": "../assets/stories/story-moon-3.jpg",
+          "audio": "audio/stories/moon-8.wav",
+          "say": "Ežiukas tarė: prašyti pagalbos nėra silpnybė. Tai drąsa. O dalytis — tai meilė. Zuikis linktelėjo. Dabar jis tai žinojo ne tik galva, bet ir širdimi.",
+          "show": "PRAŠYTI PAGALBOS — TAI DRĄSA. DALYTIS — TAI MEILĖ."
+        },
+        {
+          "img": "../assets/stories/story-moon-1.jpg",
+          "audio": "audio/stories/moon-9.wav",
+          "say": "Rytą zuikis pabudo laimingas. Jis sau pažadėjo: kai sunku — prašysiu pagalbos. O kai turiu gėrio — dalinsiuosi su draugais. Tada naktis niekada nebus per tamsų.",
+          "show": "KAI SUNKU — PRAŠYK PAGALBOS. KAI TURI — DALINKIS."
+        },
+        {
+          "img": "../assets/stories/story-moon-2.jpg",
+          "audio": "audio/stories/moon-10.wav",
+          "say": "Kitą naktį jis pats pasiūlė šviesą mažam paukšteliui, kuris buvo paklydęs. Ir vėl miškas sužibo — šįkart nuo jo gerumo ir drąsos prašyti bei dalytis.",
+          "show": "JIS PATS PASIŪLĖ ŠVIESĄ PAKLYDUSIAM DRAUGUI."
+        },
+        {
+          "img": "../assets/stories/story-moon-3.jpg",
+          "audio": "audio/stories/moon-11.wav",
+          "say": "Nuo tada naktys nebeatrodė baisios. Nes tikra šviesa auga, kai ją dalijamės su draugais, ir kai drįstame pasakyti: man reikia tavęs. Pasakos pabaiga.",
+          "show": "TIKRA ŠVIESA AUGA, KAI JĄ DALIJAMĖS. PASAKOS PABAIGA."
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "title": "JŪROS ŽVAIGŽDĖ",
+      "meta": "PAMOKA: MAŽA PAGALBA YRA DIDELĖ · ~4 MIN",
+      "cover": "../assets/stories/story-star-1.jpg",
+      "pages": [
+        {
+          "img": "../assets/stories/story-star-1.jpg",
+          "audio": "audio/stories/star-0.wav",
+          "say": "Smėlėtame jūros dugne gyveno linksma oranžinė žvaigždė. Ji mėgo stebėti žuveles, koralus, burbuliukus ir saulės spindulius, kurie šokdavo vandenyje kaip auksiniai siūlai.",
+          "show": "DUGNĖ GYVENO LINKSMA ORANŽINĖ JŪROS ŽVAIGŽDĖ."
+        },
+        {
+          "img": "../assets/stories/story-star-3.jpg",
+          "audio": "audio/stories/star-1.wav",
+          "say": "Vieną dieną didelės bangos išmetė ant kranto daugybę mažų žvaigždžių. Jos džiūvo saulėje, liūdėjo ir laukė pagalbos. Oras darėsi vis karštesnis, o vanduo atrodė toli.",
+          "show": "ANT KRANTO DŽIŪVO DAUGYBĖ MAŽŲ ŽVAIGŽDŽIŲ."
+        },
+        {
+          "img": "../assets/stories/story-star-2.jpg",
+          "audio": "audio/stories/star-2.wav",
+          "say": "Mūsų žvaigždė norėjo padėti, bet krabas suabejojo: jų tiek daug. Ar tavo viena pagalba ką nors pakeis? Gal geriau nieko nedaryti, juk visų neišgelbėsi?",
+          "show": "KRABAS KLAUSĖ: AR VIENA PAGALBA KĄ NORS PAKEIS?"
+        },
+        {
+          "img": "../assets/stories/story-star-1.jpg",
+          "audio": "audio/stories/star-3.wav",
+          "say": "Žvaigždė paėmė vieną draugę ir švelniai grąžino į vandenį. Tai pakeitė viską tai žvaigždei, — atsakė ji. Ir tai yra svarbiausia pradžia, net jei darbas atrodo didelis.",
+          "show": "JI GRĄŽINO VIENĄ — IR TAI PAKEITĖ VISKĄ TAI ŽVAIGŽDEI."
+        },
+        {
+          "img": "../assets/stories/story-star-3.jpg",
+          "audio": "audio/stories/star-4.wav",
+          "say": "Ji grąžino antrą, paskui trečią. Spinduliai pavargo, bet širdis darėsi lengvesnė. Nes kiekviena išgelbėta žvaigždė šypsojosi ir vėl galėjo kvėpuoti jūros vandeniu.",
+          "show": "JI TĘSĖ. KIEKVIENA IŠGELBĖTA ŽVAIGŽDĖ ŠYPSOJOSI."
+        },
+        {
+          "img": "../assets/stories/story-star-2.jpg",
+          "audio": "audio/stories/star-5.wav",
+          "say": "Tada atplaukė delfinai. Jie pamatė gerumą ir ėmė padėti. Kiekvienas nešė po žvaigždę atgal į jūrą. Darbas ėmė eiti greičiau, smagiau ir su dainomis.",
+          "show": "DELFINAI PRISIJUNGĖ. KIEKVIENAS NEŠĖ PO ŽVAIGŽDĘ."
+        },
+        {
+          "img": "../assets/stories/story-star-1.jpg",
+          "audio": "audio/stories/star-6.wav",
+          "say": "Net maža žuvelė atnešė lašą vandens. Kai kas juokėsi, bet žvaigždė pasakė: net mažas gerumas yra svarbus. Kiekvienas gali duoti tiek, kiek gali, ir to užtenka.",
+          "show": "NET MAŽAS GERUMAS YRA SVARBUS."
+        },
+        {
+          "img": "../assets/stories/story-star-3.jpg",
+          "audio": "audio/stories/star-7.wav",
+          "say": "Kai darbas baigėsi, jūra vėl dainavo. Išgelbėtos žvaigždės dėkojo. Mūsų žvaigždė jautėsi šilta, tarsi saulė gyventų jos širdyje ir šviestų visiems aplinkui.",
+          "show": "JŪRA VĖL DAINAVO. ŠIRDYJE ŠVITĖJO SAULĖ."
+        },
+        {
+          "img": "../assets/stories/story-star-2.jpg",
+          "audio": "audio/stories/star-8.wav",
+          "say": "Krabas daugiau neabejojo. Jis pamatė: kai pradedi nuo vieno gero darbo, greitai atsiranda daugiau pagalbininkų. Gerumas kviečia gerumą, o drąsa — draugus.",
+          "show": "KAI PRADEDI NUO VIENO GERO DARBO — ATEINA PAGALBA."
+        },
+        {
+          "img": "../assets/stories/story-star-1.jpg",
+          "audio": "audio/stories/star-9.wav",
+          "say": "Nuo tada žvaigždė kiekvieną rytą klausdavo: kam šiandien galiu padėti? Ir jūra aplinkui darėsi draugiškesnė, šviesesnė ir saugesnė visiems gyvūnėliams.",
+          "show": "KIEKVIENĄ RYTĄ: KAM ŠIANDIEN GALIŲ PADĖTI?"
+        },
+        {
+          "img": "../assets/stories/story-star-3.jpg",
+          "audio": "audio/stories/star-10.wav",
+          "say": "Kartais pagalba būdavo didelė, kartais — tik šypsena ar šiltas žodis. Bet ji žinojo: mažas gerumas šiandien gali tapti dideliu rytoj, jei tik pradedi.",
+          "show": "MAŽAS GERUMAS ŠIANDIEN GALI TAPTI DIDELIU RYTOJ."
+        },
+        {
+          "img": "../assets/stories/story-star-2.jpg",
+          "audio": "audio/stories/star-11.wav",
+          "say": "Atmink: tu nebūtinai turi išgelbėti visą pasaulį. Užtenka padėti tam, kas priešais tave. Ir to jau užtenka, kad pasaulis taptų truputį geresnis. Pasakos pabaiga.",
+          "show": "PADĖK TAM, KAS PRIEŠAIS TAVE — TO JAU UŽTENKA."
+        }
+      ]
+    }
+  ]
+}
