@@ -7,9 +7,9 @@
   const KEY = 'andrejai-bgm-muted';
   const POS_KEY = 'andrejai-bgm-t';
   const PLAY_KEY = 'andrejai-bgm-play';
-  const MASTER = 0.48;
-  const DUCK = 0.07;
-  const HOLD = 0.09;
+  const MASTER = 0.22; // quiet ambient — not competing with games/speech
+  const DUCK = 0.04;
+  const HOLD = 0.05;
   const TRACK = 'audio/geles-gitara.mp3?v=1';
 
   function parentBgm() {

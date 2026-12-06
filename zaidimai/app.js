@@ -2691,8 +2691,9 @@
   function playMusicNote(padIndex, visual) {
     const pad = MUSIC_PADS[padIndex];
     if (!pad) return;
-    playTone(pad.freq, 0.38, 'triangle', 0.11);
-    playTone(pad.freq * 2, 0.22, 'sine', 0.035);
+    playTone(pad.freq, 0.42, 'triangle', 0.28);
+    playTone(pad.freq * 2, 0.28, 'sine', 0.1);
+    playTone(pad.freq * 0.5, 0.35, 'sine', 0.06);
     if (visual) pulseMusicPad(padIndex);
   }
 
@@ -2836,8 +2837,9 @@
     seq.forEach((padIndex, i) => {
       musicLater(() => {
         if (state.view !== 'music') return;
-        playTone(MUSIC_PADS[padIndex].freq, 0.55, 'triangle', 0.12);
-        playTone(MUSIC_PADS[padIndex].freq * 2, 0.3, 'sine', 0.04);
+        playTone(MUSIC_PADS[padIndex].freq, 0.6, 'triangle', 0.3);
+        playTone(MUSIC_PADS[padIndex].freq * 2, 0.35, 'sine', 0.11);
+        playTone(MUSIC_PADS[padIndex].freq * 0.5, 0.4, 'sine', 0.07);
         pulseMusicPad(padIndex, holdMs);
       }, startDelay + i * stepMs);
     });
