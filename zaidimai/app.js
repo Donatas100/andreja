@@ -645,12 +645,10 @@
     el.overlay.classList.add('hidden');
     try {
       window.AndrejaBgm?.setPattern(bgmPatternForView(name));
-      // Keep BGM almost silent in speech-heavy games until clips duck explicitly
-      if (name === 'syllables' || name === 'train' || name === 'stories') {
-        window.AndrejaBgm?.duck();
-      } else {
-        window.AndrejaBgm?.unduck();
-      }
+      // Keep BGM almost silent in speech-heavy games
+      const quiet = name === 'syllables' || name === 'train' || name === 'stories' || name === 'math';
+      window.AndrejaBgm?.setHoldDuck(quiet);
+      if (!quiet) window.AndrejaBgm?.unduck();
     } catch (_) { /* ignore */ }
     if (name !== 'music') stopMusicTimers();
     if (name !== 'pet') stopPetLoop();

@@ -12,6 +12,7 @@
   let started = false;
   let muted = localStorage.getItem(KEY) === '1';
   let ducked = false;
+  let holdDuck = false; // keep soft while in speech-heavy views
   let unduckTimer = 0;
   let stepTimer = 0;
   let step = 0;
@@ -46,7 +47,7 @@
 
   function targetGain() {
     if (muted || !started) return 0;
-    return ducked ? DUCK : MASTER;
+    return (ducked || holdDuck) ? DUCK : MASTER;
   }
 
   function applyGain(seconds) {
@@ -138,6 +139,11 @@
     applyGain(0.35);
   }
 
+  function setHoldDuck(on) {
+    holdDuck = !!on;
+    applyGain(0.25);
+  }
+
   function setPattern(name) {
     if (PHRASES[name]) pattern = name;
   }
@@ -194,6 +200,7 @@
     isMuted: () => muted,
     duck,
     unduck,
+    setHoldDuck,
     setPattern,
     syncButtons,
   };
