@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -31,7 +31,7 @@
     <section class="view" id="view-hub" data-view="hub">
       <p class="brand">ANDREJOS DARŽELIS</p>
       <h1 class="hero-title">PASIRINK ŽAIDIMĄ</h1>
-      <p class="hero-sub">SKIEMENYS, SKAIČIAI, PIEŠIMAS, MUZIKA IR GAMTA.</p>
+      <p class="hero-sub">SKIEMENYS, MUZIKA, GAMTA IR PASAKOS.</p>
       <div class="menu">
         <button class="menu-card syllables" type="button" data-go="syllables">
           <img class="menu-thumb" src="../assets/menu/menu-syllables.jpg" alt="" width="96" height="96" decoding="async">
@@ -62,6 +62,11 @@
           <img class="menu-thumb" src="../assets/menu/menu-habitat.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">KUR GYVENA?</span>
           <span class="menu-hint">MIŠKAS, JŪRA, ŪKIS</span>
+        </button>
+        <button class="menu-card stories" type="button" data-go="stories">
+          <img class="menu-thumb" src="../assets/menu/menu-stories.jpg" alt="" width="96" height="96" decoding="async">
+          <span class="menu-label">PASAKOS</span>
+          <span class="menu-hint">KLAUSYK IR ŽIŪRĖK</span>
         </button>
       </div>
     </section>
@@ -252,6 +257,28 @@
       <div class="feedback" id="habitat-feedback" hidden></div>
     </section>
 
+    <section class="view hidden" id="view-stories" data-view="stories">
+      <button class="nav-home" type="button" id="stories-back" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title" id="stories-title">PASAKOS</h2>
+      <p class="game-sub" id="stories-sub">PASIRINK PASAKĄ IR KLAUSYK</p>
+
+      <div class="stories-list" id="stories-list" role="list"></div>
+
+      <div class="story-reader hidden" id="story-reader">
+        <div class="story-frame">
+          <img class="story-art" id="story-art" src="" alt="" width="960" height="720" decoding="async">
+          <div class="story-dots" id="story-dots" aria-hidden="true"></div>
+        </div>
+        <p class="story-caption" id="story-caption" aria-live="polite"></p>
+        <div class="story-controls" role="group" aria-label="VALDYMAS">
+          <button class="story-btn" type="button" id="story-prev" aria-label="ATGAL">◀</button>
+          <button class="story-btn primary" type="button" id="story-play" aria-label="GROTI">▶</button>
+          <button class="story-btn" type="button" id="story-next" aria-label="TOLIAU">▶▶</button>
+        </div>
+        <button class="btn ghost story-exit" type="button" id="story-exit">← VISOS PASAKOS</button>
+      </div>
+    </section>
+
     <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true">
       <div class="overlay-card">
         <p class="overlay-stars" id="overlay-stars">★★★</p>
@@ -265,6 +292,6 @@
     </div>
   </main>
 
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

@@ -227,6 +227,18 @@
     habitatFeedback: document.getElementById('habitat-feedback'),
     habitatProgress: document.getElementById('habitat-progress'),
     habitatRound: document.getElementById('habitat-round'),
+    storiesTitle: document.getElementById('stories-title'),
+    storiesSub: document.getElementById('stories-sub'),
+    storiesList: document.getElementById('stories-list'),
+    storiesBack: document.getElementById('stories-back'),
+    storyReader: document.getElementById('story-reader'),
+    storyArt: document.getElementById('story-art'),
+    storyDots: document.getElementById('story-dots'),
+    storyCaption: document.getElementById('story-caption'),
+    storyPrev: document.getElementById('story-prev'),
+    storyPlay: document.getElementById('story-play'),
+    storyNext: document.getElementById('story-next'),
+    storyExit: document.getElementById('story-exit'),
   };
 
   const state = {
@@ -288,6 +300,14 @@
       index: 0,
       correct: 0,
       locked: false,
+    },
+    stories: {
+      ready: false,
+      storyId: null,
+      page: 0,
+      playing: false,
+      auto: true,
+      token: 0,
     },
     draw: {
       ready: false,
@@ -578,6 +598,7 @@
     el.overlay.classList.add('hidden');
     if (name !== 'music') stopMusicTimers();
     if (name !== 'pet') stopPetLoop();
+    if (name !== 'stories') stopStoryPlayback();
     if (name === 'syllables') startSyllables();
     if (name === 'train') startTrain();
     if (name === 'math') startMath();
@@ -586,6 +607,7 @@
     if (name === 'pet') startPet();
     if (name === 'memory') startMemory();
     if (name === 'habitat') startHabitat();
+    if (name === 'stories') startStories();
   }
 
   function showOverlay(title, text, earned) {
@@ -3424,6 +3446,313 @@
     speakPhrase(win ? 'cempione' : 'puiku', win ? 'Čempionė!' : 'Puiku!');
   }
 
+  /* ——— Stories (narrated picture books) ——— */
+  const STORIES = [
+    {
+      id: 'dragon',
+      title: 'AUKSINIS KIAUŠINIS',
+      meta: '5 SCENOS · DRAKONIUKAS',
+      cover: '../assets/stories/story-dragon-1.jpg',
+      pages: [
+        {
+          img: '../assets/stories/story-dragon-1.jpg',
+          say: 'Giliai miške, tarp žėrinčių žiburėlių, gulėjo auksinis kiaušinis.',
+          show: 'GILIAI MIŠKE GULĖJO AUKSINIS KIAUŠINIS.',
+        },
+        {
+          img: '../assets/stories/story-dragon-1.jpg',
+          say: 'Maža Andreja šildė kiaušinį šiltais delnais ir švelniai dainavo.',
+          show: 'ANDREJA ŠILDĖ KIAUŠINĮ IR ŠVELNIAI DAINAVO.',
+        },
+        {
+          img: '../assets/stories/story-dragon-2.jpg',
+          say: 'Trinkt! Kiaušinis sutrūko, ir išlindo mažytis violetinis drakoniukas.',
+          show: 'TRINKT! IŠLINDĘS DRAKONIUKAS PASISVEIKINO.',
+        },
+        {
+          img: '../assets/stories/story-dragon-2.jpg',
+          say: 'Drakoniukas plazdeno sparneliais, juokėsi ir mokėsi skraidyti.',
+          show: 'DRAKONIUKAS MOKĖSI SKRAIDYTI IR JUOKĖSI.',
+        },
+        {
+          img: '../assets/stories/story-dragon-2.jpg',
+          say: 'Nuo tos dienos jie abu saugojo miško magiją. Pasakos pabaiga.',
+          show: 'JIE SAUGOJO MIŠKO MAGIJĄ. PASAKOS PABAIGA.',
+        },
+      ],
+    },
+    {
+      id: 'moon',
+      title: 'ZUIKIS IR MĖNULIS',
+      meta: '5 SCENOS · NAKTIS',
+      cover: '../assets/stories/story-moon-1.jpg',
+      pages: [
+        {
+          img: '../assets/stories/story-moon-1.jpg',
+          say: 'Ant kalnelio sėdėjo zuikis ir žiūrėjo į didelį šviesų mėnulį.',
+          show: 'ZUIKIS ŽIŪRĖJO Į DIDELĮ ŠVIESŲ MĖNULĮ.',
+        },
+        {
+          img: '../assets/stories/story-moon-1.jpg',
+          say: 'Zuikiui pasirodė, kad mėnulis šypsosi ir moja žvaigždėmis.',
+          show: 'MĖNULIS LYGTUM ŠYPSOSI ŽVAIGŽDĖMIS.',
+        },
+        {
+          img: '../assets/stories/story-moon-2.jpg',
+          say: 'Zuikis pasiėmė mažą žibintuvėlį ir patraukė takeliu į dangų sapnuose.',
+          show: 'ZUIKIS SU ŽIBINTUVĖLIU IŠKELIAVO SAPNE.',
+        },
+        {
+          img: '../assets/stories/story-moon-2.jpg',
+          say: 'Ten mėnulis padovanojo jam švelnią sidabrinę plunksną.',
+          show: 'MĖNULIS PADOVANOJO SIDABRINĘ PLUNKSĄ.',
+        },
+        {
+          img: '../assets/stories/story-moon-1.jpg',
+          say: 'Rytą zuikis pabudo laimingas. Dabar jis visada turėjo šviesos. Pasakos pabaiga.',
+          show: 'RYTĄ ZUIKIS PABUDO LAIMINGAS. PASAKOS PABAIGA.',
+        },
+      ],
+    },
+    {
+      id: 'star',
+      title: 'JŪROS ŽVAIGŽDĖ',
+      meta: '5 SCENOS · JŪRA',
+      cover: '../assets/stories/story-star-1.jpg',
+      pages: [
+        {
+          img: '../assets/stories/story-star-1.jpg',
+          say: 'Smėlėtame dugne gyveno linksma oranžinė jūros žvaigždė.',
+          show: 'DUGNĖ GYVENO LINKSMA JŪROS ŽVAIGŽDĖ.',
+        },
+        {
+          img: '../assets/stories/story-star-1.jpg',
+          say: 'Ji svajojo pamatyti saulę virš bangų ir nudažyti vandenį auksu.',
+          show: 'JI SVAJOJO PAMATYTI SAULĘ VIRŠ BANGŲ.',
+        },
+        {
+          img: '../assets/stories/story-star-2.jpg',
+          say: 'Draugiški delfinai pakėlė žvaigždę aukštyn, arčiau šviesos.',
+          show: 'DELFINAI PAKĖLĖ ŽVAIGŽDĘ ARČIAU ŠVIESOS.',
+        },
+        {
+          img: '../assets/stories/story-star-2.jpg',
+          say: 'Patekėjo saulė, ir visa jūra sušvito šilta oranžine šviesa.',
+          show: 'JŪRA SUŠVITO ŠILTA ORANŽINE ŠVIESA.',
+        },
+        {
+          img: '../assets/stories/story-star-2.jpg',
+          say: 'Žvaigždė grįžo namo su širdimi pilna saulės. Pasakos pabaiga.',
+          show: 'ŽVAIGŽDĖ GRIŽO NAMO LAIMINGA. PASAKOS PABAIGA.',
+        },
+      ],
+    },
+  ];
+
+  function stopStoryPlayback() {
+    state.stories.token += 1;
+    state.stories.playing = false;
+    stopAudio();
+    updateStoryPlayButton();
+  }
+
+  function currentStory() {
+    return STORIES.find((s) => s.id === state.stories.storyId) || null;
+  }
+
+  function currentStoryPage() {
+    const story = currentStory();
+    if (!story) return null;
+    return story.pages[state.stories.page] || null;
+  }
+
+  function speakStoryLine(text, onDone) {
+    const token = ++audio.token;
+    clearTimeout(audio.endingTimer);
+    try {
+      if (!window.speechSynthesis) {
+        if (onDone) onDone();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'lt-LT';
+      u.rate = 0.84;
+      u.pitch = 1.05;
+      const voices = window.speechSynthesis.getVoices();
+      const lt = voices.find((v) => /^lt/i.test(v.lang));
+      if (lt) u.voice = lt;
+      let settled = false;
+      const finish = () => {
+        if (settled || token !== audio.token) return;
+        settled = true;
+        clearTimeout(audio.endingTimer);
+        if (onDone) onDone();
+      };
+      u.onend = finish;
+      u.onerror = finish;
+      window.speechSynthesis.speak(u);
+      audio.endingTimer = setTimeout(finish, Math.max(2500, String(text).length * 160));
+    } catch (_) {
+      if (onDone) onDone();
+    }
+  }
+
+  function startStories() {
+    state.lastGame = 'stories';
+    setupStoriesUi();
+    showStoriesList();
+  }
+
+  function setupStoriesUi() {
+    if (state.stories.ready) return;
+    state.stories.ready = true;
+    el.storyPrev?.addEventListener('click', () => stepStory(-1));
+    el.storyNext?.addEventListener('click', () => stepStory(1));
+    el.storyPlay?.addEventListener('click', toggleStoryPlay);
+    el.storyExit?.addEventListener('click', () => {
+      stopStoryPlayback();
+      showStoriesList();
+    });
+    el.storiesBack?.addEventListener('click', (e) => {
+      if (state.stories.storyId) {
+        e.preventDefault();
+        e.stopPropagation();
+        stopStoryPlayback();
+        showStoriesList();
+      }
+    }, true);
+  }
+
+  function showStoriesList() {
+    state.stories.storyId = null;
+    state.stories.page = 0;
+    state.stories.playing = false;
+    if (el.storiesTitle) el.storiesTitle.textContent = 'PASAKOS';
+    if (el.storiesSub) el.storiesSub.textContent = 'PASIRINK PASAKĄ IR KLAUSYK';
+    if (el.storiesList) el.storiesList.classList.remove('hidden');
+    if (el.storyReader) el.storyReader.classList.add('hidden');
+    if (el.storiesBack) el.storiesBack.setAttribute('data-go', 'hub');
+    renderStoriesList();
+  }
+
+  function renderStoriesList() {
+    if (!el.storiesList) return;
+    el.storiesList.innerHTML = '';
+    STORIES.forEach((story) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'story-pick';
+      btn.setAttribute('role', 'listitem');
+      btn.innerHTML = `
+        <img src="${story.cover}" alt="" width="176" height="144" decoding="async">
+        <span>
+          <span class="story-pick-title">${story.title}</span>
+          <span class="story-pick-meta">${story.meta}</span>
+        </span>
+      `;
+      btn.addEventListener('click', () => openStory(story.id));
+      el.storiesList.appendChild(btn);
+    });
+  }
+
+  function openStory(id) {
+    const story = STORIES.find((s) => s.id === id);
+    if (!story) return;
+    state.stories.storyId = id;
+    state.stories.page = 0;
+    state.stories.auto = true;
+    if (el.storiesTitle) el.storiesTitle.textContent = story.title;
+    if (el.storiesSub) el.storiesSub.textContent = 'KLAUSYK IR ŽIŪRĖK PAVEIKSLĖLIUS';
+    if (el.storiesList) el.storiesList.classList.add('hidden');
+    if (el.storyReader) el.storyReader.classList.remove('hidden');
+    if (el.storiesBack) el.storiesBack.removeAttribute('data-go');
+    renderStoryPage(true);
+    playCurrentStoryPage();
+  }
+
+  function updateStoryPlayButton() {
+    if (!el.storyPlay) return;
+    el.storyPlay.textContent = state.stories.playing ? '⏸' : '▶';
+    el.storyPlay.setAttribute('aria-label', state.stories.playing ? 'PAUZA' : 'GROTI');
+  }
+
+  function renderStoryPage(animate) {
+    const story = currentStory();
+    const page = currentStoryPage();
+    if (!story || !page) return;
+    if (el.storyCaption) el.storyCaption.textContent = page.show;
+    if (el.storyArt) {
+      if (animate) {
+        el.storyArt.classList.add('swap');
+        setTimeout(() => {
+          el.storyArt.src = page.img;
+          el.storyArt.classList.remove('swap');
+        }, 180);
+      } else {
+        el.storyArt.src = page.img;
+      }
+    }
+    if (el.storyDots) {
+      el.storyDots.innerHTML = story.pages
+        .map((_, i) => `<span class="${i === state.stories.page ? 'on' : ''}"></span>`)
+        .join('');
+    }
+    if (el.storyPrev) el.storyPrev.disabled = state.stories.page <= 0;
+    if (el.storyNext) el.storyNext.disabled = state.stories.page >= story.pages.length - 1;
+    updateStoryPlayButton();
+  }
+
+  function playCurrentStoryPage() {
+    const page = currentStoryPage();
+    if (!page) return;
+    const localToken = ++state.stories.token;
+    state.stories.playing = true;
+    updateStoryPlayButton();
+    speakStoryLine(page.say, () => {
+      if (localToken !== state.stories.token) return;
+      state.stories.playing = false;
+      updateStoryPlayButton();
+      const story = currentStory();
+      if (!story) return;
+      if (state.stories.auto && state.stories.page < story.pages.length - 1) {
+        setTimeout(() => {
+          if (localToken !== state.stories.token) return;
+          stepStory(1);
+        }, 450);
+      } else if (state.stories.page >= story.pages.length - 1) {
+        addStars(2);
+        setTimeout(() => {
+          if (localToken !== state.stories.token) return;
+          showOverlay('PUIKU!', 'PASAKA BAIGTA. GALI RINKTIS KITĄ.', 3);
+          speakPhrase('puiku', 'Puiku!');
+        }, 400);
+      }
+    });
+  }
+
+  function toggleStoryPlay() {
+    if (state.stories.playing) {
+      stopStoryPlayback();
+      state.stories.auto = false;
+      return;
+    }
+    state.stories.auto = true;
+    playCurrentStoryPage();
+  }
+
+  function stepStory(dir) {
+    const story = currentStory();
+    if (!story) return;
+    const next = state.stories.page + dir;
+    if (next < 0 || next >= story.pages.length) return;
+    stopStoryPlayback();
+    state.stories.page = next;
+    state.stories.auto = true;
+    renderStoryPage(true);
+    playCurrentStoryPage();
+  }
+
   /* ——— Wire UI ——— */
   document.querySelectorAll('[data-go]').forEach((node) => {
     node.addEventListener('click', () => showView(node.dataset.go));
@@ -3483,6 +3812,7 @@
     } else if (state.lastGame === 'pet') startPet();
     else if (state.lastGame === 'memory') startMemory();
     else if (state.lastGame === 'habitat') startHabitat();
+    else if (state.lastGame === 'stories') startStories();
     else startSyllables();
   });
 
