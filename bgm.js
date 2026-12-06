@@ -149,10 +149,11 @@
     const el = gateEl;
     gateEl = null;
     gateShown = false;
-    // Keep blocking hit-testing briefly so the same tap doesn't hit hub/game buttons
-    unlockBlockUntil = Date.now() + 450;
+    // Brief guard so the same finger-up doesn't open hub underneath
+    unlockBlockUntil = Date.now() + 500;
+    el.style.pointerEvents = 'auto';
     el.classList.add('is-gone');
-    setTimeout(() => el.remove(), 400);
+    setTimeout(() => el.remove(), 500);
   }
 
   function showGate() {
@@ -165,21 +166,19 @@
     gateEl.className = 'bgm-unlock';
     gateEl.setAttribute('aria-label', 'Bakstelėk — muzika');
     gateEl.innerHTML = '<span class="bgm-unlock-card"><span class="bgm-unlock-ico">🎵</span><span class="bgm-unlock-txt">BAKSTELĖK — MUZIKA</span></span>';
-    const swallow = (e) => {
+    let unlocked = false;
+    const unlock = (e) => {
+      if (unlocked) return;
+      unlocked = true;
       e.preventDefault();
       e.stopPropagation();
-      e.stopImmediatePropagation();
-    };
-    // Capture on the gate so window kick / hub never see this tap
-    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'].forEach((ev) => {
-      gateEl.addEventListener(ev, swallow, true);
-    });
-    gateEl.addEventListener('click', (e) => {
-      swallow(e);
       start(true);
       applyVol();
       hideGate();
-    }, true);
+    };
+    // pointerup/touchend — reliable on mobile; don't kill the gesture with early preventDefault-only swallow
+    gateEl.addEventListener('pointerup', unlock);
+    gateEl.addEventListener('click', unlock);
     document.body.appendChild(gateEl);
   }
 
@@ -388,12 +387,12 @@
 
     const kick = (e) => {
       if (muted) return;
-      if (gateShown || gateEl) return; // gate handles its own unlock
+      if (gateShown || gateEl) return; // overlay button unlocks itself
       if (Date.now() < unlockBlockUntil) return;
       if (e?.target?.closest?.('.bgm-unlock')) return;
       tryUnlock();
     };
-    ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+    ['pointerdown', 'keydown'].forEach((ev) => {
       window.addEventListener(ev, kick, { passive: true, capture: true });
     });
 
@@ -401,26 +400,10 @@
     document.querySelectorAll('a.hub[href*="zaidimai"]').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        e.stopPropagation();
         if (gateShown || gateEl || Date.now() < unlockBlockUntil) return;
         openGamesFrame(a.getAttribute('href') || 'zaidimai/');
       });
-      a.addEventListener('pointerdown', (e) => {
-        if (gateShown || gateEl || Date.now() < unlockBlockUntil) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }, true);
     });
-
-    // Block stray taps right after unlock from hitting worlds / other UI
-    window.addEventListener('click', (e) => {
-      if (Date.now() < unlockBlockUntil || gateShown) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-      }
-    }, true);
 
     window.addEventListener('message', (ev) => {
       if (ev?.data?.type === 'andreja-close-games') closeGamesFrame();
