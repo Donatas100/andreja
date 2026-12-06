@@ -1,25 +1,82 @@
 /**
- * Soft kids BGM — simplified instrumental "Gėlės" loop (MIDI-style, no vocals).
- * File: audio/geles-kids.mp3 (+ .mid source).
- * Autoplay blocked after reload → tap gate. Mute/duck via localStorage.
+ * Kids BGM — guitar instrumental "Gėlės" (audio/geles-gitara.mp3).
+ * Hub→žaidimai via iframe keeps one Audio instance (no restart).
+ * Hard navigations resume from sessionStorage time.
  */
 (() => {
   const KEY = 'andrejai-bgm-muted';
-  const MASTER = 0.42;
-  const DUCK = 0.06;
-  const HOLD = 0.08;
+  const POS_KEY = 'andrejai-bgm-t';
+  const PLAY_KEY = 'andrejai-bgm-play';
+  const MASTER = 0.48;
+  const DUCK = 0.07;
+  const HOLD = 0.09;
+  const TRACK = 'audio/geles-gitara.mp3?v=1';
 
-  // Resolve audio relative to this script (hub or /zaidimai/)
+  function parentBgm() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.AndrejaBgm) {
+        return window.parent.AndrejaBgm;
+      }
+    } catch (_) { /* cross-origin */ }
+    return null;
+  }
+
+  // Inside games iframe: reuse hub audio, no second player
+  const parentApi = parentBgm();
+  if (parentApi) {
+    window.AndrejaBgm = parentApi;
+    const sync = () => parentApi.syncButtons?.();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        sync();
+        bindProxyUi(parentApi);
+        bindBackToHub();
+      });
+    } else {
+      sync();
+      bindProxyUi(parentApi);
+      bindBackToHub();
+    }
+    return;
+  }
+
+  function bindProxyUi(api) {
+    document.querySelectorAll('[data-bgm-toggle]').forEach((btn) => {
+      if (btn.dataset.bgmBound) return;
+      btn.dataset.bgmBound = '1';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        api.toggle();
+        api.syncButtons?.();
+      });
+    });
+    api.syncButtons?.();
+  }
+
+  function bindBackToHub() {
+    document.querySelectorAll('a.back[href="../"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        try {
+          if (window.parent && window.parent !== window) {
+            e.preventDefault();
+            window.parent.postMessage({ type: 'andreja-close-games' }, '*');
+          }
+        } catch (_) { /* normal nav */ }
+      });
+    });
+  }
+
   function trackUrl() {
     const scripts = document.getElementsByTagName('script');
     for (let i = scripts.length - 1; i >= 0; i--) {
       const src = scripts[i].src || '';
       if (src.includes('bgm.js')) {
-        return src.replace(/bgm\.js.*$/, 'audio/geles-kids.mp3?v=2');
+        return src.replace(/bgm\.js.*$/, TRACK);
       }
     }
-    const base = location.pathname.includes('/zaidimai') ? '../audio/' : 'audio/';
-    return base + 'geles-kids.mp3?v=2';
+    const base = location.pathname.includes('/zaidimai') ? '../' : '';
+    return base + TRACK;
   }
 
   let audio = null;
@@ -31,6 +88,7 @@
   let gateEl = null;
   let gateShown = false;
   let pattern = 'hub';
+  let saveTimer = 0;
 
   function ensure() {
     if (audio) return audio;
@@ -39,14 +97,40 @@
     audio.preload = 'auto';
     audio.volume = 0;
     audio.setAttribute('playsinline', '');
+    // Resume position from previous page
+    const saved = parseFloat(sessionStorage.getItem(POS_KEY) || '');
+    if (Number.isFinite(saved) && saved > 0) {
+      const applyPos = () => {
+        try {
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = Math.min(saved, Math.max(0, audio.duration - 0.25));
+          } else {
+            audio.currentTime = saved;
+          }
+        } catch (_) { /* ignore */ }
+      };
+      if (audio.readyState >= 1) applyPos();
+      else audio.addEventListener('loadedmetadata', applyPos, { once: true });
+    }
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.paused) persist(false);
+    });
     return audio;
+  }
+
+  function persist(forcePlayFlag) {
+    if (!audio) return;
+    try {
+      sessionStorage.setItem(POS_KEY, String(audio.currentTime || 0));
+      if (forcePlayFlag || !audio.paused) sessionStorage.setItem(PLAY_KEY, '1');
+    } catch (_) { /* ignore */ }
   }
 
   function targetVol() {
     if (muted || !started) return 0;
     if (ducked || holdDuck) return pattern === 'calm' ? HOLD * 0.7 : DUCK;
     if (pattern === 'calm') return MASTER * 0.65;
-    if (pattern === 'play') return MASTER * 1.05;
+    if (pattern === 'play') return MASTER * 1.02;
     return MASTER;
   }
 
@@ -95,11 +179,9 @@
       p.then(() => {
         hideGate();
         applyVol();
+        persist(true);
         syncButtons();
-      }).catch(() => {
-        if (fromGesture) showGate();
-        else showGate();
-      });
+      }).catch(() => showGate());
     } else {
       hideGate();
       syncButtons();
@@ -118,10 +200,12 @@
       start(true);
       hideGate();
     } else {
+      persist(true);
       if (audio) {
         audio.pause();
         audio.volume = 0;
       }
+      try { sessionStorage.setItem(PLAY_KEY, '0'); } catch (_) { /* ignore */ }
       hideGate();
     }
     syncButtons();
@@ -161,6 +245,16 @@
       btn.setAttribute('aria-label', muted ? 'ĮJUNGTI MUZIKĄ' : 'IŠJUNGTI MUZIKĄ');
       btn.classList.toggle('is-muted', muted);
     });
+    // Also sync buttons inside games iframe
+    try {
+      const frame = document.getElementById('games-frame');
+      const doc = frame?.contentDocument;
+      doc?.querySelectorAll('[data-bgm-toggle]').forEach((btn) => {
+        btn.textContent = muted ? '🔇' : '🔊';
+        btn.setAttribute('aria-label', muted ? 'ĮJUNGTI MUZIKĄ' : 'IŠJUNGTI MUZIKĄ');
+        btn.classList.toggle('is-muted', muted);
+      });
+    } catch (_) { /* ignore */ }
   }
 
   function injectGateStyles() {
@@ -195,14 +289,59 @@
       @media (prefers-reduced-motion: reduce) {
         .bgm-unlock-card { animation: none; }
       }
+      .games-frame {
+        position: fixed; inset: 0; z-index: 60;
+        width: 100%; height: 100%;
+        border: 0; background: #12082a;
+      }
+      .games-frame.is-hidden { display: none; }
+      body.games-open .bgm-toggle { display: none; }
     `;
     document.head.appendChild(s);
+  }
+
+  function openGamesFrame(url) {
+    injectGateStyles();
+    tryUnlock();
+    persist(true);
+    let frame = document.getElementById('games-frame');
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.id = 'games-frame';
+      frame.className = 'games-frame';
+      frame.title = 'Žaidimai';
+      frame.allow = 'autoplay';
+      document.body.appendChild(frame);
+    }
+    frame.classList.remove('is-hidden');
+    document.body.classList.add('games-open');
+    if (!frame.src || !frame.src.includes('zaidimai')) {
+      frame.src = url || 'zaidimai/';
+    }
+    try { history.pushState({ andrejaGames: 1 }, '', url || 'zaidimai/'); } catch (_) { /* ignore */ }
+  }
+
+  function closeGamesFrame() {
+    const frame = document.getElementById('games-frame');
+    if (frame) {
+      frame.classList.add('is-hidden');
+      // keep src so reopen is instant; optional clear:
+      // frame.removeAttribute('src');
+    }
+    document.body.classList.remove('games-open');
+    syncButtons();
+    try {
+      if (history.state && history.state.andrejaGames) history.back();
+      else history.replaceState(null, '', './');
+    } catch (_) { /* ignore */ }
   }
 
   function bindUi() {
     injectGateStyles();
     syncButtons();
     ensure();
+    bindBackToHub();
+
     document.querySelectorAll('[data-bgm-toggle]').forEach((btn) => {
       if (btn.dataset.bgmBound) return;
       btn.dataset.bgmBound = '1';
@@ -218,25 +357,53 @@
       window.addEventListener(ev, kick, { passive: true, capture: true });
     });
 
-    if (!muted) {
+    // Soft-open games so hub Audio keeps playing
+    document.querySelectorAll('a.hub[href*="zaidimai"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        openGamesFrame(a.getAttribute('href') || 'zaidimai/');
+      });
+    });
+
+    window.addEventListener('message', (ev) => {
+      if (ev?.data?.type === 'andreja-close-games') closeGamesFrame();
+    });
+
+    window.addEventListener('popstate', () => {
+      const frame = document.getElementById('games-frame');
+      const open = frame && !frame.classList.contains('is-hidden');
+      const wantGames = /zaidimai/i.test(location.pathname);
+      if (wantGames && !open) openGamesFrame('zaidimai/');
+      if (!wantGames && open) {
+        frame.classList.add('is-hidden');
+        document.body.classList.remove('games-open');
+      }
+    });
+
+    window.addEventListener('pagehide', () => persist(true));
+    clearInterval(saveTimer);
+    saveTimer = setInterval(() => persist(false), 2000);
+
+    const wantPlay = sessionStorage.getItem(PLAY_KEY) !== '0';
+    if (!muted && wantPlay) {
       setTimeout(() => {
         start(false);
         setTimeout(() => {
           if (!muted && (!audio || audio.paused)) showGate();
-        }, 400);
-      }, 150);
+        }, 450);
+      }, 120);
     }
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        persist(true);
+        // Don't pause while games iframe is open — user still "in app"
+        if (document.body.classList.contains('games-open')) return;
         if (audio && !audio.paused) audio.pause();
       } else if (!muted && started) {
         tryUnlock();
       } else if (!muted) {
         start(false);
-        setTimeout(() => {
-          if (!muted && (!audio || audio.paused)) showGate();
-        }, 300);
       }
     });
   }
@@ -258,5 +425,8 @@
     setHoldDuck,
     setPattern,
     syncButtons,
+    persist,
+    openGamesFrame,
+    closeGamesFrame,
   };
 })();
