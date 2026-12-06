@@ -192,6 +192,15 @@
     mathFeedback: document.getElementById('math-feedback'),
     mathProgress: document.getElementById('math-progress'),
     mathRound: document.getElementById('math-round'),
+    musicPrompt: document.getElementById('music-prompt'),
+    musicPads: document.getElementById('music-pads'),
+    musicFeedback: document.getElementById('music-feedback'),
+    musicProgressRow: document.getElementById('music-progress-row'),
+    musicProgress: document.getElementById('music-progress'),
+    musicRound: document.getElementById('music-round'),
+    musicListen: document.getElementById('music-listen'),
+    musicModeFree: document.getElementById('music-mode-free'),
+    musicModeEcho: document.getElementById('music-mode-echo'),
   };
 
   const state = {
@@ -215,6 +224,17 @@
       epoch: 0,
     },
     math: { queue: [], index: 0, correct: 0, answer: 0, locked: false },
+    music: {
+      mode: 'free',
+      ready: false,
+      sequence: [],
+      input: [],
+      round: 0,
+      correct: 0,
+      locked: false,
+      playingDemo: false,
+      timers: [],
+    },
     draw: {
       ready: false,
       world: 'forest',
@@ -502,10 +522,12 @@
       node.classList.toggle('hidden', node.dataset.view !== name);
     });
     el.overlay.classList.add('hidden');
+    if (name !== 'music') stopMusicTimers();
     if (name === 'syllables') startSyllables();
     if (name === 'train') startTrain();
     if (name === 'math') startMath();
     if (name === 'draw') startDraw();
+    if (name === 'music') startMusic();
   }
 
   function showOverlay(title, text, earned) {
@@ -2150,7 +2172,7 @@
       speakPhrase('saunu', 'Šaunu!');
       playWorldSound('life');
     } catch (_) {
-      alert('Nepavyko išsaugoti pasaulio.');
+      alert('Nepavyko išsaugoti piešinio.');
     }
   }
 
@@ -2482,6 +2504,239 @@
     speakPhrase(win ? 'cempione' : 'puiku', win ? 'Čempionė!' : 'Puiku!');
   }
 
+  /* ——— Music orchestra ——— */
+  const MUSIC_ROUNDS = 8;
+  const MUSIC_PADS = [
+    { id: 0, emoji: '🐱', label: 'KATĖ', freq: 261.63, color: '#fda4af' },
+    { id: 1, emoji: '🐶', label: 'ŠUO', freq: 293.66, color: '#fdba74' },
+    { id: 2, emoji: '🐸', label: 'VARLĖ', freq: 329.63, color: '#86efac' },
+    { id: 3, emoji: '🐤', label: 'VIŠČIUKAS', freq: 392.0, color: '#fde047' },
+    { id: 4, emoji: '🐰', label: 'ZUIKIS', freq: 440.0, color: '#93c5fd' },
+    { id: 5, emoji: '🦄', label: 'VIENARAGIS', freq: 523.25, color: '#d8b4fe' },
+  ];
+
+  function stopMusicTimers() {
+    state.music.timers.forEach((id) => clearTimeout(id));
+    state.music.timers = [];
+    state.music.playingDemo = false;
+  }
+
+  function musicLater(fn, ms) {
+    const id = setTimeout(fn, ms);
+    state.music.timers.push(id);
+    return id;
+  }
+
+  function playMusicNote(padIndex, visual) {
+    const pad = MUSIC_PADS[padIndex];
+    if (!pad) return;
+    playTone(pad.freq, 0.38, 'triangle', 0.11);
+    playTone(pad.freq * 2, 0.22, 'sine', 0.035);
+    if (visual) pulseMusicPad(padIndex);
+  }
+
+  function pulseMusicPad(padIndex) {
+    const btn = el.musicPads?.querySelector(`[data-pad="${padIndex}"]`);
+    if (!btn) return;
+    btn.classList.remove('pulse');
+    void btn.offsetWidth;
+    btn.classList.add('pulse');
+    setTimeout(() => btn.classList.remove('pulse'), 220);
+  }
+
+  function setMusicPrompt(text) {
+    if (el.musicPrompt) el.musicPrompt.textContent = text;
+  }
+
+  function setMusicFeedback(text, show) {
+    if (!el.musicFeedback) return;
+    if (!show) {
+      el.musicFeedback.hidden = true;
+      el.musicFeedback.textContent = '';
+      return;
+    }
+    el.musicFeedback.hidden = false;
+    el.musicFeedback.textContent = text;
+  }
+
+  function setMusicPadsEnabled(on) {
+    el.musicPads?.querySelectorAll('.music-pad').forEach((btn) => {
+      btn.disabled = !on;
+    });
+  }
+
+  function updateMusicProgress() {
+    const round = Math.min(state.music.round + 1, MUSIC_ROUNDS);
+    if (el.musicRound) el.musicRound.textContent = `${round} / ${MUSIC_ROUNDS}`;
+    if (el.musicProgress) {
+      el.musicProgress.style.width = `${(state.music.round / MUSIC_ROUNDS) * 100}%`;
+    }
+  }
+
+  function renderMusicPads() {
+    if (!el.musicPads) return;
+    el.musicPads.innerHTML = '';
+    MUSIC_PADS.forEach((pad) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'music-pad';
+      btn.dataset.pad = String(pad.id);
+      btn.style.background = `radial-gradient(circle at 30% 25%, #fff8, ${pad.color} 55%, ${pad.color})`;
+      btn.setAttribute('aria-label', pad.label);
+      btn.innerHTML = `<span class="pad-emoji" aria-hidden="true">${pad.emoji}</span><span class="pad-label">${pad.label}</span>`;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        onMusicPad(pad.id);
+      });
+      el.musicPads.appendChild(btn);
+    });
+  }
+
+  function setMusicMode(mode) {
+    state.music.mode = mode === 'echo' ? 'echo' : 'free';
+    el.musicModeFree?.classList.toggle('active', state.music.mode === 'free');
+    el.musicModeEcho?.classList.toggle('active', state.music.mode === 'echo');
+    el.musicProgressRow?.classList.toggle('hidden', state.music.mode !== 'echo');
+    el.musicListen?.classList.toggle('hidden', state.music.mode !== 'echo');
+    stopMusicTimers();
+    setMusicFeedback('', false);
+    if (state.music.mode === 'free') {
+      state.music.locked = false;
+      state.music.playingDemo = false;
+      setMusicPadsEnabled(true);
+      setMusicPrompt('PASPAUSK ŽVĖRELIUS IR GROK!');
+    } else {
+      startMusicEcho();
+    }
+  }
+
+  function startMusic() {
+    state.lastGame = 'music';
+    setupMusicUi();
+    stopMusicTimers();
+    setMusicMode(state.music.mode || 'free');
+  }
+
+  function setupMusicUi() {
+    if (state.music.ready) return;
+    state.music.ready = true;
+    renderMusicPads();
+    el.musicModeFree?.addEventListener('click', () => setMusicMode('free'));
+    el.musicModeEcho?.addEventListener('click', () => setMusicMode('echo'));
+    el.musicListen?.addEventListener('click', () => {
+      if (state.music.mode !== 'echo' || state.music.playingDemo) return;
+      replayMusicSequence();
+    });
+  }
+
+  function sequenceLengthForRound(round) {
+    return Math.min(2 + Math.floor(round / 2), 5);
+  }
+
+  function startMusicEcho() {
+    stopMusicTimers();
+    state.music.round = 0;
+    state.music.correct = 0;
+    state.music.sequence = [];
+    state.music.input = [];
+    state.music.locked = true;
+    updateMusicProgress();
+    setMusicFeedback('', false);
+    setMusicPrompt('KLAUSYK MELODIJOS...');
+    musicLater(() => beginMusicRound(), 450);
+  }
+
+  function beginMusicRound() {
+    if (state.view !== 'music' || state.music.mode !== 'echo') return;
+    const len = sequenceLengthForRound(state.music.round);
+    state.music.sequence = [];
+    for (let i = 0; i < len; i += 1) {
+      state.music.sequence.push(Math.floor(Math.random() * MUSIC_PADS.length));
+    }
+    state.music.input = [];
+    updateMusicProgress();
+    replayMusicSequence();
+  }
+
+  function replayMusicSequence() {
+    if (state.view !== 'music' || state.music.mode !== 'echo') return;
+    stopMusicTimers();
+    state.music.playingDemo = true;
+    state.music.locked = true;
+    state.music.input = [];
+    setMusicPadsEnabled(false);
+    setMusicFeedback('', false);
+    setMusicPrompt('KLAUSYK...');
+    const seq = state.music.sequence;
+    seq.forEach((padIndex, i) => {
+      musicLater(() => {
+        if (state.view !== 'music') return;
+        playMusicNote(padIndex, true);
+      }, 420 + i * 620);
+    });
+    musicLater(() => {
+      if (state.view !== 'music' || state.music.mode !== 'echo') return;
+      state.music.playingDemo = false;
+      state.music.locked = false;
+      setMusicPadsEnabled(true);
+      setMusicPrompt('DABAR TU! KARTOK.');
+    }, 420 + seq.length * 620 + 180);
+  }
+
+  function onMusicPad(padIndex) {
+    ensureAudio();
+    if (state.music.mode === 'free') {
+      playMusicNote(padIndex, true);
+      return;
+    }
+    if (state.music.locked || state.music.playingDemo) return;
+    playMusicNote(padIndex, true);
+    state.music.input.push(padIndex);
+    const step = state.music.input.length - 1;
+    const expected = state.music.sequence[step];
+    if (padIndex !== expected) {
+      state.music.locked = true;
+      setMusicPadsEnabled(false);
+      setMusicFeedback('BANDYK DAR KARTĄ', true);
+      setMusicPrompt('OOPS — KLAUSYK IŠ NAUJO');
+      speakPhrase('bandyk', 'Bandyk dar kartą!');
+      musicLater(() => {
+        setMusicFeedback('', false);
+        replayMusicSequence();
+      }, 900);
+      return;
+    }
+    if (state.music.input.length === state.music.sequence.length) {
+      state.music.locked = true;
+      setMusicPadsEnabled(false);
+      state.music.correct += 1;
+      state.music.round += 1;
+      addStars(1);
+      const show = celebrate();
+      setMusicFeedback(show || 'ŠAUNU!', true);
+      updateMusicProgress();
+      if (state.music.round >= MUSIC_ROUNDS) {
+        musicLater(() => finishMusic(), 700);
+        return;
+      }
+      musicLater(() => {
+        setMusicFeedback('', false);
+        beginMusicRound();
+      }, 850);
+    }
+  }
+
+  function finishMusic() {
+    const earned = state.music.correct;
+    const win = earned >= MUSIC_ROUNDS - 1;
+    showOverlay(
+      win ? 'ORKESTRO ŽVAIGŽDĖ!' : 'PUIKU!',
+      `ŠAUNU: ${earned} IŠ ${MUSIC_ROUNDS} MELODIJŲ.`,
+      Math.min(5, Math.max(1, earned))
+    );
+    speakPhrase(win ? 'cempione' : 'puiku', win ? 'Čempionė!' : 'Puiku!');
+  }
+
   /* ——— Wire UI ——— */
   document.querySelectorAll('[data-go]').forEach((node) => {
     node.addEventListener('click', () => showView(node.dataset.go));
@@ -2535,7 +2790,10 @@
     if (state.lastGame === 'math') startMath();
     else if (state.lastGame === 'train') startTrain();
     else if (state.lastGame === 'draw') startDraw();
-    else startSyllables();
+    else if (state.lastGame === 'music') {
+      state.music.mode = 'echo';
+      startMusic();
+    } else startSyllables();
   });
 
   // Chrome loads voices async

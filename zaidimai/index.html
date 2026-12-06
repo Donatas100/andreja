@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -31,7 +31,7 @@
     <section class="view" id="view-hub" data-view="hub">
       <p class="brand">ANDREJOS DARŽELIS</p>
       <h1 class="hero-title">PASIRINK ŽAIDIMĄ</h1>
-      <p class="hero-sub">SKIEMENYS, SKAIČIAI IR MAGIŠKI PASAULIAI.</p>
+      <p class="hero-sub">SKIEMENYS, SKAIČIAI, PIEŠIMAS IR MUZIKA.</p>
       <div class="menu">
         <button class="menu-card syllables" type="button" data-go="syllables">
           <span class="menu-orb syl" aria-hidden="true"></span>
@@ -50,8 +50,13 @@
         </button>
         <button class="menu-card draw" type="button" data-go="draw">
           <span class="menu-orb draw-orb" aria-hidden="true"></span>
-          <span class="menu-label">PASAULIAI</span>
-          <span class="menu-hint">KURK MAGIŠKĄ PASAULĮ</span>
+          <span class="menu-label">PIEŠIMAS</span>
+          <span class="menu-hint">PIEŠK MAGIŠKĄ PASAULĮ</span>
+        </button>
+        <button class="menu-card music" type="button" data-go="music">
+          <span class="menu-orb music-orb" aria-hidden="true"></span>
+          <span class="menu-label">MUZIKA</span>
+          <span class="menu-hint">GROK IR KARTOK</span>
         </button>
       </div>
     </section>
@@ -140,7 +145,7 @@
             <button class="world-action" type="button" id="world-undo" aria-label="ATGAL"><span>↩️</span></button>
             <button class="world-action" type="button" id="world-clear" aria-label="IŠVALYTI"><span>🧹</span></button>
             <button class="world-action save" type="button" id="world-save" aria-label="PARSISIŲSTI"><span>💾</span></button>
-            <button class="world-action life" type="button" id="world-life" aria-label="ATGAIVINK PASAULĮ"><span>✨</span></button>
+            <button class="world-action life" type="button" id="world-life" aria-label="ATGAIVINK"><span>✨</span></button>
           </div>
         </div>
 
@@ -162,6 +167,23 @@
       <div class="feedback" id="math-feedback" hidden></div>
     </section>
 
+    <section class="view hidden" id="view-music" data-view="music">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">MUZIKOS ORKESTRAS</h2>
+      <p class="game-sub" id="music-prompt">PASPAUSK ŽVĖRELIUS IR GROK!</p>
+      <div class="music-modes" role="group" aria-label="REŽIMAS">
+        <button class="music-mode active" type="button" data-music-mode="free" id="music-mode-free">GROK</button>
+        <button class="music-mode" type="button" data-music-mode="echo" id="music-mode-echo">KARTOK</button>
+      </div>
+      <div class="progress-row music-progress hidden" id="music-progress-row">
+        <div class="progress-track"><div class="progress-fill" id="music-progress"></div></div>
+        <span class="progress-label" id="music-round">1 / 8</span>
+      </div>
+      <div class="music-pads" id="music-pads" role="group" aria-label="INSTRUMENTAI"></div>
+      <div class="feedback" id="music-feedback" hidden></div>
+      <button class="btn primary music-listen-btn hidden" type="button" id="music-listen">KLAUSYK DAR KARTĄ</button>
+    </section>
+
     <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true">
       <div class="overlay-card">
         <p class="overlay-stars" id="overlay-stars">★★★</p>
@@ -175,6 +197,6 @@
     </div>
   </main>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
