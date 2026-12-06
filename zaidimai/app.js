@@ -77,7 +77,7 @@
     { word: 'namas', syllables: ['NA', 'MAS'], emoji: '🏠' },
     { word: 'langas', syllables: ['LAN', 'GAS'], emoji: '🪟' },
     { word: 'durys', syllables: ['DU', 'RYS'], emoji: '🚪' },
-    { word: 'stalas', syllables: ['STA', 'LAS'], emoji: '🪵' },
+    { word: 'stalas', syllables: ['STA', 'LAS'], emoji: '⬜', picture: '../assets/words/stalas.jpg' },
     { word: 'kėdė', syllables: ['KĖ', 'DĖ'], emoji: '🪑' },
     { word: 'lova', syllables: ['LO', 'VA'], emoji: '🛏️' },
     { word: 'lėlė', syllables: ['LĖ', 'LĖ'], emoji: '🪆' },
@@ -660,6 +660,24 @@
     return state.syl.queue[state.syl.index];
   }
 
+  function setWordCue(node, item) {
+    if (!node) return;
+    const src = item && item.picture;
+    if (src) {
+      node.textContent = '';
+      const img = document.createElement('img');
+      img.className = 'word-cue-img';
+      img.src = src;
+      img.alt = '';
+      img.decoding = 'async';
+      img.width = 120;
+      img.height = 120;
+      node.appendChild(img);
+      return;
+    }
+    node.textContent = (item && item.emoji) || '⭐';
+  }
+
   function loadSyllableRound() {
     const item = currentWord();
     clearTimeout(state.syl.advanceTimer);
@@ -672,7 +690,7 @@
       el.sylHint.hidden = true;
       el.sylHint.textContent = '';
     }
-    if (el.sylEmoji) el.sylEmoji.textContent = item.emoji || '⭐';
+    setWordCue(el.sylEmoji, item);
     el.sylRound.textContent = `${state.syl.index + 1} / ${SYL_ROUNDS}`;
     el.sylProgress.style.width = `${(state.syl.index / SYL_ROUNDS) * 100}%`;
     renderBuilt();
@@ -842,7 +860,7 @@
     el.trainFeedback.style.cursor = '';
     el.trainFeedback.textContent = '';
     el.trainFeedback.className = 'feedback';
-    if (el.trainEmoji) el.trainEmoji.textContent = item.emoji || '🚂';
+    setWordCue(el.trainEmoji, item);
     el.trainRound.textContent = `${state.train.index + 1} / ${TRAIN_ROUNDS}`;
     el.trainProgress.style.width = `${(state.train.index / TRAIN_ROUNDS) * 100}%`;
     rememberWord(item.word);

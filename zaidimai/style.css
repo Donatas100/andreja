@@ -306,6 +306,18 @@ main {
   line-height: 1;
   filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
   user-select: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.word-cue-img {
+  width: 78%;
+  height: 78%;
+  object-fit: cover;
+  border-radius: 18px;
+  filter: none;
 }
 
 .speak-btn {
