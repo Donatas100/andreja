@@ -7,10 +7,11 @@
   const KEY = 'andrejai-bgm-muted';
   const POS_KEY = 'andrejai-bgm-t';
   const PLAY_KEY = 'andrejai-bgm-play';
-  const MASTER = 0.154; // quiet ambient (−30% more)
-  const DUCK = 0.028;
-  const HOLD = 0.035;
-  const TRACK = 'audio/geles-gitara.mp3?v=1';
+  const MASTER = 0.15; // quiet ambient background
+  const DUCK = 0.025;
+  const HOLD = 0.03;
+  const TRACK = 'audio/geles-gitara.mp3?v=3';
+  const VOL_KEY = 'andrejai-bgm-vol'; // bust in-page audio element reuse
 
   function parentBgm() {
     try {
@@ -88,6 +89,7 @@
   let unduckTimer = 0;
   let gateEl = null;
   let gateShown = false;
+  let unlockBlockUntil = 0; // swallow clicks under the gate after unlock
   let pattern = 'hub';
   let saveTimer = 0;
 
@@ -137,16 +139,21 @@
 
   function applyVol() {
     if (!audio) return;
-    audio.volume = Math.max(0, Math.min(1, targetVol()));
+    const v = Math.max(0, Math.min(1, targetVol()));
+    try {
+      audio.volume = v;
+    } catch (_) { /* ignore */ }
   }
 
   function hideGate() {
     if (!gateEl) return;
-    gateEl.classList.add('is-gone');
     const el = gateEl;
     gateEl = null;
     gateShown = false;
-    setTimeout(() => el.remove(), 280);
+    // Keep blocking hit-testing briefly so the same tap doesn't hit hub/game buttons
+    unlockBlockUntil = Date.now() + 450;
+    el.classList.add('is-gone');
+    setTimeout(() => el.remove(), 400);
   }
 
   function showGate() {
@@ -159,14 +166,21 @@
     gateEl.className = 'bgm-unlock';
     gateEl.setAttribute('aria-label', 'Bakstelėk — muzika');
     gateEl.innerHTML = '<span class="bgm-unlock-card"><span class="bgm-unlock-ico">🎵</span><span class="bgm-unlock-txt">BAKSTELĖK — MUZIKA</span></span>';
-    const unlock = (e) => {
+    const swallow = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      start(true);
-      hideGate();
+      e.stopImmediatePropagation();
     };
-    gateEl.addEventListener('pointerdown', unlock);
-    gateEl.addEventListener('click', unlock);
+    // Capture on the gate so window kick / hub never see this tap
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'].forEach((ev) => {
+      gateEl.addEventListener(ev, swallow, true);
+    });
+    gateEl.addEventListener('click', (e) => {
+      swallow(e);
+      start(true);
+      applyVol();
+      hideGate();
+    }, true);
     document.body.appendChild(gateEl);
   }
 
@@ -292,7 +306,7 @@
         cursor: pointer;
         transition: opacity 0.25s ease;
       }
-      .bgm-unlock.is-gone { opacity: 0; pointer-events: none; }
+      .bgm-unlock.is-gone { opacity: 0; } /* keep pointer-events until removed */
       .bgm-unlock-card {
         display: flex; flex-direction: column; align-items: center; gap: 10px;
         padding: 22px 28px; border-radius: 22px;
@@ -373,8 +387,14 @@
       });
     });
 
-    const kick = () => { if (!muted) tryUnlock(); };
-    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((ev) => {
+    const kick = (e) => {
+      if (muted) return;
+      if (gateShown || gateEl) return; // gate handles its own unlock
+      if (Date.now() < unlockBlockUntil) return;
+      if (e?.target?.closest?.('.bgm-unlock')) return;
+      tryUnlock();
+    };
+    ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
       window.addEventListener(ev, kick, { passive: true, capture: true });
     });
 
@@ -382,9 +402,26 @@
     document.querySelectorAll('a.hub[href*="zaidimai"]').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation();
+        if (gateShown || gateEl || Date.now() < unlockBlockUntil) return;
         openGamesFrame(a.getAttribute('href') || 'zaidimai/');
       });
+      a.addEventListener('pointerdown', (e) => {
+        if (gateShown || gateEl || Date.now() < unlockBlockUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
     });
+
+    // Block stray taps right after unlock from hitting worlds / other UI
+    window.addEventListener('click', (e) => {
+      if (Date.now() < unlockBlockUntil || gateShown) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    }, true);
 
     window.addEventListener('message', (ev) => {
       if (ev?.data?.type === 'andreja-close-games') closeGamesFrame();
