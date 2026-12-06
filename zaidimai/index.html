@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -31,17 +31,12 @@
     <section class="view" id="view-hub" data-view="hub">
       <p class="brand">ANDREJOS DARŽELIS</p>
       <h1 class="hero-title">PASIRINK ŽAIDIMĄ</h1>
-      <p class="hero-sub">SKIEMENYS, PIEŠIMAS, MUZIKA IR DRAKONIUKAS.</p>
+      <p class="hero-sub">SKIEMENYS, SKAIČIAI, PIEŠIMAS, MUZIKA IR GAMTA.</p>
       <div class="menu">
         <button class="menu-card syllables" type="button" data-go="syllables">
           <img class="menu-thumb" src="../assets/menu/menu-syllables.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">SKIEMENYS</span>
           <span class="menu-hint">SURINK ŽODĮ</span>
-        </button>
-        <button class="menu-card train" type="button" data-go="train">
-          <img class="menu-thumb" src="../assets/menu/menu-train.jpg" alt="" width="96" height="96" decoding="async">
-          <span class="menu-label">TRAUKINUKAS</span>
-          <span class="menu-hint">PAKRAUK VAGONUS</span>
         </button>
         <button class="menu-card math" type="button" data-go="math">
           <img class="menu-thumb" src="../assets/menu/menu-math.jpg" alt="" width="96" height="96" decoding="async">
@@ -58,10 +53,15 @@
           <span class="menu-label">MUZIKA</span>
           <span class="menu-hint">GROK IR KARTOK</span>
         </button>
-        <button class="menu-card pet" type="button" data-go="pet">
-          <img class="menu-thumb" src="../assets/menu/menu-pet.jpg" alt="" width="96" height="96" decoding="async">
-          <span class="menu-label">DRAKONIUKAS</span>
-          <span class="menu-hint">AUGINK IR RŪPINKIS</span>
+        <button class="menu-card memory" type="button" data-go="memory">
+          <img class="menu-thumb" src="../assets/menu/menu-memory.jpg" alt="" width="96" height="96" decoding="async">
+          <span class="menu-label">ATMINTIS</span>
+          <span class="menu-hint">RASK PORAS</span>
+        </button>
+        <button class="menu-card habitat" type="button" data-go="habitat">
+          <img class="menu-thumb" src="../assets/menu/menu-habitat.jpg" alt="" width="96" height="96" decoding="async">
+          <span class="menu-label">KUR GYVENA?</span>
+          <span class="menu-hint">MIŠKAS, JŪRA, ŪKIS</span>
         </button>
       </div>
     </section>
@@ -224,6 +224,34 @@
       <p class="pet-status" id="pet-status"></p>
     </section>
 
+    <section class="view hidden" id="view-memory" data-view="memory">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">ATMINTIS</h2>
+      <p class="game-sub" id="memory-prompt">ATVERK DVI KORTELES IR RASK PORĄ</p>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="memory-progress"></div></div>
+        <span class="progress-label" id="memory-round">0 / 6</span>
+      </div>
+      <div class="memory-grid" id="memory-grid" role="group" aria-label="KORTELĖS"></div>
+      <div class="feedback" id="memory-feedback" hidden></div>
+    </section>
+
+    <section class="view hidden" id="view-habitat" data-view="habitat">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">KUR GYVENA?</h2>
+      <p class="game-sub" id="habitat-prompt">PASIRINK TEISINGĄ NAMUS</p>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="habitat-progress"></div></div>
+        <span class="progress-label" id="habitat-round">1 / 10</span>
+      </div>
+      <div class="habitat-animal" id="habitat-animal" aria-live="polite">
+        <span class="habitat-emoji" id="habitat-emoji">🦊</span>
+        <span class="habitat-name" id="habitat-name">LAPĖ</span>
+      </div>
+      <div class="habitat-choices" id="habitat-choices" role="group" aria-label="BUVEINĖS"></div>
+      <div class="feedback" id="habitat-feedback" hidden></div>
+    </section>
+
     <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true">
       <div class="overlay-card">
         <p class="overlay-stars" id="overlay-stars">★★★</p>
@@ -237,6 +265,6 @@
     </div>
   </main>
 
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>

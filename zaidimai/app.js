@@ -215,6 +215,18 @@
     petHatchFill: document.getElementById('pet-hatch-fill'),
     petActions: document.getElementById('pet-actions'),
     petStatus: document.getElementById('pet-status'),
+    memoryPrompt: document.getElementById('memory-prompt'),
+    memoryGrid: document.getElementById('memory-grid'),
+    memoryFeedback: document.getElementById('memory-feedback'),
+    memoryProgress: document.getElementById('memory-progress'),
+    memoryRound: document.getElementById('memory-round'),
+    habitatPrompt: document.getElementById('habitat-prompt'),
+    habitatEmoji: document.getElementById('habitat-emoji'),
+    habitatName: document.getElementById('habitat-name'),
+    habitatChoices: document.getElementById('habitat-choices'),
+    habitatFeedback: document.getElementById('habitat-feedback'),
+    habitatProgress: document.getElementById('habitat-progress'),
+    habitatRound: document.getElementById('habitat-round'),
   };
 
   const state = {
@@ -263,6 +275,19 @@
       fxTimer: 0,
       tickTimer: 0,
       busy: false,
+    },
+    memory: {
+      cards: [],
+      flipped: [],
+      matched: 0,
+      locked: false,
+      pairs: 6,
+    },
+    habitat: {
+      queue: [],
+      index: 0,
+      correct: 0,
+      locked: false,
     },
     draw: {
       ready: false,
@@ -559,6 +584,8 @@
     if (name === 'draw') startDraw();
     if (name === 'music') startMusic();
     if (name === 'pet') startPet();
+    if (name === 'memory') startMemory();
+    if (name === 'habitat') startHabitat();
   }
 
   function showOverlay(title, text, earned) {
@@ -3142,6 +3169,261 @@
     el.petCreature?.addEventListener('click', onPetCreatureTap);
   }
 
+  /* ——— Memory matching (Nat Geo style) ——— */
+  const MEMORY_ANIMALS = [
+    { id: 'cat', emoji: '🐱' },
+    { id: 'dog', emoji: '🐶' },
+    { id: 'frog', emoji: '🐸' },
+    { id: 'bird', emoji: '🐦' },
+    { id: 'fish', emoji: '🐟' },
+    { id: 'bunny', emoji: '🐰' },
+    { id: 'bear', emoji: '🐻' },
+    { id: 'fox', emoji: '🦊' },
+  ];
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startMemory() {
+    state.lastGame = 'memory';
+    const picks = shuffle(MEMORY_ANIMALS).slice(0, 6);
+    const deck = shuffle(picks.concat(picks).map((item, i) => ({
+      ...item,
+      key: `${item.id}-${i}`,
+      matched: false,
+    })));
+    state.memory.cards = deck;
+    state.memory.flipped = [];
+    state.memory.matched = 0;
+    state.memory.locked = false;
+    state.memory.pairs = picks.length;
+    if (el.memoryPrompt) el.memoryPrompt.textContent = 'ATVERK DVI KORTELES IR RASK PORĄ';
+    if (el.memoryFeedback) el.memoryFeedback.hidden = true;
+    updateMemoryProgress();
+    renderMemoryGrid();
+  }
+
+  function updateMemoryProgress() {
+    const total = state.memory.pairs;
+    const done = state.memory.matched;
+    if (el.memoryRound) el.memoryRound.textContent = `${done} / ${total}`;
+    if (el.memoryProgress) el.memoryProgress.style.width = `${(done / total) * 100}%`;
+  }
+
+  function renderMemoryGrid() {
+    if (!el.memoryGrid) return;
+    el.memoryGrid.innerHTML = '';
+    state.memory.cards.forEach((card, index) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'memory-card';
+      if (card.matched) btn.classList.add('matched');
+      if (state.memory.flipped.includes(index) || card.matched) btn.classList.add('flipped');
+      btn.disabled = card.matched || state.memory.locked;
+      btn.setAttribute('aria-label', card.matched ? card.emoji : 'KORTELĖ');
+      btn.innerHTML = `<span class="card-back" aria-hidden="true">?</span><span class="card-face" aria-hidden="true">${card.emoji}</span>`;
+      btn.addEventListener('click', () => onMemoryCard(index));
+      el.memoryGrid.appendChild(btn);
+    });
+  }
+
+  function onMemoryCard(index) {
+    const m = state.memory;
+    const card = m.cards[index];
+    if (!card || card.matched || m.locked || m.flipped.includes(index)) return;
+    if (m.flipped.length >= 2) return;
+    ensureAudio();
+    playWorldSound('tap');
+    m.flipped.push(index);
+    renderMemoryGrid();
+    if (m.flipped.length < 2) return;
+
+    m.locked = true;
+    const [a, b] = m.flipped;
+    const cardA = m.cards[a];
+    const cardB = m.cards[b];
+    if (cardA.id === cardB.id) {
+      cardA.matched = true;
+      cardB.matched = true;
+      m.matched += 1;
+      m.flipped = [];
+      m.locked = false;
+      addStars(1);
+      const show = celebrate();
+      if (el.memoryFeedback) {
+        el.memoryFeedback.hidden = false;
+        el.memoryFeedback.textContent = show || 'PORA!';
+      }
+      playWorldSound('place');
+      updateMemoryProgress();
+      renderMemoryGrid();
+      if (m.matched >= m.pairs) {
+        setTimeout(() => finishMemory(), 700);
+      } else {
+        setTimeout(() => {
+          if (el.memoryFeedback) el.memoryFeedback.hidden = true;
+        }, 700);
+      }
+    } else {
+      if (el.memoryFeedback) {
+        el.memoryFeedback.hidden = false;
+        el.memoryFeedback.textContent = 'BANDYK DAR';
+      }
+      playWorldSound('pop');
+      setTimeout(() => {
+        el.memoryGrid?.querySelectorAll('.memory-card').forEach((node, i) => {
+          if (i === a || i === b) node.classList.add('miss');
+        });
+      }, 40);
+      setTimeout(() => {
+        m.flipped = [];
+        m.locked = false;
+        if (el.memoryFeedback) el.memoryFeedback.hidden = true;
+        renderMemoryGrid();
+      }, 850);
+    }
+  }
+
+  function finishMemory() {
+    showOverlay('ATMINTIES ČEMPIONĖ!', 'VISOS POROS RASTOS!', 5);
+    speakPhrase('cempione', 'Čempionė!');
+  }
+
+  /* ——— Habitat homes (Nat Geo style) ——— */
+  const HABITAT_ROUNDS = 10;
+  const HABITATS = [
+    { id: 'forest', emoji: '🌲', label: 'MIŠKAS' },
+    { id: 'ocean', emoji: '🌊', label: 'JŪRA' },
+    { id: 'farm', emoji: '🏡', label: 'ŪKIS' },
+  ];
+  const HABITAT_ANIMALS = [
+    { name: 'LAPĖ', emoji: '🦊', home: 'forest' },
+    { name: 'MEŠKA', emoji: '🐻', home: 'forest' },
+    { name: 'VILKAS', emoji: '🐺', home: 'forest' },
+    { name: 'ELNIAS', emoji: '🦌', home: 'forest' },
+    { name: 'PELIEDA', emoji: '🦉', home: 'forest' },
+    { name: 'VOVERĖ', emoji: '🐿️', home: 'forest' },
+    { name: 'ŽUVIS', emoji: '🐟', home: 'ocean' },
+    { name: 'BANGINIS', emoji: '🐳', home: 'ocean' },
+    { name: 'AŠTUONKOJIS', emoji: '🐙', home: 'ocean' },
+    { name: 'JŪRŲ ŽVAIGŽDĖ', emoji: '⭐', home: 'ocean' },
+    { name: 'VĖŽLYS', emoji: '🐢', home: 'ocean' },
+    { name: 'DELFINAS', emoji: '🐬', home: 'ocean' },
+    { name: 'KARVĖ', emoji: '🐄', home: 'farm' },
+    { name: 'VIŠTA', emoji: '🐔', home: 'farm' },
+    { name: 'ARKLYS', emoji: '🐴', home: 'farm' },
+    { name: 'AVIS', emoji: '🐑', home: 'farm' },
+    { name: 'KIAULĖ', emoji: '🐷', home: 'farm' },
+    { name: 'ANTIS', emoji: '🦆', home: 'farm' },
+  ];
+
+  function startHabitat() {
+    state.lastGame = 'habitat';
+    state.habitat.queue = shuffle(HABITAT_ANIMALS).slice(0, HABITAT_ROUNDS);
+    state.habitat.index = 0;
+    state.habitat.correct = 0;
+    state.habitat.locked = false;
+    if (el.habitatFeedback) el.habitatFeedback.hidden = true;
+    renderHabitatRound();
+  }
+
+  function currentHabitatAnimal() {
+    return state.habitat.queue[state.habitat.index];
+  }
+
+  function updateHabitatProgress() {
+    const i = Math.min(state.habitat.index + 1, HABITAT_ROUNDS);
+    if (el.habitatRound) el.habitatRound.textContent = `${i} / ${HABITAT_ROUNDS}`;
+    if (el.habitatProgress) {
+      el.habitatProgress.style.width = `${(state.habitat.index / HABITAT_ROUNDS) * 100}%`;
+    }
+  }
+
+  function renderHabitatRound() {
+    const animal = currentHabitatAnimal();
+    if (!animal) {
+      finishHabitat();
+      return;
+    }
+    state.habitat.locked = false;
+    updateHabitatProgress();
+    if (el.habitatEmoji) el.habitatEmoji.textContent = animal.emoji;
+    if (el.habitatName) el.habitatName.textContent = animal.name;
+    if (el.habitatPrompt) el.habitatPrompt.textContent = `KUR GYVENA ${animal.name}?`;
+    if (el.habitatFeedback) el.habitatFeedback.hidden = true;
+    if (!el.habitatChoices) return;
+    el.habitatChoices.innerHTML = '';
+    shuffle(HABITATS).forEach((hab) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `habitat-choice ${hab.id}`;
+      btn.innerHTML = `<span class="hab-emoji" aria-hidden="true">${hab.emoji}</span><span>${hab.label}</span>`;
+      btn.addEventListener('click', () => onHabitatChoice(hab.id, btn));
+      el.habitatChoices.appendChild(btn);
+    });
+  }
+
+  function onHabitatChoice(homeId, btn) {
+    if (state.habitat.locked) return;
+    const animal = currentHabitatAnimal();
+    if (!animal) return;
+    state.habitat.locked = true;
+    el.habitatChoices?.querySelectorAll('.habitat-choice').forEach((node) => {
+      node.disabled = true;
+    });
+    ensureAudio();
+    if (homeId === animal.home) {
+      btn.classList.add('correct');
+      state.habitat.correct += 1;
+      addStars(1);
+      const show = celebrate();
+      if (el.habitatFeedback) {
+        el.habitatFeedback.hidden = false;
+        el.habitatFeedback.textContent = show || 'TEISINGAI!';
+      }
+      playWorldSound('place');
+      setTimeout(() => {
+        state.habitat.index += 1;
+        if (state.habitat.index >= HABITAT_ROUNDS) finishHabitat();
+        else renderHabitatRound();
+      }, 850);
+    } else {
+      btn.classList.add('wrong');
+      if (el.habitatFeedback) {
+        el.habitatFeedback.hidden = false;
+        el.habitatFeedback.textContent = 'BANDYK DAR';
+      }
+      speakPhrase('bandyk', 'Bandyk dar kartą!');
+      playWorldSound('pop');
+      setTimeout(() => {
+        state.habitat.locked = false;
+        if (el.habitatFeedback) el.habitatFeedback.hidden = true;
+        el.habitatChoices?.querySelectorAll('.habitat-choice').forEach((node) => {
+          node.disabled = false;
+          node.classList.remove('wrong');
+        });
+      }, 800);
+    }
+  }
+
+  function finishHabitat() {
+    const earned = state.habitat.correct;
+    const win = earned >= HABITAT_ROUNDS - 1;
+    if (el.habitatProgress) el.habitatProgress.style.width = '100%';
+    showOverlay(
+      win ? 'GAMTOS ŽINOVĖ!' : 'PUIKU!',
+      `ŠAUNU: ${earned} IŠ ${HABITAT_ROUNDS}.`,
+      Math.min(5, Math.max(1, earned))
+    );
+    speakPhrase(win ? 'cempione' : 'puiku', win ? 'Čempionė!' : 'Puiku!');
+  }
+
   /* ——— Wire UI ——— */
   document.querySelectorAll('[data-go]').forEach((node) => {
     node.addEventListener('click', () => showView(node.dataset.go));
@@ -3199,6 +3481,8 @@
       state.music.mode = 'echo';
       startMusic();
     } else if (state.lastGame === 'pet') startPet();
+    else if (state.lastGame === 'memory') startMemory();
+    else if (state.lastGame === 'habitat') startHabitat();
     else startSyllables();
   });
 
