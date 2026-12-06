@@ -347,6 +347,28 @@ button {
   }
 }
 
+.bgm-toggle {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 40;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(12, 6, 36, 0.72);
+  backdrop-filter: blur(10px);
+  font-size: 1.25rem;
+  display: grid;
+  place-content: center;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+  text-transform: none;
+}
+
+.bgm-toggle.is-muted {
+  opacity: 0.72;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fairy { display: none; }
 }

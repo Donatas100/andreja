@@ -485,6 +485,20 @@
     return null;
   }
 
+  function bgmDuck(ms) {
+    try { window.AndrejaBgm?.duck(ms); } catch (_) { /* ignore */ }
+  }
+
+  function bgmUnduck() {
+    try { window.AndrejaBgm?.unduck(); } catch (_) { /* ignore */ }
+  }
+
+  function bgmPatternForView(name) {
+    if (name === 'stories' || name === 'pet') return 'calm';
+    if (name === 'hub' || name === 'draw') return 'hub';
+    return 'play';
+  }
+
   function stopAudio() {
     audio.token += 1;
     clearTimeout(audio.endingTimer);
@@ -500,6 +514,7 @@
     try {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     } catch (_) { /* ignore */ }
+    bgmUnduck();
   }
 
   function speakBrowser(text, onDone) {
@@ -515,7 +530,11 @@
       const voices = window.speechSynthesis.getVoices();
       const lt = voices.find((v) => /^lt/i.test(v.lang));
       if (lt) u.voice = lt;
-      const done = () => { if (onDone) onDone(); };
+      bgmDuck(Math.max(1800, String(text).length * 200));
+      const done = () => {
+        bgmUnduck();
+        if (onDone) onDone();
+      };
       u.onend = done;
       u.onerror = done;
       window.speechSynthesis.speak(u);
@@ -535,8 +554,10 @@
       settled = true;
       clearTimeout(audio.endingTimer);
       audio.endingTimer = 0;
+      bgmUnduck();
       if (onDone) onDone();
     };
+    bgmDuck(maxMs || Math.max(4000, String(fallbackText || '').length * 120));
     try {
       if (audio.current) {
         audio.current.onended = null;
@@ -622,6 +643,15 @@
       node.classList.toggle('hidden', node.dataset.view !== name);
     });
     el.overlay.classList.add('hidden');
+    try {
+      window.AndrejaBgm?.setPattern(bgmPatternForView(name));
+      // Keep BGM almost silent in speech-heavy games until clips duck explicitly
+      if (name === 'syllables' || name === 'train' || name === 'stories') {
+        window.AndrejaBgm?.duck();
+      } else {
+        window.AndrejaBgm?.unduck();
+      }
+    } catch (_) { /* ignore */ }
     if (name !== 'music') stopMusicTimers();
     if (name !== 'pet') stopPetLoop();
     if (name !== 'stories') stopStoryPlayback();
@@ -3534,6 +3564,7 @@
     clearTimeout(audio.endingTimer);
     const text = page?.say || '';
     const url = page?.audio;
+    bgmDuck(); // stay ducked through story narration
     if (url) {
       // Gemini WAV — long safety window; onended advances when clip finishes
       playUrl(url, text, onDone, Math.max(18000, text.length * 160));
