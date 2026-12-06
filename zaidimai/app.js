@@ -3744,11 +3744,12 @@
     {
       name: 'ČEMPIONĖ',
       map: [
-        'R.#..',
-        '..#.#',
+        'R...#',
+        '.##..',
+        '...#.',
         '##...',
-        '..##.',
-        '...#G',
+        '..#.#',
+        '....G',
       ],
     },
   ];
@@ -3901,7 +3902,7 @@
 
   function addRobotStep(dir) {
     if (state.robot.running || !ROBOT_DIRS[dir]) return;
-    if (state.robot.program.length >= 16) {
+    if (state.robot.program.length >= 20) {
       setRobotFeedback('PER DAUG ŽINGSNIŲ', true);
       return;
     }
