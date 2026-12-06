@@ -643,6 +643,8 @@
       node.classList.toggle('hidden', node.dataset.view !== name);
     });
     el.overlay.classList.add('hidden');
+    // From inside a game: only "← ŽAIDIMAI" (hub). "← DARŽELIS" only on games menu.
+    document.querySelector('header.top .back')?.classList.toggle('hidden', name !== 'hub');
     try {
       window.AndrejaBgm?.tryUnlock?.();
       window.AndrejaBgm?.setPattern(bgmPatternForView(name));
