@@ -15,11 +15,11 @@
     for (let i = scripts.length - 1; i >= 0; i--) {
       const src = scripts[i].src || '';
       if (src.includes('bgm.js')) {
-        return src.replace(/bgm\.js.*$/, 'audio/geles-kids.mp3');
+        return src.replace(/bgm\.js.*$/, 'audio/geles-kids.mp3?v=2');
       }
     }
     const base = location.pathname.includes('/zaidimai') ? '../audio/' : 'audio/';
-    return base + 'geles-kids.mp3';
+    return base + 'geles-kids.mp3?v=2';
   }
 
   let audio = null;
