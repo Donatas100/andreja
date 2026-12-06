@@ -201,6 +201,20 @@
     musicListen: document.getElementById('music-listen'),
     musicModeFree: document.getElementById('music-mode-free'),
     musicModeEcho: document.getElementById('music-mode-echo'),
+    petPrompt: document.getElementById('pet-prompt'),
+    petMeters: document.getElementById('pet-meters'),
+    petHunger: document.getElementById('pet-hunger'),
+    petJoy: document.getElementById('pet-joy'),
+    petEnergy: document.getElementById('pet-energy'),
+    petStage: document.getElementById('pet-stage'),
+    petCreature: document.getElementById('pet-creature'),
+    petArt: document.getElementById('pet-art'),
+    petFx: document.getElementById('pet-fx'),
+    petBubble: document.getElementById('pet-bubble'),
+    petHatchBar: document.getElementById('pet-hatch-bar'),
+    petHatchFill: document.getElementById('pet-hatch-fill'),
+    petActions: document.getElementById('pet-actions'),
+    petStatus: document.getElementById('pet-status'),
   };
 
   const state = {
@@ -234,6 +248,21 @@
       locked: false,
       playingDemo: false,
       timers: [],
+    },
+    pet: {
+      ready: false,
+      stage: 'egg',
+      hatch: 0,
+      hunger: 80,
+      joy: 80,
+      energy: 80,
+      care: 0,
+      sleeping: false,
+      lastTick: Date.now(),
+      bubbleTimer: 0,
+      fxTimer: 0,
+      tickTimer: 0,
+      busy: false,
     },
     draw: {
       ready: false,
@@ -523,11 +552,13 @@
     });
     el.overlay.classList.add('hidden');
     if (name !== 'music') stopMusicTimers();
+    if (name !== 'pet') stopPetLoop();
     if (name === 'syllables') startSyllables();
     if (name === 'train') startTrain();
     if (name === 'math') startMath();
     if (name === 'draw') startDraw();
     if (name === 'music') startMusic();
+    if (name === 'pet') startPet();
   }
 
   function showOverlay(title, text, earned) {
@@ -2748,6 +2779,369 @@
     speakPhrase(win ? 'cempione' : 'puiku', win ? 'Čempionė!' : 'Puiku!');
   }
 
+  /* ——— Dragon pet (tamagotchi) ——— */
+  const PET_KEY = 'andrejai-dragon';
+  const PET_EGG_SRC = '../assets/pet/pet-egg.jpg';
+  const PET_DRAGON_SRC = '../assets/pet/pet-dragon.jpg';
+  const PET_CARE_TO_GROW = 12;
+
+  function defaultPet() {
+    return {
+      stage: 'egg',
+      hatch: 0,
+      hunger: 80,
+      joy: 80,
+      energy: 80,
+      care: 0,
+      sleeping: false,
+      lastTick: Date.now(),
+    };
+  }
+
+  function loadPet() {
+    try {
+      const raw = localStorage.getItem(PET_KEY);
+      if (!raw) return defaultPet();
+      const data = JSON.parse(raw);
+      return { ...defaultPet(), ...data };
+    } catch (_) {
+      return defaultPet();
+    }
+  }
+
+  function savePet() {
+    const p = state.pet;
+    localStorage.setItem(PET_KEY, JSON.stringify({
+      stage: p.stage,
+      hatch: p.hatch,
+      hunger: Math.round(p.hunger),
+      joy: Math.round(p.joy),
+      energy: Math.round(p.energy),
+      care: p.care,
+      sleeping: p.sleeping,
+      lastTick: Date.now(),
+    }));
+  }
+
+  function clampPet(n) {
+    return Math.max(0, Math.min(100, n));
+  }
+
+  function stopPetLoop() {
+    if (state.pet.tickTimer) clearInterval(state.pet.tickTimer);
+    state.pet.tickTimer = 0;
+    if (state.pet.bubbleTimer) clearTimeout(state.pet.bubbleTimer);
+    if (state.pet.fxTimer) clearTimeout(state.pet.fxTimer);
+    savePet();
+  }
+
+  function showPetBubble(text) {
+    if (!el.petBubble) return;
+    el.petBubble.textContent = text;
+    el.petBubble.classList.remove('hidden');
+    if (state.pet.bubbleTimer) clearTimeout(state.pet.bubbleTimer);
+    state.pet.bubbleTimer = setTimeout(() => {
+      el.petBubble.classList.add('hidden');
+    }, 2200);
+  }
+
+  function showPetFx(emoji) {
+    if (!el.petFx) return;
+    el.petFx.textContent = emoji;
+    el.petFx.classList.add('show');
+    if (state.pet.fxTimer) clearTimeout(state.pet.fxTimer);
+    state.pet.fxTimer = setTimeout(() => el.petFx.classList.remove('show'), 900);
+  }
+
+  function applyPetDecay() {
+    const p = state.pet;
+    if (p.stage === 'egg' || p.stage === 'hatch') return;
+    const now = Date.now();
+    const minutes = Math.min(180, (now - (p.lastTick || now)) / 60000);
+    p.lastTick = now;
+    if (minutes < 0.2) return;
+    const rate = p.sleeping ? 0.35 : 1;
+    p.hunger = clampPet(p.hunger - minutes * 1.1 * rate);
+    p.joy = clampPet(p.joy - minutes * 0.9 * rate);
+    if (p.sleeping) p.energy = clampPet(p.energy + minutes * 4);
+    else p.energy = clampPet(p.energy - minutes * 0.8);
+    if (p.sleeping && p.energy >= 92) p.sleeping = false;
+  }
+
+  function petMoodClass() {
+    const p = state.pet;
+    if (p.stage === 'egg') return 'egg';
+    if (p.stage === 'hatch') return 'hatching';
+    const parts = [];
+    if (p.stage === 'big') parts.push('big');
+    if (p.sleeping) parts.push('sleeping');
+    else if (p.joy < 35 || p.hunger < 30) parts.push('sad');
+    else if (p.joy > 75 && p.hunger > 60) parts.push('happy');
+    return parts.join(' ');
+  }
+
+  function petNeedLine() {
+    const p = state.pet;
+    if (p.stage === 'egg') return 'ŠILDYK KIAUŠINĮ — JIS JUDES!';
+    if (p.stage === 'hatch') return 'IŠSIRITA...';
+    if (p.sleeping) return 'MIEGA... PABUSK ARBA PALAUK';
+    if (p.hunger < 35) return 'ALKANA! DUOK MAISTO';
+    if (p.energy < 30) return 'PAVARGO — NORI MIEGOTI';
+    if (p.joy < 35) return 'LIŪDNA — PAŽAISK ARBA APKABINK';
+    if (p.stage === 'big') return 'DIDELIS DRAKONIUKAS MYLI TAVE!';
+    if (p.care >= PET_CARE_TO_GROW - 2) return 'GREITAI UŽAUGS...';
+    return 'LAIMINGAS DRAKONIUKAS!';
+  }
+
+  function renderPet() {
+    const p = state.pet;
+    if (el.petArt) {
+      el.petArt.src = (p.stage === 'egg' || p.stage === 'hatch') ? PET_EGG_SRC : PET_DRAGON_SRC;
+    }
+    if (el.petCreature) {
+      el.petCreature.className = `pet-creature ${petMoodClass()}`;
+      el.petCreature.setAttribute(
+        'aria-label',
+        p.stage === 'egg' || p.stage === 'hatch' ? 'KIAUŠINIS' : 'DRAKONIUKAS'
+      );
+    }
+    const egg = p.stage === 'egg' || p.stage === 'hatch';
+    if (el.petMeters) el.petMeters.hidden = egg;
+    if (el.petHatchBar) el.petHatchBar.classList.toggle('hidden', !egg);
+    if (el.petHatchFill) el.petHatchFill.style.width = `${clampPet(p.hatch)}%`;
+    if (el.petHunger) el.petHunger.style.width = `${clampPet(p.hunger)}%`;
+    if (el.petJoy) el.petJoy.style.width = `${clampPet(p.joy)}%`;
+    if (el.petEnergy) el.petEnergy.style.width = `${clampPet(p.energy)}%`;
+    if (el.petPrompt) {
+      el.petPrompt.textContent = egg
+        ? 'ŠILDYK KIAUŠINĮ, KOL IŠSIRIS DRAKONIUKAS'
+        : 'RŪPINKIS DRAKONIUKU KIEKVIENĄ DIENĄ';
+    }
+    if (el.petStatus) el.petStatus.textContent = petNeedLine();
+    renderPetActions();
+  }
+
+  function renderPetActions() {
+    if (!el.petActions) return;
+    const p = state.pet;
+    el.petActions.innerHTML = '';
+    let actions;
+    if (p.stage === 'egg' || p.stage === 'hatch') {
+      actions = [
+        { id: 'warm', emoji: '🔥', label: 'ŠILDYK' },
+        { id: 'tap', emoji: '👆', label: 'PAGLOSTYK' },
+        { id: 'sing', emoji: '🎵', label: 'PADAINUOK' },
+      ];
+    } else {
+      actions = [
+        { id: 'feed', emoji: '🍎', label: 'MAITINK' },
+        { id: 'play', emoji: '🎾', label: 'ŽAISK' },
+        { id: 'hug', emoji: '🤗', label: 'APKABINK' },
+        { id: 'sleep', emoji: '😴', label: p.sleeping ? 'PABUDINK' : 'MIEGOTI' },
+        { id: 'clean', emoji: '🫧', label: 'IŠMAUDYK' },
+        { id: 'treat', emoji: '🍪', label: 'SKANUKAS' },
+      ];
+    }
+    actions.forEach((act) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pet-action';
+      btn.dataset.petAct = act.id;
+      btn.disabled = state.pet.busy || p.stage === 'hatch';
+      btn.innerHTML = `<span class="act-emoji" aria-hidden="true">${act.emoji}</span><span>${act.label}</span>`;
+      btn.addEventListener('click', () => doPetAction(act.id));
+      el.petActions.appendChild(btn);
+    });
+  }
+
+  function growPetIfReady() {
+    const p = state.pet;
+    if (p.stage === 'baby' && p.care >= PET_CARE_TO_GROW) {
+      p.stage = 'big';
+      showPetBubble('UŽAUGAVAU!');
+      showPetFx('✨');
+      celebrate();
+      addStars(5);
+      playWorldSound('life');
+    }
+  }
+
+  function hatchDragon() {
+    const p = state.pet;
+    p.stage = 'hatch';
+    p.busy = true;
+    renderPet();
+    showPetBubble('TREŠK...');
+    playWorldSound('whoosh');
+    setTimeout(() => {
+      p.stage = 'baby';
+      p.hatch = 100;
+      p.hunger = 70;
+      p.joy = 85;
+      p.energy = 80;
+      p.sleeping = false;
+      p.busy = false;
+      showPetBubble('LABAS!');
+      showPetFx('🐉');
+      celebrate();
+      addStars(5);
+      playWorldSound('life');
+      speakPhrase('valio', 'Valio!');
+      savePet();
+      renderPet();
+    }, 1600);
+  }
+
+  function doPetAction(id) {
+    const p = state.pet;
+    if (p.busy) return;
+    ensureAudio();
+
+    if (p.stage === 'egg') {
+      const boost = id === 'warm' ? 14 : id === 'sing' ? 10 : 8;
+      p.hatch = clampPet(p.hatch + boost + Math.random() * 4);
+      showPetFx(id === 'warm' ? '🔥' : id === 'sing' ? '🎵' : '✨');
+      showPetBubble(p.hatch > 70 ? 'JUDU!' : 'MMM...');
+      playWorldSound('tap');
+      if (p.hatch >= 100) hatchDragon();
+      else {
+        savePet();
+        renderPet();
+      }
+      return;
+    }
+
+    if (p.stage === 'hatch') return;
+
+    if (p.sleeping && id !== 'sleep') {
+      showPetBubble('MIEGA...');
+      showPetFx('💤');
+      return;
+    }
+
+    p.busy = true;
+    if (id === 'feed') {
+      p.hunger = clampPet(p.hunger + 28);
+      p.joy = clampPet(p.joy + 6);
+      p.care += 1;
+      showPetFx('🍎');
+      showPetBubble('SKANU!');
+      playWorldSound('place');
+      addStars(1);
+      celebrate();
+    } else if (id === 'play') {
+      if (p.energy < 18) {
+        showPetBubble('PER PAVARGĘS...');
+        showPetFx('😮‍💨');
+        p.busy = false;
+        renderPet();
+        return;
+      }
+      p.joy = clampPet(p.joy + 24);
+      p.energy = clampPet(p.energy - 12);
+      p.hunger = clampPet(p.hunger - 6);
+      p.care += 1;
+      showPetFx('🎾');
+      showPetBubble('HUHU!');
+      playWorldSound('life');
+      addStars(1);
+      celebrate();
+    } else if (id === 'hug') {
+      p.joy = clampPet(p.joy + 18);
+      p.care += 1;
+      showPetFx('💗');
+      showPetBubble('MYLIU!');
+      playWorldSound('place');
+      addStars(1);
+      celebrate();
+    } else if (id === 'sleep') {
+      if (p.sleeping) {
+        p.sleeping = false;
+        showPetBubble('LABAS IŠ NAUJO!');
+        showPetFx('☀️');
+        playWorldSound('tap');
+      } else {
+        p.sleeping = true;
+        showPetBubble('MIEGU...');
+        showPetFx('💤');
+        playWorldSound('whoosh');
+      }
+    } else if (id === 'clean') {
+      p.joy = clampPet(p.joy + 12);
+      p.energy = clampPet(p.energy + 4);
+      p.care += 1;
+      showPetFx('🫧');
+      showPetBubble('ŠVARUS!');
+      playWorldSound('tap');
+      addStars(1);
+    } else if (id === 'treat') {
+      p.hunger = clampPet(p.hunger + 14);
+      p.joy = clampPet(p.joy + 16);
+      p.care += 1;
+      showPetFx('🍪');
+      showPetBubble('MMM!');
+      playWorldSound('place');
+      addStars(1);
+      celebrate();
+    }
+
+    growPetIfReady();
+    savePet();
+    renderPet();
+    setTimeout(() => {
+      p.busy = false;
+      renderPet();
+    }, 500);
+  }
+
+  function onPetCreatureTap() {
+    const p = state.pet;
+    if (p.stage === 'egg') doPetAction('tap');
+    else if (p.stage !== 'hatch') {
+      showPetFx(p.sleeping ? '💤' : '💗');
+      showPetBubble(p.sleeping ? 'Zzz...' : 'HI!');
+      playWorldSound('tap');
+      if (!p.sleeping) {
+        p.joy = clampPet(p.joy + 3);
+        savePet();
+        renderPet();
+      }
+    }
+  }
+
+  function startPet() {
+    state.lastGame = 'pet';
+    const saved = loadPet();
+    Object.assign(state.pet, saved, { busy: false, ready: state.pet.ready });
+    applyPetDecay();
+    setupPetUi();
+    renderPet();
+    stopPetLoop();
+    state.pet.tickTimer = setInterval(() => {
+      if (state.view !== 'pet') return;
+      const p = state.pet;
+      if (p.stage === 'egg' || p.stage === 'hatch') return;
+      if (p.sleeping) {
+        p.energy = clampPet(p.energy + 3);
+        p.hunger = clampPet(p.hunger - 0.4);
+        if (p.energy >= 92) p.sleeping = false;
+      } else {
+        p.hunger = clampPet(p.hunger - 0.8);
+        p.joy = clampPet(p.joy - 0.6);
+        p.energy = clampPet(p.energy - 0.5);
+      }
+      p.lastTick = Date.now();
+      savePet();
+      renderPet();
+    }, 15000);
+  }
+
+  function setupPetUi() {
+    if (state.pet.ready) return;
+    state.pet.ready = true;
+    el.petCreature?.addEventListener('click', onPetCreatureTap);
+  }
+
   /* ——— Wire UI ——— */
   document.querySelectorAll('[data-go]').forEach((node) => {
     node.addEventListener('click', () => showView(node.dataset.go));
@@ -2804,7 +3198,8 @@
     else if (state.lastGame === 'music') {
       state.music.mode = 'echo';
       startMusic();
-    } else startSyllables();
+    } else if (state.lastGame === 'pet') startPet();
+    else startSyllables();
   });
 
   // Chrome loads voices async

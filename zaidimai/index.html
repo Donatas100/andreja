@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -31,32 +31,37 @@
     <section class="view" id="view-hub" data-view="hub">
       <p class="brand">ANDREJOS DARŽELIS</p>
       <h1 class="hero-title">PASIRINK ŽAIDIMĄ</h1>
-      <p class="hero-sub">SKIEMENYS, SKAIČIAI, PIEŠIMAS IR MUZIKA.</p>
+      <p class="hero-sub">SKIEMENYS, PIEŠIMAS, MUZIKA IR DRAKONIUKAS.</p>
       <div class="menu">
         <button class="menu-card syllables" type="button" data-go="syllables">
-          <span class="menu-orb syl" aria-hidden="true"></span>
+          <img class="menu-thumb" src="../assets/menu/menu-syllables.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">SKIEMENYS</span>
           <span class="menu-hint">SURINK ŽODĮ</span>
         </button>
         <button class="menu-card train" type="button" data-go="train">
-          <span class="menu-orb train-orb" aria-hidden="true"></span>
+          <img class="menu-thumb" src="../assets/menu/menu-train.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">TRAUKINUKAS</span>
           <span class="menu-hint">PAKRAUK VAGONUS</span>
         </button>
         <button class="menu-card math" type="button" data-go="math">
-          <span class="menu-orb math-orb" aria-hidden="true"></span>
+          <img class="menu-thumb" src="../assets/menu/menu-math.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">SKAIČIAI</span>
           <span class="menu-hint">OBUOLIŲ KREPŠYS</span>
         </button>
         <button class="menu-card draw" type="button" data-go="draw">
-          <span class="menu-orb draw-orb" aria-hidden="true"></span>
+          <img class="menu-thumb" src="../assets/menu/menu-draw.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">PIEŠIMAS</span>
           <span class="menu-hint">PIEŠK MAGIŠKĄ PASAULĮ</span>
         </button>
         <button class="menu-card music" type="button" data-go="music">
-          <span class="menu-orb music-orb" aria-hidden="true"></span>
+          <img class="menu-thumb" src="../assets/menu/menu-music.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">MUZIKA</span>
           <span class="menu-hint">GROK IR KARTOK</span>
+        </button>
+        <button class="menu-card pet" type="button" data-go="pet">
+          <img class="menu-thumb" src="../assets/menu/menu-pet.jpg" alt="" width="96" height="96" decoding="async">
+          <span class="menu-label">DRAKONIUKAS</span>
+          <span class="menu-hint">AUGINK IR RŪPINKIS</span>
         </button>
       </div>
     </section>
@@ -184,6 +189,41 @@
       <button class="btn primary music-listen-btn hidden" type="button" id="music-listen">KLAUSYK DAR KARTĄ</button>
     </section>
 
+    <section class="view hidden" id="view-pet" data-view="pet">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">MANO DRAKONIUKAS</h2>
+      <p class="game-sub" id="pet-prompt">ŠILDYK KIAUŠINĮ, KOL IŠSIRIS DRAKONIUKAS</p>
+
+      <div class="pet-meters" id="pet-meters" hidden>
+        <div class="pet-meter" data-meter="hunger">
+          <span class="meter-icon" aria-hidden="true">🍎</span>
+          <div class="meter-track"><div class="meter-fill" id="pet-hunger"></div></div>
+        </div>
+        <div class="pet-meter" data-meter="joy">
+          <span class="meter-icon" aria-hidden="true">💗</span>
+          <div class="meter-track"><div class="meter-fill joy" id="pet-joy"></div></div>
+        </div>
+        <div class="pet-meter" data-meter="energy">
+          <span class="meter-icon" aria-hidden="true">⚡</span>
+          <div class="meter-track"><div class="meter-fill energy" id="pet-energy"></div></div>
+        </div>
+      </div>
+
+      <div class="pet-stage" id="pet-stage">
+        <div class="pet-bubble hidden" id="pet-bubble" aria-live="polite"></div>
+        <button class="pet-creature" type="button" id="pet-creature" aria-label="DRAKONIUKAS">
+          <img class="pet-art" id="pet-art" src="../assets/pet/pet-egg.jpg" alt="" width="420" height="420" decoding="async">
+          <span class="pet-fx" id="pet-fx" aria-hidden="true"></span>
+        </button>
+        <div class="pet-hatch-bar hidden" id="pet-hatch-bar">
+          <div class="pet-hatch-fill" id="pet-hatch-fill"></div>
+        </div>
+      </div>
+
+      <div class="pet-actions" id="pet-actions" role="group" aria-label="RŪPESTIS"></div>
+      <p class="pet-status" id="pet-status"></p>
+    </section>
+
     <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true">
       <div class="overlay-card">
         <p class="overlay-stars" id="overlay-stars">★★★</p>
@@ -197,6 +237,6 @@
     </div>
   </main>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

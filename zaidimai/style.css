@@ -198,32 +198,18 @@ main {
 }
 .menu-card:active { transform: translateY(1px); }
 
-.menu-orb {
+.menu-thumb {
   grid-row: 1 / span 2;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
   align-self: center;
+  object-fit: cover;
   border: 2px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    inset -3px -3px 8px rgba(0, 0, 0, 0.35),
-    0 0 16px rgba(255, 255, 255, 0.2);
-}
-
-.menu-orb.syl {
-  background: radial-gradient(circle at 30% 28%, #ecfeff, #22d3ee 48%, #0e7490);
-}
-.menu-orb.train-orb {
-  background: radial-gradient(circle at 30% 28%, #fef9c3, #facc15 48%, #a16207);
-}
-.menu-orb.math-orb {
-  background: radial-gradient(circle at 30% 28%, #fff7ed, #fb923c 48%, #9a3412);
-}
-.menu-orb.draw-orb {
-  background: radial-gradient(circle at 30% 28%, #fce7f3, #e879f9 48%, #86198f);
-}
-.menu-orb.music-orb {
-  background: radial-gradient(circle at 30% 28%, #fef3c7, #f59e0b 48%, #b45309);
+    0 6px 14px rgba(0, 0, 0, 0.28),
+    0 0 16px rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .menu-label {
@@ -1269,6 +1255,228 @@ main {
   display: block;
   margin: 8px auto 0;
   max-width: 280px;
+}
+
+/* ——— Dragon pet (tamagotchi) ——— */
+.pet-meters {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  margin: 0 auto 12px;
+}
+
+.pet-meter {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.meter-icon {
+  font-size: 1.35rem;
+  text-align: center;
+}
+
+.meter-track {
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 70%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fb923c, #facc15);
+  transition: width 0.35s ease;
+}
+
+.meter-fill.joy {
+  background: linear-gradient(90deg, #f472b6, #fb7185);
+}
+
+.meter-fill.energy {
+  background: linear-gradient(90deg, #38bdf8, #a78bfa);
+}
+
+.pet-stage {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto 14px;
+  text-align: center;
+}
+
+.pet-creature {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  width: min(78vw, 320px);
+  margin: 0 auto;
+  display: block;
+}
+
+.pet-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 28px;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.35),
+    0 0 40px rgba(192, 132, 252, 0.25);
+  background: radial-gradient(circle at 40% 30%, #ede9fe, #c4b5fd 55%, #7c3aed);
+  transition: transform 0.2s ease, filter 0.25s ease;
+}
+
+.pet-creature:active .pet-art { transform: scale(0.96); }
+
+.pet-creature.egg .pet-art { animation: egg-wobble 2.4s ease-in-out infinite; }
+.pet-creature.hatching .pet-art {
+  animation: egg-shake 0.35s ease-in-out infinite;
+  filter: brightness(1.15) saturate(1.2);
+}
+.pet-creature.sleeping .pet-art {
+  filter: brightness(0.78) saturate(0.85);
+  animation: pet-breathe 3s ease-in-out infinite;
+}
+.pet-creature.happy .pet-art { animation: pet-bounce 0.7s ease; }
+.pet-creature.sad .pet-art { filter: grayscale(0.25) brightness(0.9); }
+.pet-creature.big .pet-art { transform: scale(1.08); }
+
+.pet-fx {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: clamp(2rem, 10vw, 3.2rem);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px) scale(0.8);
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+.pet-fx.show {
+  opacity: 1;
+  transform: translateY(-18%) scale(1.15);
+}
+
+.pet-bubble {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -8px);
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3b0764;
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 10px 14px;
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  max-width: 90%;
+}
+
+.pet-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.92);
+}
+
+.pet-hatch-bar {
+  margin: 12px auto 0;
+  width: min(78vw, 280px);
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.pet-hatch-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #fde68a, #f59e0b, #f472b6);
+  transition: width 0.25s ease;
+}
+
+.pet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.pet-action {
+  appearance: none;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 14px 10px;
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.pet-action .act-emoji { font-size: 1.6rem; line-height: 1; }
+.pet-action:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.22); }
+.pet-action:active { transform: translateY(1px); }
+.pet-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.pet-status {
+  text-align: center;
+  margin-top: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  min-height: 1.4em;
+}
+
+@keyframes egg-wobble {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@keyframes egg-shake {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(-5px) rotate(-4deg); }
+  75% { transform: translateX(5px) rotate(4deg); }
+}
+
+@keyframes pet-bounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-14px) scale(1.04); }
+  70% { transform: translateY(2px); }
+}
+
+@keyframes pet-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+@media (min-width: 520px) {
+  .pet-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .music-progress.hidden,
