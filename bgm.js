@@ -11,7 +11,6 @@
   const DUCK = 0.025;
   const HOLD = 0.03;
   const TRACK = 'audio/geles-gitara.mp3?v=3';
-  const VOL_KEY = 'andrejai-bgm-vol'; // bust in-page audio element reuse
 
   function parentBgm() {
     try {
