@@ -1824,6 +1824,148 @@ main {
   }
 }
 
+/* ——— Robot programming ——— */
+.robot-board {
+  --robot-cols: 5;
+  display: grid;
+  grid-template-columns: repeat(var(--robot-cols), minmax(0, 1fr));
+  gap: 6px;
+  max-width: 360px;
+  margin: 8px auto 12px;
+  padding: 10px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 24px rgba(103, 232, 249, 0.08);
+}
+
+.robot-cell {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  display: grid;
+  place-content: center;
+  font-size: clamp(1.35rem, 5.5vw, 1.85rem);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.robot-cell.wall {
+  background: linear-gradient(145deg, #78716c, #44403c);
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+.robot-cell.goal {
+  background: radial-gradient(circle at 35% 30%, #fef9c3, #fbbf24 60%, #d97706);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.45);
+}
+
+.robot-cell.robot {
+  background: radial-gradient(circle at 35% 30%, #e0f2fe, #38bdf8 55%, #0284c7);
+  transform: scale(1.04);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+}
+
+.robot-cell.trail {
+  background: rgba(103, 232, 249, 0.22);
+}
+
+.robot-cell.bump {
+  animation: card-miss 0.35s ease;
+  background: rgba(248, 113, 113, 0.35);
+}
+
+.robot-program {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  min-height: 48px;
+  max-width: 420px;
+  margin: 0 auto 12px;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+}
+
+.robot-program:empty::before {
+  content: 'PROGRAMA ČIA...';
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.95rem;
+  margin: auto;
+}
+
+.robot-step {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: linear-gradient(145deg, #a78bfa, #7c3aed);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: grid;
+  place-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.robot-step.active {
+  outline: 3px solid #fde68a;
+  transform: scale(1.08);
+}
+
+.robot-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 360px;
+  margin: 0 auto 12px;
+}
+
+.robot-arrow {
+  appearance: none;
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  border-radius: 18px;
+  min-height: 64px;
+  font: inherit;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #1c1917;
+  cursor: pointer;
+  background: linear-gradient(145deg, #fde68a, #f59e0b);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease;
+  touch-action: manipulation;
+}
+
+.robot-arrow:hover { transform: translateY(-2px); }
+.robot-arrow:active { transform: scale(0.96); }
+.robot-arrow:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.robot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.robot-actions .btn {
+  min-width: 110px;
+}
+
+@media (max-width: 420px) {
+  .robot-pad { gap: 8px; }
+  .robot-arrow { min-height: 56px; font-size: 1.55rem; }
+}
+
 .overlay-card h2 {
   font-size: 2rem;
   margin-top: 6px;

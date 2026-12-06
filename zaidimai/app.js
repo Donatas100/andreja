@@ -239,6 +239,15 @@
     storyPlay: document.getElementById('story-play'),
     storyNext: document.getElementById('story-next'),
     storyExit: document.getElementById('story-exit'),
+    robotPrompt: document.getElementById('robot-prompt'),
+    robotBoard: document.getElementById('robot-board'),
+    robotProgram: document.getElementById('robot-program'),
+    robotProgress: document.getElementById('robot-progress'),
+    robotRound: document.getElementById('robot-round'),
+    robotFeedback: document.getElementById('robot-feedback'),
+    robotUndo: document.getElementById('robot-undo'),
+    robotClear: document.getElementById('robot-clear'),
+    robotRun: document.getElementById('robot-run'),
   };
 
   const state = {
@@ -307,6 +316,15 @@
       page: 0,
       playing: false,
       auto: true,
+      token: 0,
+    },
+    robot: {
+      ready: false,
+      level: 0,
+      program: [],
+      pos: { x: 0, y: 0 },
+      running: false,
+      timers: [],
       token: 0,
     },
     draw: {
@@ -609,6 +627,8 @@
     if (name === 'memory') startMemory();
     if (name === 'habitat') startHabitat();
     if (name === 'stories') startStories();
+    if (name !== 'robot') stopRobotRun();
+    if (name === 'robot') startRobot();
   }
 
   function showOverlay(title, text, earned) {
@@ -3654,6 +3674,350 @@
     playCurrentStoryPage();
   }
 
+  /* ——— Robot programming (arrow sequences) ——— */
+  const ROBOT_LEVELS = [
+    {
+      name: 'EIK PRIE ŽVAIGŽDĖS',
+      map: [
+        'R...',
+        '....',
+        '....',
+        '...G',
+      ],
+    },
+    {
+      name: 'TIESIAI IR ŽEMYN',
+      map: [
+        'R....',
+        '.....',
+        '.....',
+        '....G',
+      ],
+    },
+    {
+      name: 'APLINK AKMENĮ',
+      map: [
+        'R.#.',
+        '..#.',
+        '....',
+        '...G',
+      ],
+    },
+    {
+      name: 'SIEK ŽVAIGŽDĘ',
+      map: [
+        'R...',
+        '.#..',
+        '.#..',
+        '..#G',
+      ],
+    },
+    {
+      name: 'ZIGZAGAS',
+      map: [
+        'R.#..',
+        '..#..',
+        '..#..',
+        '....G',
+      ],
+    },
+    {
+      name: 'KORIDORIUS',
+      map: [
+        'R#...',
+        '.#.#.',
+        '...#.',
+        '.###.',
+        '....G',
+      ],
+    },
+    {
+      name: 'LABIRINTAS',
+      map: [
+        'R..#.',
+        '##.#.',
+        '...#.',
+        '.###.',
+        '....G',
+      ],
+    },
+    {
+      name: 'ČEMPIONĖ',
+      map: [
+        'R.#..',
+        '..#.#',
+        '##...',
+        '..##.',
+        '...#G',
+      ],
+    },
+  ];
+
+  const ROBOT_DIRS = {
+    up: { x: 0, y: -1, icon: '↑' },
+    down: { x: 0, y: 1, icon: '↓' },
+    left: { x: -1, y: 0, icon: '←' },
+    right: { x: 1, y: 0, icon: '→' },
+  };
+
+  function stopRobotRun() {
+    state.robot.token += 1;
+    state.robot.timers.forEach((id) => clearTimeout(id));
+    state.robot.timers = [];
+    state.robot.running = false;
+    setRobotControlsEnabled(true);
+  }
+
+  function robotLater(fn, ms) {
+    const id = setTimeout(fn, ms);
+    state.robot.timers.push(id);
+    return id;
+  }
+
+  function parseRobotLevel(level) {
+    const rows = level.map;
+    const h = rows.length;
+    const w = Math.max(...rows.map((r) => r.length));
+    let start = { x: 0, y: 0 };
+    let goal = { x: w - 1, y: h - 1 };
+    const walls = new Set();
+    for (let y = 0; y < h; y += 1) {
+      const row = rows[y].padEnd(w, '.');
+      for (let x = 0; x < w; x += 1) {
+        const ch = row[x];
+        if (ch === 'R') start = { x, y };
+        if (ch === 'G') goal = { x, y };
+        if (ch === '#') walls.add(`${x},${y}`);
+      }
+    }
+    return { w, h, start, goal, walls, name: level.name };
+  }
+
+  function currentRobotLevel() {
+    return parseRobotLevel(ROBOT_LEVELS[state.robot.level] || ROBOT_LEVELS[0]);
+  }
+
+  function setRobotControlsEnabled(on) {
+    document.querySelectorAll('.robot-arrow').forEach((btn) => {
+      btn.disabled = !on;
+    });
+    if (el.robotUndo) el.robotUndo.disabled = !on;
+    if (el.robotClear) el.robotClear.disabled = !on;
+    if (el.robotRun) el.robotRun.disabled = !on || state.robot.program.length === 0;
+  }
+
+  function setRobotFeedback(text, show) {
+    if (!el.robotFeedback) return;
+    if (!show) {
+      el.robotFeedback.hidden = true;
+      el.robotFeedback.textContent = '';
+      return;
+    }
+    el.robotFeedback.hidden = false;
+    el.robotFeedback.textContent = text;
+  }
+
+  function updateRobotProgress() {
+    const total = ROBOT_LEVELS.length;
+    const i = Math.min(state.robot.level + 1, total);
+    if (el.robotRound) el.robotRound.textContent = `${i} / ${total}`;
+    if (el.robotProgress) {
+      el.robotProgress.style.width = `${(state.robot.level / total) * 100}%`;
+    }
+  }
+
+  function renderRobotProgram(activeIndex) {
+    if (!el.robotProgram) return;
+    el.robotProgram.innerHTML = '';
+    state.robot.program.forEach((dir, i) => {
+      const step = document.createElement('span');
+      step.className = 'robot-step' + (i === activeIndex ? ' active' : '');
+      step.textContent = ROBOT_DIRS[dir].icon;
+      el.robotProgram.appendChild(step);
+    });
+  }
+
+  function renderRobotBoard(trail) {
+    const level = currentRobotLevel();
+    if (!el.robotBoard) return;
+    el.robotBoard.style.setProperty('--robot-cols', String(level.w));
+    el.robotBoard.innerHTML = '';
+    const trailSet = new Set((trail || []).map((p) => `${p.x},${p.y}`));
+    for (let y = 0; y < level.h; y += 1) {
+      for (let x = 0; x < level.w; x += 1) {
+        const cell = document.createElement('div');
+        cell.className = 'robot-cell';
+        const key = `${x},${y}`;
+        if (level.walls.has(key)) {
+          cell.classList.add('wall');
+          cell.textContent = '🪨';
+        } else if (state.robot.pos.x === x && state.robot.pos.y === y) {
+          cell.classList.add('robot');
+          cell.textContent = '🤖';
+        } else if (level.goal.x === x && level.goal.y === y) {
+          cell.classList.add('goal');
+          cell.textContent = '⭐';
+        } else if (trailSet.has(key)) {
+          cell.classList.add('trail');
+          cell.textContent = '·';
+        } else {
+          cell.textContent = '';
+        }
+        el.robotBoard.appendChild(cell);
+      }
+    }
+  }
+
+  function startRobot() {
+    state.lastGame = 'robot';
+    setupRobotUi();
+    state.robot.level = 0;
+    loadRobotLevel();
+  }
+
+  function setupRobotUi() {
+    if (state.robot.ready) return;
+    state.robot.ready = true;
+    document.querySelectorAll('.robot-arrow').forEach((btn) => {
+      btn.addEventListener('click', () => addRobotStep(btn.dataset.dir));
+    });
+    el.robotUndo?.addEventListener('click', undoRobotStep);
+    el.robotClear?.addEventListener('click', clearRobotProgram);
+    el.robotRun?.addEventListener('click', runRobotProgram);
+  }
+
+  function loadRobotLevel() {
+    stopRobotRun();
+    const level = currentRobotLevel();
+    state.robot.program = [];
+    state.robot.pos = { ...level.start };
+    updateRobotProgress();
+    if (el.robotPrompt) el.robotPrompt.textContent = level.name;
+    setRobotFeedback('', false);
+    renderRobotProgram();
+    renderRobotBoard();
+    setRobotControlsEnabled(true);
+  }
+
+  function addRobotStep(dir) {
+    if (state.robot.running || !ROBOT_DIRS[dir]) return;
+    if (state.robot.program.length >= 16) {
+      setRobotFeedback('PER DAUG ŽINGSNIŲ', true);
+      return;
+    }
+    ensureAudio();
+    playWorldSound('tap');
+    state.robot.program.push(dir);
+    setRobotFeedback('', false);
+    renderRobotProgram();
+    setRobotControlsEnabled(true);
+  }
+
+  function undoRobotStep() {
+    if (state.robot.running || !state.robot.program.length) return;
+    state.robot.program.pop();
+    renderRobotProgram();
+    setRobotControlsEnabled(true);
+  }
+
+  function clearRobotProgram() {
+    if (state.robot.running) return;
+    state.robot.program = [];
+    const level = currentRobotLevel();
+    state.robot.pos = { ...level.start };
+    setRobotFeedback('', false);
+    renderRobotProgram();
+    renderRobotBoard();
+    setRobotControlsEnabled(true);
+  }
+
+  function runRobotProgram() {
+    if (state.robot.running || !state.robot.program.length) return;
+    stopRobotRun();
+    const token = ++state.robot.token;
+    const level = currentRobotLevel();
+    state.robot.running = true;
+    state.robot.pos = { ...level.start };
+    setRobotControlsEnabled(false);
+    setRobotFeedback('BĖGA...', true);
+    renderRobotBoard();
+    ensureAudio();
+
+    const trail = [];
+    let step = 0;
+
+    const tick = () => {
+      if (token !== state.robot.token || state.view !== 'robot') return;
+      if (step >= state.robot.program.length) {
+        const won = state.robot.pos.x === level.goal.x && state.robot.pos.y === level.goal.y;
+        state.robot.running = false;
+        renderRobotProgram(-1);
+        if (won) {
+          addStars(1);
+          const show = celebrate();
+          setRobotFeedback(show || 'ŽVAIGŽDĖ!', true);
+          playWorldSound('life');
+          robotLater(() => {
+            if (token !== state.robot.token) return;
+            state.robot.level += 1;
+            if (state.robot.level >= ROBOT_LEVELS.length) finishRobot();
+            else loadRobotLevel();
+          }, 900);
+        } else {
+          setRobotFeedback('NEPRIEJO. TAISYK PROGRAMĄ', true);
+          speakPhrase('bandyk', 'Bandyk dar kartą!');
+          playWorldSound('pop');
+          state.robot.pos = { ...level.start };
+          renderRobotBoard();
+          setRobotControlsEnabled(true);
+        }
+        return;
+      }
+
+      const dir = state.robot.program[step];
+      renderRobotProgram(step);
+      const move = ROBOT_DIRS[dir];
+      const next = { x: state.robot.pos.x + move.x, y: state.robot.pos.y + move.y };
+      const key = `${next.x},${next.y}`;
+      const blocked =
+        next.x < 0 || next.y < 0 || next.x >= level.w || next.y >= level.h || level.walls.has(key);
+
+      if (blocked) {
+        playWorldSound('pop');
+        renderRobotBoard(trail);
+        const cells = el.robotBoard?.children;
+        const idx = state.robot.pos.y * level.w + state.robot.pos.x;
+        if (cells && cells[idx]) cells[idx].classList.add('bump');
+        setRobotFeedback('AI! ATSITRĖNKĖ', true);
+        speakPhrase('bandyk', 'Bandyk dar kartą!');
+        state.robot.running = false;
+        robotLater(() => {
+          if (token !== state.robot.token) return;
+          state.robot.pos = { ...level.start };
+          renderRobotProgram();
+          renderRobotBoard();
+          setRobotControlsEnabled(true);
+        }, 700);
+        return;
+      }
+
+      trail.push({ ...state.robot.pos });
+      state.robot.pos = next;
+      playWorldSound('tap');
+      renderRobotBoard(trail);
+      step += 1;
+      robotLater(tick, 420);
+    };
+
+    robotLater(tick, 280);
+  }
+
+  function finishRobot() {
+    if (el.robotProgress) el.robotProgress.style.width = '100%';
+    showOverlay('ROBOTŲ ČEMPIONĖ!', 'VISI LYGIŲ ĮVEIKTI!', 5);
+    speakPhrase('cempione', 'Čempionė!');
+  }
+
   /* ——— Wire UI ——— */
   document.querySelectorAll('[data-go]').forEach((node) => {
     node.addEventListener('click', () => showView(node.dataset.go));
@@ -3714,6 +4078,7 @@
     else if (state.lastGame === 'memory') startMemory();
     else if (state.lastGame === 'habitat') startHabitat();
     else if (state.lastGame === 'stories') startStories();
+    else if (state.lastGame === 'robot') startRobot();
     else startSyllables();
   });
 

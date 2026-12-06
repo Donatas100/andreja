@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -31,7 +31,7 @@
     <section class="view" id="view-hub" data-view="hub">
       <p class="brand">ANDREJOS DARŽELIS</p>
       <h1 class="hero-title">PASIRINK ŽAIDIMĄ</h1>
-      <p class="hero-sub">SKIEMENYS, MUZIKA, GAMTA IR PASAKOS.</p>
+      <p class="hero-sub">SKIEMENYS, PASAKOS, GAMTA IR ROBOTUKAS.</p>
       <div class="menu">
         <button class="menu-card syllables" type="button" data-go="syllables">
           <img class="menu-thumb" src="../assets/menu/menu-syllables.jpg" alt="" width="96" height="96" decoding="async">
@@ -67,6 +67,11 @@
           <img class="menu-thumb" src="../assets/menu/menu-stories.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">PASAKOS</span>
           <span class="menu-hint">KLAUSYK IR ŽIŪRĖK</span>
+        </button>
+        <button class="menu-card robot" type="button" data-go="robot">
+          <img class="menu-thumb" src="../assets/menu/menu-robot.jpg" alt="" width="96" height="96" decoding="async">
+          <span class="menu-label">ROBOTUKAS</span>
+          <span class="menu-hint">PROGRAMUOK RODYKLĖMIS</span>
         </button>
       </div>
     </section>
@@ -279,6 +284,30 @@
       </div>
     </section>
 
+    <section class="view hidden" id="view-robot" data-view="robot">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <h2 class="game-title">ROBOTUKAS</h2>
+      <p class="game-sub" id="robot-prompt">SUDĖK RODYKLES IR PALEISK</p>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="robot-progress"></div></div>
+        <span class="progress-label" id="robot-round">1 / 8</span>
+      </div>
+      <div class="robot-board" id="robot-board" aria-label="ŽEMĖLAPIS"></div>
+      <div class="robot-program" id="robot-program" aria-label="PROGRAMA"></div>
+      <div class="robot-pad" role="group" aria-label="RODYKLĖS">
+        <button class="robot-arrow" type="button" data-dir="up" aria-label="AUKŠTYN">↑</button>
+        <button class="robot-arrow" type="button" data-dir="left" aria-label="KAIRĖN">←</button>
+        <button class="robot-arrow" type="button" data-dir="down" aria-label="ŽEMYN">↓</button>
+        <button class="robot-arrow" type="button" data-dir="right" aria-label="DEŠINĖN">→</button>
+      </div>
+      <div class="robot-actions">
+        <button class="btn ghost" type="button" id="robot-undo">ATGAL</button>
+        <button class="btn ghost" type="button" id="robot-clear">IŠTRINTI</button>
+        <button class="btn primary" type="button" id="robot-run">PALEISTI ▶</button>
+      </div>
+      <div class="feedback" id="robot-feedback" hidden></div>
+    </section>
+
     <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true">
       <div class="overlay-card">
         <p class="overlay-stars" id="overlay-stars">★★★</p>
@@ -292,6 +321,6 @@
     </div>
   </main>
 
-  <script src="app.js?v=25"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
