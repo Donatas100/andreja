@@ -2585,8 +2585,6 @@
 
   /* ——— Math race ——— */
   const RACE_ROUNDS = 8;
-  // Screen X of each lane center (between divider lines)
-  const RACE_LANE_X = ['18%', '50%', '82%'];
 
   function stopRaceLoop() {
     if (state.race.raf) {
@@ -2647,12 +2645,12 @@
   function applyRaceCarPose() {
     if (!el.raceTrack) return;
     const bend = Math.sin(state.race.bendPhase) * 36;
-    // Car follows road curve + slight lean toward outer side of current lane
-    const laneLean = (state.race.lane - 1) * 7;
-    const steer = Math.sin(state.race.bendPhase) * 16 + laneLean;
-    el.raceTrack.style.setProperty('--lane-x', RACE_LANE_X[state.race.lane] || '50%');
+    // Steer angle matches road bend + small lean by lane
+    const laneLean = (state.race.lane - 1) * 8;
+    const steer = Math.sin(state.race.bendPhase) * 18 + laneLean;
     el.raceTrack.style.setProperty('--steer', `${steer.toFixed(1)}deg`);
     el.raceTrack.style.setProperty('--bend', String(bend.toFixed(1)));
+    if (el.raceCar) el.raceCar.dataset.lane = String(state.race.lane);
   }
 
   function applyRaceScene() {

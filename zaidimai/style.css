@@ -2157,7 +2157,6 @@ main {
   --bend: 0;
   --scroll: 0px;
   --steer: 0deg;
-  --lane-x: 50%;
   position: relative;
   flex: 1;
   min-height: 460px;
@@ -2281,29 +2280,45 @@ main {
   border-color: #fecdd3;
 }
 
-/* Lane centers: middle of each third (16.7% / 50% / 83.3% of road near-width ≈ screen) */
-.race-car {
+/* Car lives on the road grid — same 3 columns as lane marks → true lane centers */
+.race-car-row {
   position: absolute;
-  bottom: 78px;
-  left: var(--lane-x, 50%);
-  width: 72px;
-  height: 99px;
-  margin-left: -36px;
+  left: 2%;
+  right: 2%;
+  bottom: 6%;
+  height: 16%;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 2%;
   z-index: 4;
-  transition: none;
-  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
-  transform: rotate(var(--steer, 0deg));
-  transform-origin: 50% 70%;
+  pointer-events: none;
 }
 
-.race-car svg { display: block; width: 100%; height: 100%; }
+.race-car {
+  width: 70%;
+  max-width: 88px;
+  justify-self: center;
+  align-self: end;
+  transition: none;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45));
+  /* Un-tilt from road plane so car faces camera; steer with road curve */
+  transform: rotateX(-60deg) rotateZ(var(--steer, 0deg));
+  transform-origin: 50% 80%;
+  grid-column: 2;
+}
+
+.race-car[data-lane="0"] { grid-column: 1; }
+.race-car[data-lane="1"] { grid-column: 2; }
+.race-car[data-lane="2"] { grid-column: 3; }
+
+.race-car svg { display: block; width: 100%; height: auto; }
 
 .race-car.is-hop {
   animation: race-hop 0.2s ease;
 }
 
 @keyframes race-hop {
-  0%, 100% { filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4)); }
+  0%, 100% { filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45)); }
   45% { filter: drop-shadow(0 18px 14px rgba(0, 0, 0, 0.2)) brightness(1.08); }
 }
 
@@ -2312,7 +2327,7 @@ main {
 }
 
 @keyframes race-bump {
-  0%, 100% { filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4)); }
+  0%, 100% { filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45)); }
   40% { filter: drop-shadow(0 12px 16px rgba(251, 191, 36, 0.55)) brightness(1.25); }
 }
 
@@ -2352,7 +2367,8 @@ main {
 }
 
 @media (max-width: 420px) {
-  .race-car { width: 58px; height: 80px; margin-left: -29px; bottom: 72px; }
+  .race-car { width: 78%; max-width: 72px; }
+  .race-car-row { bottom: 5%; height: 15%; }
   .race-track { min-height: 400px; }
 }
 
