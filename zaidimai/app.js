@@ -2585,8 +2585,8 @@
 
   /* ——— Math race ——— */
   const RACE_ROUNDS = 8;
-  // Lane centers for half-width road (~25%..75% after scaleX)
-  const RACE_LANE_X = ['33.5%', '50%', '66.5%'];
+  // Side lanes pushed outward so lane changes feel wide
+  const RACE_LANE_X = ['27%', '50%', '73%'];
 
   function stopRaceLoop() {
     if (state.race.raf) {
@@ -2679,7 +2679,7 @@
     }
     state.race.locked = false;
     state.race.gateY = 6;
-    state.race.speed = 0.065 + Math.min(0.04, state.race.index * 0.0045);
+    state.race.speed = 0.12 + Math.min(0.08, state.race.index * 0.009);
     state.race.options = raceChoices(q.answer);
     state.race.answerLane = state.race.options.indexOf(q.answer);
     if (el.raceEquation) {
@@ -2704,11 +2704,11 @@
     const tick = () => {
       if (state.view !== 'race' || epoch !== state.race.epoch) return;
       // Always scroll scenery so the road feels alive
-      state.race.scroll += 3.2 + state.race.index * 0.25;
-      state.race.bendPhase += 0.028;
+      state.race.scroll += 6.2 + state.race.index * 0.45;
+      state.race.bendPhase += 0.036;
       applyRaceScene();
       if (!state.race.locked) {
-        state.race.gateY += state.race.speed * 1.55;
+        state.race.gateY += state.race.speed * 2.15;
         applyRaceGateTransform();
         if (state.race.gateY >= 68) {
           resolveRaceHit();
@@ -2731,17 +2731,22 @@
       g.classList.toggle('is-correct-flash', i === state.race.answerLane);
       g.classList.toggle('is-wrong-flash', !ok && i === state.race.lane);
     });
+    if (el.raceTrack) {
+      el.raceTrack.classList.remove('is-hit-ok', 'is-hit-bad');
+      void el.raceTrack.offsetWidth;
+      el.raceTrack.classList.add(ok ? 'is-hit-ok' : 'is-hit-bad');
+    }
     if (el.raceCar) {
-      el.raceCar.classList.remove('is-bump');
+      el.raceCar.classList.remove('is-bump-ok', 'is-bump-bad', 'is-bump');
       void el.raceCar.offsetWidth;
-      el.raceCar.classList.add('is-bump');
+      el.raceCar.classList.add(ok ? 'is-bump-ok' : 'is-bump-bad');
     }
     // Keep scenery scrolling during feedback
     const epoch = state.race.epoch;
     const keepScroll = () => {
       if (state.view !== 'race' || epoch !== state.race.epoch || !state.race.locked) return;
-      state.race.scroll += 2.4;
-      state.race.bendPhase += 0.02;
+      state.race.scroll += 4.2;
+      state.race.bendPhase += 0.028;
       applyRaceScene();
       state.race.raf = requestAnimationFrame(keepScroll);
     };
@@ -2761,10 +2766,12 @@
     }
     setTimeout(() => {
       if (state.view !== 'race') return;
+      if (el.raceTrack) el.raceTrack.classList.remove('is-hit-ok', 'is-hit-bad');
+      if (el.raceCar) el.raceCar.classList.remove('is-bump-ok', 'is-bump-bad');
       state.race.index += 1;
       if (state.race.index >= RACE_ROUNDS) finishRace();
       else loadRaceRound();
-    }, ok ? 900 : 1100);
+    }, ok ? 1100 : 1300);
   }
 
   function finishRace() {
