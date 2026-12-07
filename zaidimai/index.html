@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -200,30 +200,45 @@
       <div class="race-track" id="race-track" data-biome="meadow" role="application" aria-label="Matematikos lenktynės">
         <div class="race-sky" aria-hidden="true"></div>
         <div class="race-horizon" id="race-horizon" aria-hidden="true"></div>
-        <div class="race-field race-field-left" id="race-field-left" aria-hidden="true"></div>
-        <div class="race-field race-field-right" id="race-field-right" aria-hidden="true"></div>
-        <div class="race-road" id="race-road">
-          <div class="race-asphalt">
-            <div class="race-dashes" id="race-dashes"></div>
-            <div class="race-edge race-edge-l"></div>
-            <div class="race-edge race-edge-r"></div>
+        <div class="race-world" id="race-world" aria-hidden="true">
+          <div class="race-field race-field-left" id="race-field-left"></div>
+          <div class="race-field race-field-right" id="race-field-right"></div>
+          <div class="race-road-stage" id="race-road">
+            <div class="race-road-plane" id="race-road-plane">
+              <div class="race-asphalt">
+                <div class="race-dashes" id="race-dashes"></div>
+                <div class="race-edge race-edge-l"></div>
+                <div class="race-edge race-edge-r"></div>
+              </div>
+            </div>
           </div>
-          <div class="race-gates" id="race-gates"></div>
-          <div class="race-car" id="race-car" data-lane="1" aria-hidden="true">
-            <svg viewBox="0 0 64 90" width="64" height="90" aria-hidden="true">
-              <ellipse cx="32" cy="78" rx="18" ry="6" fill="rgba(0,0,0,0.25)"/>
-              <rect x="18" y="22" width="28" height="50" rx="10" fill="#fb7185"/>
-              <rect x="22" y="28" width="20" height="18" rx="6" fill="#7dd3fc"/>
-              <rect x="20" y="52" width="24" height="14" rx="5" fill="#f472b6"/>
-              <circle cx="22" cy="30" r="4" fill="#1e293b"/>
-              <circle cx="42" cy="30" r="4" fill="#1e293b"/>
-              <circle cx="22" cy="62" r="5" fill="#1e293b"/>
-              <circle cx="42" cy="62" r="5" fill="#1e293b"/>
-              <rect x="26" y="14" width="12" height="10" rx="3" fill="#fda4af"/>
-              <path d="M14 40 C8 36 8 28 16 26" stroke="#7dd3fc" stroke-width="4" fill="none" stroke-linecap="round"/>
-              <path d="M50 40 C56 36 56 28 48 26" stroke="#7dd3fc" stroke-width="4" fill="none" stroke-linecap="round"/>
-            </svg>
-          </div>
+        </div>
+        <div class="race-gates" id="race-gates"></div>
+        <div class="race-car" id="race-car" data-lane="1" aria-hidden="true">
+          <!-- Top-down car facing horizon (up) -->
+          <svg viewBox="0 0 80 110" width="72" height="99" aria-hidden="true">
+            <ellipse cx="40" cy="100" rx="22" ry="7" fill="rgba(0,0,0,0.28)"/>
+            <!-- body -->
+            <path d="M22 28 L28 14 H52 L58 28 L60 78 L54 92 H26 L20 78 Z" fill="#f43f5e"/>
+            <path d="M26 30 L31 18 H49 L54 30 Z" fill="#fb7185"/>
+            <!-- windshield -->
+            <path d="M30 34 L34 22 H46 L50 34 Z" fill="#7dd3fc"/>
+            <!-- rear window -->
+            <path d="M30 70 H50 L52 82 H28 Z" fill="#38bdf8"/>
+            <!-- hood line / roof -->
+            <rect x="32" y="40" width="16" height="24" rx="4" fill="#e11d48"/>
+            <!-- lights -->
+            <rect x="26" y="14" width="8" height="5" rx="2" fill="#fde68a"/>
+            <rect x="46" y="14" width="8" height="5" rx="2" fill="#fde68a"/>
+            <!-- wheels -->
+            <rect x="14" y="32" width="10" height="18" rx="3" fill="#0f172a"/>
+            <rect x="56" y="32" width="10" height="18" rx="3" fill="#0f172a"/>
+            <rect x="14" y="68" width="10" height="18" rx="3" fill="#0f172a"/>
+            <rect x="56" y="68" width="10" height="18" rx="3" fill="#0f172a"/>
+            <!-- wing mirrors -->
+            <circle cx="16" cy="40" r="3.5" fill="#fda4af"/>
+            <circle cx="64" cy="40" r="3.5" fill="#fda4af"/>
+          </svg>
         </div>
         <div class="race-controls">
           <button class="race-steer" type="button" id="race-left" aria-label="Į KAIRĘ">◀</button>
@@ -395,6 +410,6 @@
   </main>
 
   <script src="../bgm.js?v=15"></script>
-  <script src="app.js?v=38"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>

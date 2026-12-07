@@ -2650,24 +2650,26 @@
   }
 
   function spawnRaceCritters(biome) {
-    const mk = (sideEl, pool) => {
+    const mk = (sideEl, pool, side) => {
       if (!sideEl) return;
       sideEl.querySelectorAll('.race-critter').forEach((n) => n.remove());
-      const count = 4 + Math.floor(Math.random() * 3);
+      const count = 5 + Math.floor(Math.random() * 3);
       for (let i = 0; i < count; i++) {
         const emoji = pool[i % pool.length];
-        if (emoji === 'reed') continue;
+        if (emoji === 'reed' || emoji === '💧') continue;
         const c = document.createElement('span');
         c.className = 'race-critter';
         c.textContent = emoji;
-        c.style.top = `${-10 - i * 28}%`;
-        c.dataset.base = String(-10 - i * 28);
-        c.dataset.speed = String(0.85 + Math.random() * 0.4);
+        c.style.top = `${-15 - i * 24}%`;
+        c.dataset.base = String(-15 - i * 24);
+        c.dataset.speed = String(0.9 + Math.random() * 0.45);
+        c.dataset.side = side;
+        c.dataset.x = String(28 + Math.random() * 40);
         sideEl.appendChild(c);
       }
     };
-    mk(el.raceFieldLeft, biome.left);
-    mk(el.raceFieldRight, biome.right);
+    mk(el.raceFieldLeft, biome.left, 'left');
+    mk(el.raceFieldRight, biome.right, 'right');
   }
 
   function renderRaceGates() {
@@ -2683,19 +2685,33 @@
 
   function applyRaceScene() {
     const scrollPx = Math.round(state.race.scroll);
-    const bend = Math.sin(state.race.bendPhase) * 28;
+    // Road curves toward horizon; yaw tilts whole world on turns
+    const bend = Math.sin(state.race.bendPhase) * 42;
+    const yaw = Math.sin(state.race.bendPhase) * 11;
     if (el.raceTrack) {
       el.raceTrack.style.setProperty('--scroll', `${scrollPx}px`);
-      el.raceTrack.style.setProperty('--bend', `${bend}px`);
+      el.raceTrack.style.setProperty('--bend', String(bend.toFixed(1)));
+      el.raceTrack.style.setProperty('--yaw', `${yaw.toFixed(2)}deg`);
     }
-    // Critters scroll down the fields (world moving past)
+    // Critters: depth scale + side shift with turn perspective
     [el.raceFieldLeft, el.raceFieldRight].forEach((field) => {
       field?.querySelectorAll('.race-critter').forEach((c) => {
         const base = parseFloat(c.dataset.base || '0');
         const spd = parseFloat(c.dataset.speed || '1');
-        let top = base + (state.race.scroll * 0.12 * spd);
-        while (top > 110) top -= 130;
+        const side = c.dataset.side || 'left';
+        const homeX = parseFloat(c.dataset.x || '40');
+        let top = base + (state.race.scroll * 0.11 * spd);
+        while (top > 118) top -= 140;
+        while (top < -40) top += 140;
+        // Near bottom = larger; near horizon = smaller
+        const depth = Math.max(0, Math.min(1, (top + 20) / 120));
+        const scale = 0.45 + depth * 0.9;
+        // Turning: far objects drift more toward outside of curve
+        const drift = yaw * (0.35 + depth * 0.9) * (side === 'left' ? 1 : -1);
+        const x = homeX + drift;
         c.style.top = `${top}%`;
+        c.style.left = `${x}%`;
+        c.style.setProperty('--critter-scale', scale.toFixed(2));
       });
     });
   }
@@ -2703,8 +2719,10 @@
   function applyRaceGateTransform() {
     if (!el.raceGates) return;
     const y = state.race.gateY;
-    const scale = 0.72 + (y / 100) * 0.5;
-    el.raceGates.style.transform = `translateY(${y}%) scale(${scale})`;
+    // Start near horizon (small), grow toward bottom (player)
+    const scale = 0.35 + (y / 100) * 0.95;
+    const bend = Math.sin(state.race.bendPhase) * 18;
+    el.raceGates.style.transform = `translateX(${bend}px) translateY(${y * 0.55}vh) scale(${scale})`;
   }
 
   function loadRaceRound() {
@@ -2730,13 +2748,6 @@
     if (el.raceHorizon) {
       const biome = RACE_BIOMES.find((b) => b.id === state.race.biome);
       el.raceHorizon.textContent = biome ? biome.label : '';
-      el.raceHorizon.style.display = 'grid';
-      el.raceHorizon.style.placeItems = 'end center';
-      el.raceHorizon.style.fontWeight = '800';
-      el.raceHorizon.style.color = 'rgba(255,255,255,0.75)';
-      el.raceHorizon.style.fontSize = '0.85rem';
-      el.raceHorizon.style.letterSpacing = '0.08em';
-      el.raceHorizon.style.paddingBottom = '6px';
     }
     renderRaceGates();
     setRaceLane(1, false);
