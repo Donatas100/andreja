@@ -451,21 +451,35 @@
     return { kind, a, b, answer: a - b };
   }
 
-  function makeMathQueue(n) {
+  // Race: easy kindergarten sums (mostly 1–5 + 1–5, tiny subtractions)
+  function makeRaceQuestionRaw() {
+    const kind = Math.random() < 0.8 ? 'add' : 'sub';
+    if (kind === 'add') {
+      const a = 1 + Math.floor(Math.random() * 5);
+      const b = 1 + Math.floor(Math.random() * 5);
+      return { kind, a, b, answer: a + b };
+    }
+    const a = 2 + Math.floor(Math.random() * 5); // 2–6
+    const b = 1 + Math.floor(Math.random() * Math.min(a - 1, 2)); // 1–2
+    return { kind, a, b, answer: a - b };
+  }
+
+  function makeMathQueue(n, easy) {
     const recent = new Set(loadRecent(RECENT_MATH_KEY));
     const used = new Set();
     const queue = [];
     let guard = 0;
+    const make = easy ? makeRaceQuestionRaw : makeMathQuestionRaw;
     while (queue.length < n && guard < n * 40) {
       guard += 1;
-      const q = makeMathQuestionRaw();
+      const q = make();
       const key = mathKey(q);
       if (used.has(key)) continue;
       if (recent.has(key) && used.size + (n - queue.length) < 80) continue;
       used.add(key);
       queue.push(q);
     }
-    while (queue.length < n) queue.push(makeMathQuestionRaw());
+    while (queue.length < n) queue.push(make());
     return queue;
   }
 
@@ -2689,9 +2703,9 @@
     }
     state.race.locked = false;
     state.race.gateY = 6;
-    // ~50% of previous pace, then climb a little each lap
+    // Slow start (−30%), then climb a little each lap
     const ramp = state.race.index / Math.max(1, RACE_ROUNDS - 1);
-    state.race.speed = 0.055 + ramp * 0.065;
+    state.race.speed = 0.038 + ramp * 0.065;
     state.race.options = raceChoices(q.answer);
     state.race.answerLane = state.race.options.indexOf(q.answer);
     if (el.raceEquation) {
@@ -2718,8 +2732,8 @@
       const ramp = state.race.index / Math.max(1, RACE_ROUNDS - 1);
       // Road scroll: slow start, eases up across laps + slightly within the approach
       const approach = 1 + Math.min(0.35, state.race.gateY / 180);
-      state.race.scroll += (3.0 + ramp * 2.4) * approach;
-      state.race.bendPhase += 0.022 + ramp * 0.01;
+      state.race.scroll += (2.1 + ramp * 2.4) * approach;
+      state.race.bendPhase += 0.016 + ramp * 0.01;
       applyRaceScene();
       if (!state.race.locked) {
         state.race.gateY += state.race.speed * 1.05 * approach;
@@ -2839,7 +2853,7 @@
     setupRaceUi();
     stopRaceLoop();
     state.lastGame = 'race';
-    state.race.queue = makeMathQueue(RACE_ROUNDS);
+    state.race.queue = makeMathQueue(RACE_ROUNDS, true);
     state.race.index = 0;
     state.race.correct = 0;
     state.race.scroll = 0;
