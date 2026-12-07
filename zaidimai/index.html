@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -45,6 +45,11 @@
           <img class="menu-thumb" src="../assets/menu/menu-math.jpg" alt="" width="96" height="96" decoding="async">
           <span class="menu-label">SKAIČIAI</span>
           <span class="menu-hint">OBUOLIŲ KREPŠYS</span>
+        </button>
+        <button class="menu-card race" type="button" data-go="race">
+          <span class="menu-thumb menu-thumb-emoji" aria-hidden="true">🏎️</span>
+          <span class="menu-label">LENKTYNĖS</span>
+          <span class="menu-hint">VAŽIUOK PRO TEISINGĄ</span>
         </button>
         <button class="menu-card draw" type="button" data-go="draw">
           <img class="menu-thumb" src="../assets/menu/menu-draw.jpg" alt="" width="96" height="96" decoding="async">
@@ -183,6 +188,27 @@
       <div class="orchard" id="math-orchard" aria-hidden="true"></div>
       <div class="answer-pad" id="math-pad"></div>
       <div class="feedback" id="math-feedback" hidden></div>
+    </section>
+
+    <section class="view hidden" id="view-race" data-view="race">
+      <button class="nav-home" type="button" data-go="hub">← ŽAIDIMAI</button>
+      <div class="race-hud">
+        <div class="race-stars" aria-live="polite"><span aria-hidden="true">★</span> <span id="race-score">0</span></div>
+        <p class="race-equation" id="race-equation">2 + 3 = ?</p>
+        <div class="race-laps" id="race-laps">1 / 8 RATAI</div>
+      </div>
+      <div class="race-track" id="race-track" role="application" aria-label="Matematikos lenktynės">
+        <div class="race-road">
+          <div class="race-lane-lines" aria-hidden="true"></div>
+          <div class="race-gates" id="race-gates"></div>
+          <div class="race-car" id="race-car" aria-hidden="true">🏎️</div>
+        </div>
+        <div class="race-controls">
+          <button class="race-steer" type="button" id="race-left" aria-label="Į KAIRĘ">◀</button>
+          <button class="race-steer" type="button" id="race-right" aria-label="Į DEŠINĘ">▶</button>
+        </div>
+      </div>
+      <p class="race-hint" id="race-hint">PASUK Į TEISINGĄ KELIĄ!</p>
     </section>
 
     <section class="view hidden" id="view-music" data-view="music">
@@ -347,6 +373,6 @@
   </main>
 
   <script src="../bgm.js?v=15"></script>
-  <script src="app.js?v=36"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>

@@ -192,6 +192,15 @@
     mathFeedback: document.getElementById('math-feedback'),
     mathProgress: document.getElementById('math-progress'),
     mathRound: document.getElementById('math-round'),
+    raceEquation: document.getElementById('race-equation'),
+    raceLaps: document.getElementById('race-laps'),
+    raceScore: document.getElementById('race-score'),
+    raceTrack: document.getElementById('race-track'),
+    raceGates: document.getElementById('race-gates'),
+    raceCar: document.getElementById('race-car'),
+    raceLeft: document.getElementById('race-left'),
+    raceRight: document.getElementById('race-right'),
+    raceHint: document.getElementById('race-hint'),
     musicPrompt: document.getElementById('music-prompt'),
     musicPads: document.getElementById('music-pads'),
     musicFeedback: document.getElementById('music-feedback'),
@@ -276,6 +285,20 @@
       epoch: 0,
     },
     math: { queue: [], index: 0, correct: 0, answer: 0, locked: false },
+    race: {
+      queue: [],
+      index: 0,
+      correct: 0,
+      lane: 1,
+      answerLane: 1,
+      options: [0, 0, 0],
+      locked: false,
+      ready: false,
+      raf: 0,
+      gateY: -20,
+      speed: 0.085,
+      epoch: 0,
+    },
     music: {
       mode: 'free',
       ready: false,
@@ -659,6 +682,8 @@
     if (name === 'syllables') startSyllables();
     if (name === 'train') startTrain();
     if (name === 'math') startMath();
+    if (name !== 'race') stopRaceLoop();
+    if (name === 'race') startRace();
     if (name === 'draw') startDraw();
     if (name === 'music') startMusic();
     if (name === 'pet') startPet();
@@ -2555,6 +2580,197 @@
     if (!state.draw.fxRaf) startFxLoop();
   }
 
+  /* ——— Math race ——— */
+  const RACE_ROUNDS = 8;
+
+  function stopRaceLoop() {
+    if (state.race.raf) {
+      cancelAnimationFrame(state.race.raf);
+      state.race.raf = 0;
+    }
+    state.race.epoch += 1;
+    state.race.locked = false;
+  }
+
+  function raceChoices(answer) {
+    const set = new Set([answer]);
+    while (set.size < 3) {
+      const delta = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3));
+      const n = Math.max(0, Math.min(20, answer + delta));
+      if (n !== answer) set.add(n);
+    }
+    const opts = [...set];
+    // shuffle
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [opts[i], opts[j]] = [opts[j], opts[i]];
+    }
+    return opts;
+  }
+
+  function setRaceLane(lane) {
+    state.race.lane = Math.max(0, Math.min(2, lane));
+    if (el.raceCar) el.raceCar.dataset.lane = String(state.race.lane);
+  }
+
+  function nudgeRace(dir) {
+    if (state.view !== 'race' || state.race.locked) return;
+    setRaceLane(state.race.lane + dir);
+    playTone(520 + state.race.lane * 40, 0.08, 'triangle', 0.08);
+  }
+
+  function renderRaceGates() {
+    if (!el.raceGates) return;
+    el.raceGates.innerHTML = '';
+    state.race.options.forEach((n) => {
+      const g = document.createElement('div');
+      g.className = 'race-gate';
+      g.textContent = String(n);
+      el.raceGates.appendChild(g);
+    });
+  }
+
+  function loadRaceRound() {
+    const q = state.race.queue[state.race.index];
+    if (!q) {
+      finishRace();
+      return;
+    }
+    state.race.locked = false;
+    state.race.gateY = -18;
+    state.race.speed = 0.078 + Math.min(0.05, state.race.index * 0.005);
+    state.race.options = raceChoices(q.answer);
+    state.race.answerLane = state.race.options.indexOf(q.answer);
+    if (el.raceEquation) {
+      el.raceEquation.textContent = q.kind === 'add'
+        ? `${q.a} + ${q.b} = ?`
+        : `${q.a} − ${q.b} = ?`;
+    }
+    if (el.raceLaps) el.raceLaps.textContent = `${state.race.index + 1} / ${RACE_ROUNDS} RATAI`;
+    if (el.raceScore) el.raceScore.textContent = String(state.stars);
+    if (el.raceHint) el.raceHint.textContent = 'PASUK Į TEISINGĄ KELIĄ!';
+    renderRaceGates();
+    setRaceLane(1);
+    pushRecent(RECENT_MATH_KEY, mathKey(q), RECENT_MATH_MAX);
+    const say = q.kind === 'add' ? `${q.a} plius ${q.b}` : `${q.a} minus ${q.b}`;
+    speakBrowser(say);
+    startRaceAnim();
+  }
+
+  function applyRaceGateTransform() {
+    if (!el.raceGates) return;
+    // 0 → top, 100 → hit line near car
+    const y = state.race.gateY;
+    const scale = 0.7 + (y / 100) * 0.55;
+    el.raceGates.style.transform = `translateY(${y}%) scale(${scale})`;
+  }
+
+  function startRaceAnim() {
+    stopRaceLoop();
+    const epoch = state.race.epoch;
+    const tick = () => {
+      if (state.view !== 'race' || epoch !== state.race.epoch) return;
+      if (!state.race.locked) {
+        state.race.gateY += state.race.speed * 1.6;
+        applyRaceGateTransform();
+        if (state.race.gateY >= 78) {
+          resolveRaceHit();
+          return;
+        }
+      }
+      state.race.raf = requestAnimationFrame(tick);
+    };
+    applyRaceGateTransform();
+    state.race.raf = requestAnimationFrame(tick);
+  }
+
+  function resolveRaceHit() {
+    if (state.race.locked) return;
+    state.race.locked = true;
+    const ok = state.race.lane === state.race.answerLane;
+    const gates = el.raceGates?.querySelectorAll('.race-gate');
+    gates?.forEach((g, i) => {
+      g.classList.toggle('is-correct-flash', i === state.race.answerLane);
+      g.classList.toggle('is-wrong-flash', !ok && i === state.race.lane);
+    });
+    if (el.raceCar) {
+      el.raceCar.classList.remove('is-bump');
+      void el.raceCar.offsetWidth;
+      el.raceCar.classList.add('is-bump');
+    }
+    if (ok) {
+      state.race.correct += 1;
+      addStars(1);
+      if (el.raceScore) el.raceScore.textContent = String(state.stars);
+      if (el.raceHint) el.raceHint.textContent = celebrate();
+      playTone(660, 0.18, 'triangle', 0.14);
+      playTone(880, 0.22, 'sine', 0.1);
+    } else {
+      if (el.raceHint) el.raceHint.textContent = 'BANDYK KITĄ RATĄ!';
+      playTone(180, 0.25, 'sawtooth', 0.08);
+      speakPhrase('bandyk', 'Bandyk dar kartą!');
+    }
+    setTimeout(() => {
+      if (state.view !== 'race') return;
+      state.race.index += 1;
+      if (state.race.index >= RACE_ROUNDS) finishRace();
+      else loadRaceRound();
+    }, ok ? 900 : 1100);
+  }
+
+  function finishRace() {
+    stopRaceLoop();
+    const earned = state.race.correct;
+    const win = earned >= RACE_ROUNDS - 2;
+    showOverlay(
+      win ? 'ČEMPIONĖ LENKTYNĖSE!' : 'ŠAUNU!',
+      `PRAVAŽIAVAI TEISINGAI: ${earned} IŠ ${RACE_ROUNDS}.`,
+      Math.min(5, Math.max(1, earned))
+    );
+    if (win) speakPhrase('cempione', 'Čempionė!');
+    else speakPhrase('saunu', 'Šaunu!');
+  }
+
+  function setupRaceUi() {
+    if (state.race.ready) return;
+    state.race.ready = true;
+    el.raceLeft?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      nudgeRace(-1);
+    });
+    el.raceRight?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      nudgeRace(1);
+    });
+    el.raceTrack?.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.race-steer')) return;
+      const rect = el.raceTrack.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      nudgeRace(x < rect.width / 2 ? -1 : 1);
+    });
+    window.addEventListener('keydown', (e) => {
+      if (state.view !== 'race') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a') {
+        e.preventDefault();
+        nudgeRace(-1);
+      } else if (e.key === 'ArrowRight' || e.key === 'd') {
+        e.preventDefault();
+        nudgeRace(1);
+      }
+    });
+  }
+
+  function startRace() {
+    setupRaceUi();
+    stopRaceLoop();
+    state.lastGame = 'race';
+    state.race.queue = makeMathQueue(RACE_ROUNDS);
+    state.race.index = 0;
+    state.race.correct = 0;
+    setRaceLane(1);
+    loadRaceRound();
+  }
+
   /* ——— Math ——— */
   function startMath() {
     state.math.queue = makeMathQueue(MATH_ROUNDS);
@@ -4144,6 +4360,7 @@
   el.overlayAgain.addEventListener('click', () => {
     el.overlay.classList.add('hidden');
     if (state.lastGame === 'math') startMath();
+    else if (state.lastGame === 'race') startRace();
     else if (state.lastGame === 'train') startTrain();
     else if (state.lastGame === 'draw') startDraw();
     else if (state.lastGame === 'music') {
