@@ -2718,11 +2718,12 @@
 
   function applyRaceGateTransform() {
     if (!el.raceGates) return;
-    const y = state.race.gateY;
-    // Start near horizon (small), grow toward bottom (player)
-    const scale = 0.35 + (y / 100) * 0.95;
-    const bend = Math.sin(state.race.bendPhase) * 18;
-    el.raceGates.style.transform = `translateX(${bend}px) translateY(${y * 0.55}vh) scale(${scale})`;
+    // Move painted numbers along the road plane: near top (far) → lower (near car)
+    const y = Math.max(4, Math.min(78, state.race.gateY));
+    el.raceGates.style.top = `${y}%`;
+    // Slight size growth as they approach (still on road texture)
+    const scale = 0.85 + (y / 100) * 0.55;
+    el.raceGates.style.transform = `scale(${scale.toFixed(2)})`;
   }
 
   function loadRaceRound() {
@@ -2732,8 +2733,8 @@
       return;
     }
     state.race.locked = false;
-    state.race.gateY = -22;
-    state.race.speed = 0.072 + Math.min(0.045, state.race.index * 0.005);
+    state.race.gateY = 6;
+    state.race.speed = 0.065 + Math.min(0.04, state.race.index * 0.0045);
     state.race.options = raceChoices(q.answer);
     state.race.answerLane = state.race.options.indexOf(q.answer);
     pickRaceBiome();
@@ -2769,7 +2770,7 @@
       if (!state.race.locked) {
         state.race.gateY += state.race.speed * 1.55;
         applyRaceGateTransform();
-        if (state.race.gateY >= 76) {
+        if (state.race.gateY >= 68) {
           resolveRaceHit();
           return;
         }
