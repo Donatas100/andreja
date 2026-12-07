@@ -2173,19 +2173,20 @@ main {
   position: absolute;
   inset: 0;
   z-index: 1;
-  perspective: 460px;
-  perspective-origin: 50% 0%;
+  perspective: 920px;
+  perspective-origin: 50% 8%;
   pointer-events: none;
 }
 
+/* scaleX(0.5) keeps near-end ~half screen — plain width:% still blows up under rotateX */
 .race-road-plane {
   position: absolute;
-  left: 4%;
-  width: 92%;
-  height: 280%;
-  top: 0;
+  left: 0;
+  width: 100%;
+  height: 210%;
+  top: -4%;
   transform-origin: 50% 0%;
-  transform: translateX(calc(var(--bend) * 1px)) rotateX(60deg);
+  transform: translateX(calc(var(--bend) * 1px)) rotateX(48deg) scaleX(0.5);
   will-change: transform;
 }
 
@@ -2282,19 +2283,18 @@ main {
 }
 
 /*
-  Car is screen-space (always visible) at the near end of the road.
-  Lane centers match asphalt thirds: road is ~4%..96%, so centers ≈ 19.3 / 50 / 80.7.
-  Side lanes pushed a bit farther so the car body sits clearly in-lane, not on the divider.
+  Car is screen-space at the near end of the road.
+  Half-width road (scaleX 0.5) spans ~25%..75% → lane centers ≈ 33 / 50 / 67.
 */
 .race-car {
   position: absolute;
-  bottom: 70px;
+  bottom: 78px;
   left: var(--lane-x, 50%);
-  width: 84px;
-  height: 116px;
-  margin-left: -42px;
+  width: 48px;
+  height: 68px;
+  margin-left: -24px;
   z-index: 6;
-  transition: none;
+  transition: left 0.14s ease-out;
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
   /* Follow road bend + steer angle */
   transform: translateX(calc(var(--bend) * 1px)) rotate(var(--steer, 0deg));
@@ -2358,7 +2358,7 @@ main {
 }
 
 @media (max-width: 420px) {
-  .race-car { width: 70px; height: 96px; margin-left: -35px; bottom: 64px; }
+  .race-car { width: 42px; height: 58px; margin-left: -21px; bottom: 72px; }
   .race-track { min-height: 400px; }
 }
 
