@@ -2719,8 +2719,7 @@
     renderRaceGates();
     setRaceLane(1, false);
     pushRecent(RECENT_MATH_KEY, mathKey(q), RECENT_MATH_MAX);
-    const say = q.kind === 'add' ? `${q.a} plius ${q.b}` : `${q.a} minus ${q.b}`;
-    speakBrowser(say);
+    // Race rounds stay silent: show the formula visually without TTS.
     startRaceAnim();
   }
 
