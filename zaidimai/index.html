@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
   <div class="scene" aria-hidden="true">
@@ -197,18 +197,40 @@
         <p class="race-equation" id="race-equation">2 + 3 = ?</p>
         <div class="race-laps" id="race-laps">1 / 8 RATAI</div>
       </div>
-      <div class="race-track" id="race-track" role="application" aria-label="Matematikos lenktynės">
-        <div class="race-road">
-          <div class="race-lane-lines" aria-hidden="true"></div>
+      <div class="race-track" id="race-track" data-biome="meadow" role="application" aria-label="Matematikos lenktynės">
+        <div class="race-sky" aria-hidden="true"></div>
+        <div class="race-horizon" id="race-horizon" aria-hidden="true"></div>
+        <div class="race-field race-field-left" id="race-field-left" aria-hidden="true"></div>
+        <div class="race-field race-field-right" id="race-field-right" aria-hidden="true"></div>
+        <div class="race-road" id="race-road">
+          <div class="race-asphalt">
+            <div class="race-dashes" id="race-dashes"></div>
+            <div class="race-edge race-edge-l"></div>
+            <div class="race-edge race-edge-r"></div>
+          </div>
           <div class="race-gates" id="race-gates"></div>
-          <div class="race-car" id="race-car" aria-hidden="true">🏎️</div>
+          <div class="race-car" id="race-car" data-lane="1" aria-hidden="true">
+            <svg viewBox="0 0 64 90" width="64" height="90" aria-hidden="true">
+              <ellipse cx="32" cy="78" rx="18" ry="6" fill="rgba(0,0,0,0.25)"/>
+              <rect x="18" y="22" width="28" height="50" rx="10" fill="#fb7185"/>
+              <rect x="22" y="28" width="20" height="18" rx="6" fill="#7dd3fc"/>
+              <rect x="20" y="52" width="24" height="14" rx="5" fill="#f472b6"/>
+              <circle cx="22" cy="30" r="4" fill="#1e293b"/>
+              <circle cx="42" cy="30" r="4" fill="#1e293b"/>
+              <circle cx="22" cy="62" r="5" fill="#1e293b"/>
+              <circle cx="42" cy="62" r="5" fill="#1e293b"/>
+              <rect x="26" y="14" width="12" height="10" rx="3" fill="#fda4af"/>
+              <path d="M14 40 C8 36 8 28 16 26" stroke="#7dd3fc" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M50 40 C56 36 56 28 48 26" stroke="#7dd3fc" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
         </div>
         <div class="race-controls">
           <button class="race-steer" type="button" id="race-left" aria-label="Į KAIRĘ">◀</button>
           <button class="race-steer" type="button" id="race-right" aria-label="Į DEŠINĘ">▶</button>
         </div>
       </div>
-      <p class="race-hint" id="race-hint">PASUK Į TEISINGĄ KELIĄ!</p>
+      <p class="race-hint" id="race-hint">ŠOK Į TEISINGĄ JUOSTĄ!</p>
     </section>
 
     <section class="view hidden" id="view-music" data-view="music">
@@ -373,6 +395,6 @@
   </main>
 
   <script src="../bgm.js?v=15"></script>
-  <script src="app.js?v=37"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

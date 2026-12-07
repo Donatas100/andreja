@@ -201,6 +201,10 @@
     raceLeft: document.getElementById('race-left'),
     raceRight: document.getElementById('race-right'),
     raceHint: document.getElementById('race-hint'),
+    raceFieldLeft: document.getElementById('race-field-left'),
+    raceFieldRight: document.getElementById('race-field-right'),
+    raceHorizon: document.getElementById('race-horizon'),
+    raceRoad: document.getElementById('race-road'),
     musicPrompt: document.getElementById('music-prompt'),
     musicPads: document.getElementById('music-pads'),
     musicFeedback: document.getElementById('music-feedback'),
@@ -297,7 +301,11 @@
       raf: 0,
       gateY: -20,
       speed: 0.085,
+      scroll: 0,
+      bendPhase: 0,
+      biome: 'meadow',
       epoch: 0,
+      critters: [],
     },
     music: {
       mode: 'free',
@@ -2582,6 +2590,13 @@
 
   /* ——— Math race ——— */
   const RACE_ROUNDS = 8;
+  const RACE_BIOMES = [
+    { id: 'meadow', label: 'PIEVA', left: ['🐄', '🐄', '🐑', '🌼'], right: ['🐴', '🐄', '🌷', '🐑'] },
+    { id: 'farm', label: 'ŪKIS', left: ['🐷', '🐔', '🐓', '🌾'], right: ['🐐', '🐥', '🐷', '🌻'] },
+    { id: 'forest', label: 'MIŠKAS', left: ['🦌', '🦊', '🐿️', '🌲'], right: ['🦉', '🦔', '🌲', '🦌'] },
+    { id: 'lake', label: 'EŽERAS', left: ['🦆', '🦢', '🐸', 'reed'], right: ['🐟', '🦆', '🦩', '💧'] },
+    { id: 'hills', label: 'KALVOS', left: ['🐐', '🦙', '🪨', '🌼'], right: ['🐑', '🦬', '🌳', '🐐'] },
+  ];
 
   function stopRaceLoop() {
     if (state.race.raf) {
@@ -2600,7 +2615,6 @@
       if (n !== answer) set.add(n);
     }
     const opts = [...set];
-    // shuffle
     for (let i = opts.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [opts[i], opts[j]] = [opts[j], opts[i]];
@@ -2608,15 +2622,52 @@
     return opts;
   }
 
-  function setRaceLane(lane) {
-    state.race.lane = Math.max(0, Math.min(2, lane));
-    if (el.raceCar) el.raceCar.dataset.lane = String(state.race.lane);
+  function setRaceLane(lane, hop) {
+    const next = Math.max(0, Math.min(2, lane));
+    const changed = next !== state.race.lane;
+    state.race.lane = next;
+    if (el.raceCar) {
+      el.raceCar.dataset.lane = String(state.race.lane);
+      if (hop && changed) {
+        el.raceCar.classList.remove('is-hop');
+        void el.raceCar.offsetWidth;
+        el.raceCar.classList.add('is-hop');
+      }
+    }
   }
 
   function nudgeRace(dir) {
     if (state.view !== 'race' || state.race.locked) return;
-    setRaceLane(state.race.lane + dir);
+    setRaceLane(state.race.lane + dir, true);
     playTone(520 + state.race.lane * 40, 0.08, 'triangle', 0.08);
+  }
+
+  function pickRaceBiome() {
+    const biome = RACE_BIOMES[state.race.index % RACE_BIOMES.length];
+    state.race.biome = biome.id;
+    if (el.raceTrack) el.raceTrack.dataset.biome = biome.id;
+    spawnRaceCritters(biome);
+  }
+
+  function spawnRaceCritters(biome) {
+    const mk = (sideEl, pool) => {
+      if (!sideEl) return;
+      sideEl.querySelectorAll('.race-critter').forEach((n) => n.remove());
+      const count = 4 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < count; i++) {
+        const emoji = pool[i % pool.length];
+        if (emoji === 'reed') continue;
+        const c = document.createElement('span');
+        c.className = 'race-critter';
+        c.textContent = emoji;
+        c.style.top = `${-10 - i * 28}%`;
+        c.dataset.base = String(-10 - i * 28);
+        c.dataset.speed = String(0.85 + Math.random() * 0.4);
+        sideEl.appendChild(c);
+      }
+    };
+    mk(el.raceFieldLeft, biome.left);
+    mk(el.raceFieldRight, biome.right);
   }
 
   function renderRaceGates() {
@@ -2630,6 +2681,32 @@
     });
   }
 
+  function applyRaceScene() {
+    const scrollPx = Math.round(state.race.scroll);
+    const bend = Math.sin(state.race.bendPhase) * 28;
+    if (el.raceTrack) {
+      el.raceTrack.style.setProperty('--scroll', `${scrollPx}px`);
+      el.raceTrack.style.setProperty('--bend', `${bend}px`);
+    }
+    // Critters scroll down the fields (world moving past)
+    [el.raceFieldLeft, el.raceFieldRight].forEach((field) => {
+      field?.querySelectorAll('.race-critter').forEach((c) => {
+        const base = parseFloat(c.dataset.base || '0');
+        const spd = parseFloat(c.dataset.speed || '1');
+        let top = base + (state.race.scroll * 0.12 * spd);
+        while (top > 110) top -= 130;
+        c.style.top = `${top}%`;
+      });
+    });
+  }
+
+  function applyRaceGateTransform() {
+    if (!el.raceGates) return;
+    const y = state.race.gateY;
+    const scale = 0.72 + (y / 100) * 0.5;
+    el.raceGates.style.transform = `translateY(${y}%) scale(${scale})`;
+  }
+
   function loadRaceRound() {
     const q = state.race.queue[state.race.index];
     if (!q) {
@@ -2637,10 +2714,11 @@
       return;
     }
     state.race.locked = false;
-    state.race.gateY = -18;
-    state.race.speed = 0.078 + Math.min(0.05, state.race.index * 0.005);
+    state.race.gateY = -22;
+    state.race.speed = 0.072 + Math.min(0.045, state.race.index * 0.005);
     state.race.options = raceChoices(q.answer);
     state.race.answerLane = state.race.options.indexOf(q.answer);
+    pickRaceBiome();
     if (el.raceEquation) {
       el.raceEquation.textContent = q.kind === 'add'
         ? `${q.a} + ${q.b} = ?`
@@ -2648,21 +2726,24 @@
     }
     if (el.raceLaps) el.raceLaps.textContent = `${state.race.index + 1} / ${RACE_ROUNDS} RATAI`;
     if (el.raceScore) el.raceScore.textContent = String(state.stars);
-    if (el.raceHint) el.raceHint.textContent = 'PASUK Į TEISINGĄ KELIĄ!';
+    if (el.raceHint) el.raceHint.textContent = 'ŠOK Į TEISINGĄ JUOSTĄ!';
+    if (el.raceHorizon) {
+      const biome = RACE_BIOMES.find((b) => b.id === state.race.biome);
+      el.raceHorizon.textContent = biome ? biome.label : '';
+      el.raceHorizon.style.display = 'grid';
+      el.raceHorizon.style.placeItems = 'end center';
+      el.raceHorizon.style.fontWeight = '800';
+      el.raceHorizon.style.color = 'rgba(255,255,255,0.75)';
+      el.raceHorizon.style.fontSize = '0.85rem';
+      el.raceHorizon.style.letterSpacing = '0.08em';
+      el.raceHorizon.style.paddingBottom = '6px';
+    }
     renderRaceGates();
-    setRaceLane(1);
+    setRaceLane(1, false);
     pushRecent(RECENT_MATH_KEY, mathKey(q), RECENT_MATH_MAX);
     const say = q.kind === 'add' ? `${q.a} plius ${q.b}` : `${q.a} minus ${q.b}`;
     speakBrowser(say);
     startRaceAnim();
-  }
-
-  function applyRaceGateTransform() {
-    if (!el.raceGates) return;
-    // 0 → top, 100 → hit line near car
-    const y = state.race.gateY;
-    const scale = 0.7 + (y / 100) * 0.55;
-    el.raceGates.style.transform = `translateY(${y}%) scale(${scale})`;
   }
 
   function startRaceAnim() {
@@ -2670,10 +2751,14 @@
     const epoch = state.race.epoch;
     const tick = () => {
       if (state.view !== 'race' || epoch !== state.race.epoch) return;
+      // Always scroll scenery so the road feels alive
+      state.race.scroll += 3.2 + state.race.index * 0.25;
+      state.race.bendPhase += 0.028;
+      applyRaceScene();
       if (!state.race.locked) {
-        state.race.gateY += state.race.speed * 1.6;
+        state.race.gateY += state.race.speed * 1.55;
         applyRaceGateTransform();
-        if (state.race.gateY >= 78) {
+        if (state.race.gateY >= 76) {
           resolveRaceHit();
           return;
         }
@@ -2681,6 +2766,7 @@
       state.race.raf = requestAnimationFrame(tick);
     };
     applyRaceGateTransform();
+    applyRaceScene();
     state.race.raf = requestAnimationFrame(tick);
   }
 
@@ -2698,6 +2784,17 @@
       void el.raceCar.offsetWidth;
       el.raceCar.classList.add('is-bump');
     }
+    // Keep scenery scrolling during feedback
+    const epoch = state.race.epoch;
+    const keepScroll = () => {
+      if (state.view !== 'race' || epoch !== state.race.epoch || !state.race.locked) return;
+      state.race.scroll += 2.4;
+      state.race.bendPhase += 0.02;
+      applyRaceScene();
+      state.race.raf = requestAnimationFrame(keepScroll);
+    };
+    state.race.raf = requestAnimationFrame(keepScroll);
+
     if (ok) {
       state.race.correct += 1;
       addStars(1);
@@ -2767,7 +2864,9 @@
     state.race.queue = makeMathQueue(RACE_ROUNDS);
     state.race.index = 0;
     state.race.correct = 0;
-    setRaceLane(1);
+    state.race.scroll = 0;
+    state.race.bendPhase = 0;
+    setRaceLane(1, false);
     loadRaceRound();
   }
 
