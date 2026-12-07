@@ -201,9 +201,6 @@
     raceLeft: document.getElementById('race-left'),
     raceRight: document.getElementById('race-right'),
     raceHint: document.getElementById('race-hint'),
-    raceFieldLeft: document.getElementById('race-field-left'),
-    raceFieldRight: document.getElementById('race-field-right'),
-    raceHorizon: document.getElementById('race-horizon'),
     raceRoad: document.getElementById('race-road'),
     musicPrompt: document.getElementById('music-prompt'),
     musicPads: document.getElementById('music-pads'),
@@ -303,9 +300,7 @@
       speed: 0.085,
       scroll: 0,
       bendPhase: 0,
-      biome: 'meadow',
       epoch: 0,
-      critters: [],
     },
     music: {
       mode: 'free',
@@ -2590,13 +2585,8 @@
 
   /* ——— Math race ——— */
   const RACE_ROUNDS = 8;
-  const RACE_BIOMES = [
-    { id: 'meadow', label: 'PIEVA', left: ['🐄', '🐄', '🐑', '🌼'], right: ['🐴', '🐄', '🌷', '🐑'] },
-    { id: 'farm', label: 'ŪKIS', left: ['🐷', '🐔', '🐓', '🌾'], right: ['🐐', '🐥', '🐷', '🌻'] },
-    { id: 'forest', label: 'MIŠKAS', left: ['🦌', '🦊', '🐿️', '🌲'], right: ['🦉', '🦔', '🌲', '🦌'] },
-    { id: 'lake', label: 'EŽERAS', left: ['🦆', '🦢', '🐸', 'reed'], right: ['🐟', '🦆', '🦩', '💧'] },
-    { id: 'hills', label: 'KALVOS', left: ['🐐', '🦙', '🪨', '🌼'], right: ['🐑', '🦬', '🌳', '🐐'] },
-  ];
+  // Screen X of each lane center (between divider lines)
+  const RACE_LANE_X = ['18%', '50%', '82%'];
 
   function stopRaceLoop() {
     if (state.race.raf) {
@@ -2634,42 +2624,13 @@
         el.raceCar.classList.add('is-hop');
       }
     }
+    applyRaceCarPose();
   }
 
   function nudgeRace(dir) {
     if (state.view !== 'race' || state.race.locked) return;
     setRaceLane(state.race.lane + dir, true);
     playTone(520 + state.race.lane * 40, 0.08, 'triangle', 0.08);
-  }
-
-  function pickRaceBiome() {
-    const biome = RACE_BIOMES[state.race.index % RACE_BIOMES.length];
-    state.race.biome = biome.id;
-    if (el.raceTrack) el.raceTrack.dataset.biome = biome.id;
-    spawnRaceCritters(biome);
-  }
-
-  function spawnRaceCritters(biome) {
-    const mk = (sideEl, pool, side) => {
-      if (!sideEl) return;
-      sideEl.querySelectorAll('.race-critter').forEach((n) => n.remove());
-      const count = 5 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < count; i++) {
-        const emoji = pool[i % pool.length];
-        if (emoji === 'reed' || emoji === '💧') continue;
-        const c = document.createElement('span');
-        c.className = 'race-critter';
-        c.textContent = emoji;
-        c.style.top = `${-15 - i * 24}%`;
-        c.dataset.base = String(-15 - i * 24);
-        c.dataset.speed = String(0.9 + Math.random() * 0.45);
-        c.dataset.side = side;
-        c.dataset.x = String(28 + Math.random() * 40);
-        sideEl.appendChild(c);
-      }
-    };
-    mk(el.raceFieldLeft, biome.left, 'left');
-    mk(el.raceFieldRight, biome.right, 'right');
   }
 
   function renderRaceGates() {
@@ -2683,45 +2644,29 @@
     });
   }
 
+  function applyRaceCarPose() {
+    if (!el.raceTrack) return;
+    const bend = Math.sin(state.race.bendPhase) * 36;
+    // Car follows road curve + slight lean toward outer side of current lane
+    const laneLean = (state.race.lane - 1) * 7;
+    const steer = Math.sin(state.race.bendPhase) * 16 + laneLean;
+    el.raceTrack.style.setProperty('--lane-x', RACE_LANE_X[state.race.lane] || '50%');
+    el.raceTrack.style.setProperty('--steer', `${steer.toFixed(1)}deg`);
+    el.raceTrack.style.setProperty('--bend', String(bend.toFixed(1)));
+  }
+
   function applyRaceScene() {
     const scrollPx = Math.round(state.race.scroll);
-    // Road curves toward horizon; yaw tilts whole world on turns
-    const bend = Math.sin(state.race.bendPhase) * 42;
-    const yaw = Math.sin(state.race.bendPhase) * 11;
     if (el.raceTrack) {
       el.raceTrack.style.setProperty('--scroll', `${scrollPx}px`);
-      el.raceTrack.style.setProperty('--bend', String(bend.toFixed(1)));
-      el.raceTrack.style.setProperty('--yaw', `${yaw.toFixed(2)}deg`);
     }
-    // Critters: depth scale + side shift with turn perspective
-    [el.raceFieldLeft, el.raceFieldRight].forEach((field) => {
-      field?.querySelectorAll('.race-critter').forEach((c) => {
-        const base = parseFloat(c.dataset.base || '0');
-        const spd = parseFloat(c.dataset.speed || '1');
-        const side = c.dataset.side || 'left';
-        const homeX = parseFloat(c.dataset.x || '40');
-        let top = base + (state.race.scroll * 0.11 * spd);
-        while (top > 118) top -= 140;
-        while (top < -40) top += 140;
-        // Near bottom = larger; near horizon = smaller
-        const depth = Math.max(0, Math.min(1, (top + 20) / 120));
-        const scale = 0.45 + depth * 0.9;
-        // Turning: far objects drift more toward outside of curve
-        const drift = yaw * (0.35 + depth * 0.9) * (side === 'left' ? 1 : -1);
-        const x = homeX + drift;
-        c.style.top = `${top}%`;
-        c.style.left = `${x}%`;
-        c.style.setProperty('--critter-scale', scale.toFixed(2));
-      });
-    });
+    applyRaceCarPose();
   }
 
   function applyRaceGateTransform() {
     if (!el.raceGates) return;
-    // Move painted numbers along the road plane: near top (far) → lower (near car)
     const y = Math.max(4, Math.min(78, state.race.gateY));
     el.raceGates.style.top = `${y}%`;
-    // Slight size growth as they approach (still on road texture)
     const scale = 0.85 + (y / 100) * 0.55;
     el.raceGates.style.transform = `scale(${scale.toFixed(2)})`;
   }
@@ -2737,7 +2682,6 @@
     state.race.speed = 0.065 + Math.min(0.04, state.race.index * 0.0045);
     state.race.options = raceChoices(q.answer);
     state.race.answerLane = state.race.options.indexOf(q.answer);
-    pickRaceBiome();
     if (el.raceEquation) {
       el.raceEquation.textContent = q.kind === 'add'
         ? `${q.a} + ${q.b} = ?`
@@ -2746,10 +2690,6 @@
     if (el.raceLaps) el.raceLaps.textContent = `${state.race.index + 1} / ${RACE_ROUNDS} RATAI`;
     if (el.raceScore) el.raceScore.textContent = String(state.stars);
     if (el.raceHint) el.raceHint.textContent = 'ŠOK Į TEISINGĄ JUOSTĄ!';
-    if (el.raceHorizon) {
-      const biome = RACE_BIOMES.find((b) => b.id === state.race.biome);
-      el.raceHorizon.textContent = biome ? biome.label : '';
-    }
     renderRaceGates();
     setRaceLane(1, false);
     pushRecent(RECENT_MATH_KEY, mathKey(q), RECENT_MATH_MAX);

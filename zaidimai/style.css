@@ -2156,7 +2156,8 @@ main {
 .race-track {
   --bend: 0;
   --scroll: 0px;
-  --yaw: 0deg;
+  --steer: 0deg;
+  --lane-x: 50%;
   position: relative;
   flex: 1;
   min-height: 460px;
@@ -2165,127 +2166,26 @@ main {
   border: 2px solid rgba(244, 114, 182, 0.35);
   touch-action: none;
   user-select: none;
-  background: #87c5ff;
+  background: #1e293b;
 }
-
-.race-sky {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 14%;
-  z-index: 0;
-  background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 70%, #fde68a 100%);
-  transition: background 0.6s ease;
-}
-
-.race-track[data-biome="forest"] .race-sky {
-  background: linear-gradient(180deg, #67e8f9 0%, #a7f3d0 70%, #d9f99d 100%);
-}
-.race-track[data-biome="farm"] .race-sky {
-  background: linear-gradient(180deg, #fda4af 0%, #fde68a 60%, #bbf7d0 100%);
-}
-.race-track[data-biome="lake"] .race-sky {
-  background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 60%, #a5f3fc 100%);
-}
-.race-track[data-biome="hills"] .race-sky {
-  background: linear-gradient(180deg, #c4b5fd 0%, #fbcfe8 60%, #d9f99d 100%);
-}
-
-.race-horizon {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 8%;
-  height: 8%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-}
-
-.race-world {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  overflow: hidden;
-  transform-origin: 50% 0%;
-  transform: perspective(900px) rotateY(var(--yaw));
-}
-
-.race-field {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 42%;
-  overflow: hidden;
-  z-index: 1;
-}
-
-.race-field-left {
-  left: 0;
-  background:
-    repeating-linear-gradient(180deg, #4ade80 0 40px, #16a34a 40px 80px);
-  background-position: 0 var(--scroll);
-  background-size: 100% 80px;
-  clip-path: polygon(0 0, 78% 0, 48% 100%, 0 100%);
-}
-
-.race-field-right {
-  right: 0;
-  background:
-    repeating-linear-gradient(180deg, #86efac 0 40px, #22c55e 40px 80px);
-  background-position: 0 calc(var(--scroll) * -1);
-  background-size: 100% 80px;
-  clip-path: polygon(22% 0, 100% 0, 100% 100%, 52% 100%);
-}
-
-.race-track[data-biome="forest"] .race-field { filter: saturate(1.15) hue-rotate(-12deg); }
-.race-track[data-biome="farm"] .race-field { filter: saturate(1.2) hue-rotate(16deg); }
-.race-track[data-biome="lake"] .race-field { filter: saturate(0.85) hue-rotate(50deg); }
-.race-track[data-biome="hills"] .race-field { filter: saturate(1.05) hue-rotate(-28deg); }
-
-.race-critter {
-  position: absolute;
-  font-size: clamp(1.35rem, 4.8vw, 2rem);
-  left: 42%;
-  transform: translateX(-50%) scale(var(--critter-scale, 1));
-  transform-origin: center bottom;
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.18));
-  will-change: top, left, transform;
-  pointer-events: none;
-}
-
-.race-field-right .race-critter { left: 58%; }
 
 .race-road-stage {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 10%;
-  bottom: 0;
-  z-index: 2;
-  perspective: 480px;
+  inset: 0;
+  z-index: 1;
+  perspective: 460px;
   perspective-origin: 50% 0%;
   pointer-events: none;
 }
 
 .race-road-plane {
   position: absolute;
-  left: 6%;
-  width: 88%;
-  height: 260%;
+  left: 4%;
+  width: 92%;
+  height: 280%;
   top: 0;
   transform-origin: 50% 0%;
-  transform: translateX(calc(var(--bend) * 1px)) rotateX(62deg);
+  transform: translateX(calc(var(--bend) * 1px)) rotateX(60deg);
   will-change: transform;
 }
 
@@ -2295,14 +2195,14 @@ main {
   background:
     linear-gradient(90deg,
       transparent 0 32.8%,
-      rgba(255, 255, 255, 0.7) 32.8% 33.8%,
+      rgba(255, 255, 255, 0.75) 32.8% 33.8%,
       transparent 33.8% 66.2%,
-      rgba(255, 255, 255, 0.7) 66.2% 67.2%,
+      rgba(255, 255, 255, 0.75) 66.2% 67.2%,
       transparent 67.2% 100%),
-    linear-gradient(180deg, #94a3b8 0%, #64748b 30%, #475569 70%, #334155 100%);
+    linear-gradient(180deg, #94a3b8 0%, #64748b 28%, #475569 65%, #334155 100%);
   box-shadow:
-    inset 10px 0 0 #f472b6,
-    inset -10px 0 0 #f472b6;
+    inset 12px 0 0 #f472b6,
+    inset -12px 0 0 #f472b6;
   overflow: hidden;
 }
 
@@ -2342,16 +2242,12 @@ main {
 .race-dashes::before { left: 33.3%; }
 .race-dashes::after { left: 66.7%; }
 
-.race-edge-l,
-.race-edge-r { display: none; }
-
-/* Numbers painted on the road surface (move with road plane) */
 .race-lane-marks {
   position: absolute;
   left: 2%;
   right: 2%;
   top: 8%;
-  height: 12%;
+  height: 11%;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   gap: 2%;
@@ -2373,7 +2269,6 @@ main {
     inset 0 -6px 0 rgba(0, 0, 0, 0.18),
     0 0 0 3px rgba(244, 114, 182, 0.35);
   text-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
-  transform: rotateX(0deg);
 }
 
 .race-gate.is-correct-flash {
@@ -2386,25 +2281,22 @@ main {
   border-color: #fecdd3;
 }
 
-/* Lane centers BETWEEN divider lines (near road bottom): ~22% / 50% / 78% */
+/* Lane centers: middle of each third (16.7% / 50% / 83.3% of road near-width ≈ screen) */
 .race-car {
   position: absolute;
   bottom: 78px;
-  left: 50%;
+  left: var(--lane-x, 50%);
   width: 72px;
   height: 99px;
   margin-left: -36px;
   z-index: 4;
   transition: none;
   filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.4));
-  transform: translateX(0) rotate(calc(var(--yaw) * -0.35));
+  transform: rotate(var(--steer, 0deg));
+  transform-origin: 50% 70%;
 }
 
 .race-car svg { display: block; width: 100%; height: 100%; }
-
-.race-car[data-lane="0"] { left: 24%; }
-.race-car[data-lane="1"] { left: 50%; }
-.race-car[data-lane="2"] { left: 76%; }
 
 .race-car.is-hop {
   animation: race-hop 0.2s ease;
@@ -2461,10 +2353,7 @@ main {
 
 @media (max-width: 420px) {
   .race-car { width: 58px; height: 80px; margin-left: -29px; bottom: 72px; }
-  .race-car[data-lane="0"] { left: 23%; }
-  .race-car[data-lane="2"] { left: 77%; }
   .race-track { min-height: 400px; }
-  .race-gates { left: 8%; right: 8%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
