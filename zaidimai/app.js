@@ -2671,6 +2671,16 @@
     el.raceGates.style.transform = `scale(${scale.toFixed(2)})`;
   }
 
+  function raceGateReachedCar() {
+    if (!el.raceCar || !el.raceGates) return state.race.gateY >= 52;
+    if (state.race.gateY < 16) return false;
+    const car = el.raceCar.getBoundingClientRect();
+    const row = el.raceGates.getBoundingClientRect();
+    if (row.height < 4) return state.race.gateY >= 52;
+    // Fire the moment the number strip reaches the car nose (real screen overlap)
+    return row.bottom >= car.top + car.height * 0.2;
+  }
+
   function loadRaceRound() {
     const q = state.race.queue[state.race.index];
     if (!q) {
@@ -2679,7 +2689,9 @@
     }
     state.race.locked = false;
     state.race.gateY = 6;
-    state.race.speed = 0.12 + Math.min(0.08, state.race.index * 0.009);
+    // ~50% of previous pace, then climb a little each lap
+    const ramp = state.race.index / Math.max(1, RACE_ROUNDS - 1);
+    state.race.speed = 0.055 + ramp * 0.065;
     state.race.options = raceChoices(q.answer);
     state.race.answerLane = state.race.options.indexOf(q.answer);
     if (el.raceEquation) {
@@ -2703,14 +2715,16 @@
     const epoch = state.race.epoch;
     const tick = () => {
       if (state.view !== 'race' || epoch !== state.race.epoch) return;
-      // Always scroll scenery so the road feels alive
-      state.race.scroll += 6.2 + state.race.index * 0.45;
-      state.race.bendPhase += 0.036;
+      const ramp = state.race.index / Math.max(1, RACE_ROUNDS - 1);
+      // Road scroll: slow start, eases up across laps + slightly within the approach
+      const approach = 1 + Math.min(0.35, state.race.gateY / 180);
+      state.race.scroll += (3.0 + ramp * 2.4) * approach;
+      state.race.bendPhase += 0.022 + ramp * 0.01;
       applyRaceScene();
       if (!state.race.locked) {
-        state.race.gateY += state.race.speed * 2.15;
+        state.race.gateY += state.race.speed * 1.05 * approach;
         applyRaceGateTransform();
-        if (state.race.gateY >= 68) {
+        if (raceGateReachedCar()) {
           resolveRaceHit();
           return;
         }
@@ -2728,9 +2742,14 @@
     const ok = state.race.lane === state.race.answerLane;
     const gates = el.raceGates?.querySelectorAll('.race-gate');
     gates?.forEach((g, i) => {
-      g.classList.toggle('is-correct-flash', i === state.race.answerLane);
-      g.classList.toggle('is-wrong-flash', !ok && i === state.race.lane);
+      const correct = i === state.race.answerLane;
+      const chosen = i === state.race.lane;
+      g.classList.toggle('is-correct-flash', correct);
+      g.classList.toggle('is-wrong-flash', !ok && chosen);
+      g.classList.toggle('is-dim', !correct && !(chosen && !ok));
     });
+    // Pin numbers at the car so the color change reads as “on impact”
+    applyRaceGateTransform();
     if (el.raceTrack) {
       el.raceTrack.classList.remove('is-hit-ok', 'is-hit-bad');
       void el.raceTrack.offsetWidth;
@@ -2741,12 +2760,12 @@
       void el.raceCar.offsetWidth;
       el.raceCar.classList.add(ok ? 'is-bump-ok' : 'is-bump-bad');
     }
-    // Keep scenery scrolling during feedback
+    // Keep scenery scrolling gently during feedback (numbers stay put)
     const epoch = state.race.epoch;
     const keepScroll = () => {
       if (state.view !== 'race' || epoch !== state.race.epoch || !state.race.locked) return;
-      state.race.scroll += 4.2;
-      state.race.bendPhase += 0.028;
+      state.race.scroll += 2.2;
+      state.race.bendPhase += 0.016;
       applyRaceScene();
       state.race.raf = requestAnimationFrame(keepScroll);
     };
@@ -2771,7 +2790,7 @@
       state.race.index += 1;
       if (state.race.index >= RACE_ROUNDS) finishRace();
       else loadRaceRound();
-    }, ok ? 1100 : 1300);
+    }, ok ? 1000 : 1200);
   }
 
   function finishRace() {
