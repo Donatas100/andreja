@@ -2788,11 +2788,23 @@
       state.race.correct += 1;
       addStars(1);
       if (el.raceScore) el.raceScore.textContent = String(state.stars);
-      if (el.raceHint) el.raceHint.textContent = celebrate();
+      const p = PRAISE[praiseIdx % PRAISE.length];
+      praiseIdx += 1;
+      if (el.raceHint) {
+        el.raceHint.classList.remove('is-bad');
+        el.raceHint.classList.add('is-ok');
+        el.raceHint.textContent = p.show;
+      }
       playTone(660, 0.18, 'triangle', 0.14);
       playTone(880, 0.22, 'sine', 0.1);
+      // Always speak praise (clip + browser fallback)
+      speakPhrase(p.id, p.say);
     } else {
-      if (el.raceHint) el.raceHint.textContent = 'BANDYK KITĄ RATĄ!';
+      if (el.raceHint) {
+        el.raceHint.classList.remove('is-ok');
+        el.raceHint.classList.add('is-bad');
+        el.raceHint.textContent = 'BANDYK DAR KARTĄ!';
+      }
       playTone(180, 0.25, 'sawtooth', 0.08);
       speakPhrase('bandyk', 'Bandyk dar kartą!');
     }
@@ -2800,10 +2812,11 @@
       if (state.view !== 'race') return;
       if (el.raceTrack) el.raceTrack.classList.remove('is-hit-ok', 'is-hit-bad');
       if (el.raceCar) el.raceCar.classList.remove('is-bump-ok', 'is-bump-bad');
+      if (el.raceHint) el.raceHint.classList.remove('is-ok', 'is-bad');
       state.race.index += 1;
       if (state.race.index >= RACE_ROUNDS) finishRace();
       else loadRaceRound();
-    }, ok ? 1000 : 1200);
+    }, ok ? 1700 : 1900);
   }
 
   function finishRace() {
