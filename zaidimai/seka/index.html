@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>KAS TOLIAU? – ANDRĖJOS DARŽELIS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #0b0520;
+      color: #f4ecff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+      letter-spacing: 2px;
+      touch-action: manipulation;
+    }
+
+    /* Nakties fonas su žvaigždelėmis */
+    .sky-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(circle at 50% 20%, #1c0d45 0%, #0b0520 80%);
+    }
+
+    .star-dot {
+      position: absolute;
+      background: #ffffff;
+      border-radius: 50%;
+      opacity: 0.6;
+      animation: twink 3s infinite ease-in-out alternate;
+    }
+
+    @keyframes twink {
+      0% { opacity: 0.2; transform: scale(0.8); }
+      100% { opacity: 0.9; transform: scale(1.3); }
+    }
+
+    /* Viršutinė juosta */
+    header {
+      width: 100%;
+      max-width: 720px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(192, 132, 252, 0.15);
+      border: 2px solid #c084fc;
+      color: #f4ecff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1rem;
+      padding: 12px 20px;
+      border-radius: 28px;
+      box-shadow: 0 4px 16px rgba(192, 132, 252, 0.2);
+      transition: transform 0.2s, background 0.2s;
+      min-height: 48px;
+    }
+
+    .back-btn:active {
+      transform: scale(0.95);
+      background: rgba(192, 132, 252, 0.3);
+    }
+
+    .stars-counter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(251, 191, 36, 0.15);
+      border: 2px solid #fbbf24;
+      padding: 10px 18px;
+      border-radius: 28px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: #fbbf24;
+      box-shadow: 0 4px 16px rgba(251, 191, 36, 0.2);
+      min-height: 48px;
+    }
+
+    .star-icon {
+      font-size: 1.4rem;
+      display: inline-block;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Pagrindinė dalis */
+    main {
+      width: 100%;
+      max-width: 680px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      flex-grow: 1;
+    }
+
+    /* Klausimas / Būsenos tekstas */
+    .title-banner {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .title-text {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #c084fc;
+      text-shadow: 0 0 20px rgba(192, 132, 252, 0.6);
+      letter-spacing: 3px;
+      animation: pulseTitle 2.4s infinite ease-in-out;
+      transition: all 0.3s;
+    }
+
+    .title-text.success {
+      color: #4ade80;
+      text-shadow: 0 0 25px rgba(74, 222, 128, 0.8);
+      transform: scale(1.15);
+    }
+
+    @keyframes pulseTitle {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+
+    /* Šakelės erdvė */
+    .branch-container {
+      width: 100%;
+      position: relative;
+      padding: 40px 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .branch-svg {
+      position: absolute;
+      top: 50%;
+      left: 2%;
+      width: 96%;
+      height: 44px;
+      transform: translateY(-50%);
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .leaf {
+      fill: #4ade80;
+      opacity: 0.7;
+      animation: leafSway 3s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+
+    @keyframes leafSway {
+      0% { transform: rotate(-5deg); }
+      100% { transform: rotate(10deg); }
+    }
+
+    /* Lizdeliai */
+    .nests-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 580px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .nest-slot {
+      width: 17%;
+      max-width: 90px;
+      aspect-ratio: 1;
+      background: radial-gradient(circle, rgba(32, 16, 70, 0.9) 0%, rgba(11, 5, 32, 0.95) 100%);
+      border: 3px solid #67e8f9;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(103, 232, 249, 0.25), inset 0 2px 8px rgba(103, 232, 249, 0.4);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .nest-slot.bounce {
+      transform: translateY(-16px) scale(1.12);
+      border-color: #fbbf24;
+      box-shadow: 0 14px 28px rgba(251, 191, 36, 0.45), inset 0 2px 10px rgba(251, 191, 36, 0.6);
+    }
+
+    .nest-slot.target-empty {
+      border: 3px dashed #c084fc;
+      background: rgba(192, 132, 252, 0.1);
+      box-shadow: 0 0 24px rgba(192, 132, 252, 0.3);
+      animation: targetGlow 2s infinite ease-in-out;
+      cursor: default;
+    }
+
+    @keyframes targetGlow {
+      0%, 100% {
+        transform: scale(1);
+        border-color: #c084fc;
+      }
+      50% {
+        transform: scale(1.08);
+        border-color: #f4ecff;
+        box-shadow: 0 0 32px rgba(192, 132, 252, 0.6);
+      }
+    }
+
+    .item-emoji {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      pointer-events: none;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+    }
+
+    .quest-mark {
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 900;
+      color: #c084fc;
+      filter: drop-shadow(0 0 10px rgba(192, 132, 252, 0.8));
+    }
+
+    /* Pasirinkimo mygtukai apačioje */
+    .choices-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 24px;
+      z-index: 5;
+    }
+
+    .choice-btn {
+      flex: 1;
+      aspect-ratio: 1;
+      max-width: 110px;
+      min-width: 76px;
+      min-height: 76px;
+      background: linear-gradient(145deg, #2a155c, #160a36);
+      border: 3px solid #c084fc;
+      border-radius: 28px;
+      font-size: clamp(2.4rem, 7vw, 3.4rem);
+      color: #f4ecff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(192, 132, 252, 0.4);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .choice-btn:active {
+      transform: scale(0.92);
+      background: linear-gradient(145deg, #371c77, #1e0e47);
+    }
+
+    /* Švelnus želė suvirpėjimas suklydus (be raudonos, be garso) */
+    .wobble {
+      animation: jellyWobble 0.45s ease-in-out;
+    }
+
+    @keyframes jellyWobble {
+      0% { transform: scale(1, 1) translateX(0); }
+      20% { transform: scale(1.08, 0.92) translateX(-10px); }
+      40% { transform: scale(0.94, 1.06) translateX(8px); }
+      60% { transform: scale(1.04, 0.96) translateX(-5px); }
+      80% { transform: scale(0.98, 1.02) translateX(3px); }
+      100% { transform: scale(1, 1) translateX(0); }
+    }
+
+    /* Apatinis sodelis (augančios gėlės kas 5 užduotis) */
+    footer {
+      width: 100%;
+      max-width: 720px;
+      padding: 10px 20px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 10;
+    }
+
+    .garden-display {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      min-height: 40px;
+    }
+
+    .garden-plant {
+      font-size: 1.8rem;
+      animation: bloom 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 2px 8px rgba(74, 222, 128, 0.4));
+    }
+
+    @keyframes bloom {
+      0% { transform: scale(0) translateY(12px); opacity: 0; }
+      70% { transform: scale(1.3) translateY(-4px); }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Kibirkštėlės ir skraidantis elementas */
+    .sparkle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 1.4rem;
+      z-index: 999;
+      animation: sparkleFall 1.2s forwards cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    @keyframes sparkleFall {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1.3) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--tx), var(--ty)) scale(0.3) rotate(180deg);
+      }
+    }
+
+    .flying-element {
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+      font-size: 3rem;
+      transition: all 0.5s cubic-bezier(0.34, 1.3, 0.64, 1);
+    }
+
+    @media (max-width: 480px) {
+      .title-text { font-size: 1.5rem; }
+      .nest-slot { border-width: 2.5px; }
+      .choice-btn { border-radius: 22px; }
+      .branch-container { padding: 32px 6px; margin-bottom: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sky-bg" id="skyBg"></div>
+
+  <header>
+    <a href="../" class="back-btn">← ŽAIDIMAI</a>
+    <div class="stars-counter" id="starsBox">
+      <span class="star-icon">⭐</span>
+      <span id="starsCount">0</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="title-banner">
+      <div class="title-text" id="titleText">KAS TOLIAU?</div>
+    </div>
+
+    <div class="branch-container">
+      <svg class="branch-svg" viewBox="0 0 600 60" preserveAspectRatio="none">
+        <path d="M 10 30 Q 150 45, 300 25 T 590 32" fill="none" stroke="#67e8f9" stroke-width="6" stroke-linecap="round" opacity="0.45" />
+        <path d="M 10 30 Q 150 45, 300 25 T 590 32" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round" opacity="0.8" />
+        <!-- Dekoratyvūs šakelių lapeliai -->
+        <path class="leaf" d="M 60 28 C 50 15, 75 10, 80 26 Z" />
+        <path class="leaf" d="M 210 34 C 205 48, 230 50, 230 35 Z" />
+        <path class="leaf" d="M 390 24 C 385 10, 410 12, 410 26 Z" />
+        <path class="leaf" d="M 530 31 C 525 45, 545 46, 548 33 Z" />
+      </svg>
+
+      <div class="nests-row" id="nestsRow">
+        <!-- 5 lizdeliai bus sugeneruoti JS -->
+      </div>
+    </div>
+
+    <div class="choices-row" id="choicesRow">
+      <!-- 3 pasirinkimo mygtukai bus sugeneruoti JS -->
+    </div>
+  </main>
+
+  <footer>
+    <div class="garden-display" id="gardenDisplay">
+      <!-- Augalai atsiras kas 5 sekas -->
+    </div>
+  </footer>
+
+  <script>
+    // --- GARSAS (WEB AUDIO PENTATONIKA) ---
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function grotiTona(daznis, trukme = 0.45) {
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        // Švelnus skambesys: sine su šiek tiek triangle harmonikos
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(daznis, now);
+
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + trukme);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + trukme);
+      } catch (e) {
+        // Saugi tyla
+      }
+    }
+
+    function grotiAukstaDziaugsma() {
+      if (!audioCtx) return;
+      const akordas = [523.25, 659.25, 783.99, 1046.50];
+      akordas.forEach((daznis, i) => {
+        setTimeout(() => grotiTona(daznis, 0.5), i * 75);
+      });
+    }
+
+    // --- DUOMENYS IR TEMA ---
+    const GAMTOS_DAIKTAI = [
+      { id: 'uoga', icon: '🍓', freq: 523.25 },  // C5
+      { id: 'melyne', icon: '🫐', freq: 587.33 },// D5
+      { id: 'grybas', icon: '🍄', freq: 659.25 },// E5
+      { id: 'ziedas', icon: '🌸', freq: 783.99 },// G5
+      { id: 'lapas', icon: '🍃', freq: 880.00 }, // A5
+      { id: 'obuolys', icon: '🍎', freq: 987.77 } // B5
+    ];
+
+    const GELES_IKONOS = ['🌱', '🌿', '🪻', '🌺', '🪷', '✨'];
+
+    // Žaidimo būsena
+    const state = {
+      stars: 0,
+      streak: 0,
+      fullSequence: [],
+      targetItem: null,
+      options: [],
+      isLocked: false
+    };
+
+    // --- ŽVAIŽDŽIŲ SKAITYMAS / SAUGOJIMAS ---
+    function gautiZvaigzdes() {
+      try {
+        const val = localStorage.getItem('andrejai-stars');
+        const num = parseInt(val, 10);
+        return isNaN(num) || num < 0 ? 0 : num;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function pridetiZvaigzde() {
+      state.stars = gautiZvaigzdes() + 1;
+      try {
+        localStorage.setItem('andrejai-stars', state.stars.toString());
+      } catch (e) {}
+
+      const el = document.getElementById('starsCount');
+      if (el) el.textContent = state.stars;
+
+      const starIcon = document.querySelector('.star-icon');
+      if (starIcon) {
+        starIcon.style.transform = 'scale(1.7) rotate(25deg)';
+        setTimeout(() => {
+          starIcon.style.transform = 'scale(1) rotate(0deg)';
+        }, 300);
+      }
+    }
+
+    // --- DEKORATYVINIS FONAS ---
+    function kurtiDangausZvaigzdes() {
+      const bg = document.getElementById('skyBg');
+      if (!bg) return;
+      const count = 35;
+      for (let i = 0; i < count; i++) {
+        const d = document.createElement('div');
+        d.className = 'star-dot';
+        const size = Math.random() * 3 + 1.5;
+        d.style.width = size + 'px';
+        d.style.height = size + 'px';
+        d.style.left = Math.random() * 100 + '%';
+        d.style.top = Math.random() * 100 + '%';
+        d.style.animationDelay = (Math.random() * 3) + 's';
+        bg.appendChild(d);
+      }
+    }
+
+    // --- SEKŲ GENERAVIMAS ---
+    function generuotiNaujaSeka() {
+      // Sumaišome daiktus
+      const shuffled = [...GAMTOS_DAIKTAI].sort(() => 0.5 - Math.random());
+      
+      // Sudėtingumas pagal streak
+      let sablonas = 'AB';
+      if (state.streak >= 10) {
+        const r = Math.random();
+        sablonas = r < 0.34 ? 'ABC' : (r < 0.67 ? 'AAB' : 'ABB');
+      } else if (state.streak >= 4) {
+        sablonas = Math.random() < 0.5 ? 'AAB' : 'ABB';
+      }
+
+      let seq = [];
+      if (sablonas === 'AB') {
+        const A = shuffled[0];
+        const B = shuffled[1];
+        seq = [A, B, A, B, A]; // 5-asis elementas yra A
+      } else if (sablonas === 'AAB') {
+        const A = shuffled[0];
+        const B = shuffled[1];
+        seq = [A, A, B, A, A]; // 5-asis elementas yra A
+      } else if (sablonas === 'ABB') {
+        const A = shuffled[0];
+        const B = shuffled[1];
+        seq = [A, B, B, A, B]; // 5-asis elementas yra B
+      } else if (sablonas === 'ABC') {
+        const A = shuffled[0];
+        const B = shuffled[1];
+        const C = shuffled[2];
+        seq = [A, B, C, A, B]; // 5-asis elementas yra B
+      }
+
+      state.fullSequence = seq;
+      state.targetItem = seq[4];
+
+      // Paruošiame 3 pasirinkimo mygtukus: teisingas + 2 kiti
+      const choicesSet = new Set([state.targetItem]);
+      while (choicesSet.size < 3) {
+        const rand = GAMTOS_DAIKTAI[Math.floor(Math.random() * GAMTOS_DAIKTAI.length)];
+        choicesSet.add(rand);
+      }
+      state.options = Array.from(choicesSet).sort(() => 0.5 - Math.random());
+    }
+
+    // --- ATWAIZDAVIMAS DOM ---
+    function rodytiSeka() {
+      const nestsRow = document.getElementById('nestsRow');
+      nestsRow.innerHTML = '';
+
+      for (let i = 0; i < 5; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'nest-slot';
+        slot.dataset.index = i;
+
+        if (i < 4) {
+          const item = state.fullSequence[i];
+          slot.innerHTML = `<span class="item-emoji">${item.icon}</span>`;
+          slot.addEventListener('pointerdown', () => {
+            initAudio();
+            paliestasLizdelis(i, slot);
+          });
+        } else {
+          slot.classList.add('target-empty');
+          slot.id = 'targetNest';
+          slot.innerHTML = `<span class="quest-mark">❓</span>`;
+        }
+
+        nestsRow.appendChild(slot);
+      }
+
+      // Paruošiami mygtukai
+      const choicesRow = document.getElementById('choicesRow');
+      choicesRow.innerHTML = '';
+      state.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.innerHTML = opt.icon;
+        btn.setAttribute('aria-label', opt.id);
+        btn.addEventListener('pointerdown', (e) => {
+          initAudio();
+          tikrintiPasirinkima(opt, btn);
+        });
+        choicesRow.appendChild(btn);
+      });
+
+      // Įžanginis sekos sugrojimas
+      setTimeout(() => {
+        sugrotiEsamusLizdelius();
+      }, 350);
+    }
+
+    function paliestasLizdelis(idx, el) {
+      if (state.isLocked) return;
+      el.classList.remove('bounce');
+      void el.offsetWidth;
+      el.classList.add('bounce');
+      grotiTona(state.fullSequence[idx].freq, 0.4);
+      setTimeout(() => el.classList.remove('bounce'), 320);
+    }
+
+    function sugrotiEsamusLizdelius(cb) {
+      const slots = document.querySelectorAll('.nest-slot');
+      slots.forEach((slot, idx) => {
+        if (idx < 4) {
+          setTimeout(() => {
+            slot.classList.add('bounce');
+            grotiTona(state.fullSequence[idx].freq, 0.35);
+            setTimeout(() => slot.classList.remove('bounce'), 280);
+            if (idx === 3 && cb) setTimeout(cb, 300);
+          }, idx * 280);
+        }
+      });
+    }
+
+    // --- ATSAKYMŲ TIKRINIMAS ---
+    function tikrintiPasirinkima(parinktas, btnEl) {
+      if (state.isLocked) return;
+
+      if (parinktas.id === state.targetItem.id) {
+        pergale(parinktas, btnEl);
+      } else {
+        suklydimas(btnEl);
+      }
+    }
+
+    function suklydimas(btnEl) {
+      // Minkštas želė virpėjimas, jokių raudonų spalvų, jokio garso
+      btnEl.classList.remove('wobble');
+      void btnEl.offsetWidth;
+      btnEl.classList.add('wobble');
+      setTimeout(() => btnEl.classList.remove('wobble'), 450);
+    }
+
+    function pergale(parinktas, btnEl) {
+      state.isLocked = true;
+      const targetNest = document.getElementById('targetNest');
+      const titleText = document.getElementById('titleText');
+
+      // 1. Skrydžio animacija iš mygtuko į klaustuką
+      const btnRect = btnEl.getBoundingClientRect();
+      const targetRect = targetNest.getBoundingClientRect();
+
+      const flying = document.createElement('div');
+      flying.className = 'flying-element';
+      flying.textContent = parinktas.icon;
+      flying.style.left = btnRect.left + (btnRect.width / 2) + 'px';
+      flying.style.top = btnRect.top + (btnRect.height / 2) + 'px';
+      flying.style.transform = 'translate(-50%, -50%) scale(1)';
+      document.body.appendChild(flying);
+
+      requestAnimationFrame(() => {
+        flying.style.left = targetRect.left + (targetRect.width / 2) + 'px';
+        flying.style.top = targetRect.top + (targetRect.height / 2) + 'px';
+        flying.style.transform = 'translate(-50%, -50%) scale(1.15)';
+      });
+
+      // Kai nuskrenda
+      setTimeout(() => {
+        flying.remove();
+        targetNest.classList.remove('target-empty');
+        targetNest.innerHTML = `<span class="item-emoji">${parinktas.icon}</span>`;
+        targetNest.classList.add('bounce');
+        
+        paleistiKibirkstis(targetRect.left + targetRect.width / 2, targetRect.top + targetRect.height / 2);
+
+        // Užrašas ŠAUNU!
+        titleText.textContent = 'ŠAUNU!';
+        titleText.classList.add('success');
+
+        // Žvaigždutė
+        pridetiZvaigzde();
+        state.streak++;
+        atnaujintiGeles();
+
+        // 2. Visa pilna seka paeiliui sugroja triumfo dainelę
+        const slots = document.querySelectorAll('.nest-slot');
+        slots.forEach((s, i) => {
+          setTimeout(() => {
+            s.classList.remove('bounce');
+            void s.offsetWidth;
+            s.classList.add('bounce');
+            grotiTona(state.fullSequence[i].freq, 0.4);
+            setTimeout(() => s.classList.remove('bounce'), 300);
+          }, i * 230);
+        });
+
+        // Papildomas aukštas džiaugsmo akordas pabaigoje
+        setTimeout(() => {
+          grotiAukstaDziaugsma();
+        }, 5 * 230 + 100);
+
+        // Nauja užduotis po triumfo
+        setTimeout(() => {
+          naujaUzduotis();
+        }, 2200);
+
+      }, 480);
+    }
+
+    // --- KIBIRKŠTYS ---
+    function paleistiKibirkstis(x, y) {
+      const zvaigzdes = ['✨', '⭐', '🌟', '💛'];
+      for (let i = 0; i < 7; i++) {
+        const sp = document.createElement('div');
+        sp.className = 'sparkle';
+        sp.textContent = zvaigzdes[i % zvaigzdes.length];
+        sp.style.left = x + 'px';
+        sp.style.top = y + 'px';
+
+        const angle = (Math.PI * 2 / 7) * i + (Math.random() * 0.4);
+        const dist = 40 + Math.random() * 50;
+        const tx = Math.cos(angle) * dist;
+        const ty = Math.sin(angle) * dist - 15;
+
+        sp.style.setProperty('--tx', tx + 'px');
+        sp.style.setProperty('--ty', ty + 'px');
+
+        document.body.appendChild(sp);
+        setTimeout(() => sp.remove(), 1200);
+      }
+    }
+
+    // --- NAKTINIO SODO KAMPO GĖLĖS ---
+    function atnaujintiGeles() {
+      const garden = document.getElementById('gardenDisplay');
+      if (!garden) return;
+      const gėliųKiekis = Math.floor(state.streak / 5);
+      const dabartinisKiekis = garden.children.length;
+
+      if (gėliųKiekis > dabartinisKiekis) {
+        const nauja = document.createElement('span');
+        nauja.className = 'garden-plant';
+        const iconIndex = (gėliųKiekis - 1) % GELES_IKONOS.length;
+        nauja.textContent = GELES_IKONOS[iconIndex];
+        garden.appendChild(nauja);
+      }
+    }
+
+    // --- CIKLAS ---
+    function naujaUzduotis() {
+      state.isLocked = false;
+      const titleText = document.getElementById('titleText');
+      titleText.textContent = 'KAS TOLIAU?';
+      titleText.classList.remove('success');
+
+      generuotiNaujaSeka();
+      rodytiSeka();
+    }
+
+    // --- PALEIDIMAS ---
+    function init() {
+      kurtiDangausZvaigzdes();
+      state.stars = gautiZvaigzdes();
+      document.getElementById('starsCount').textContent = state.stars;
+
+      window.addEventListener('pointerdown', () => initAudio(), { once: true });
+
+      naujaUzduotis();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

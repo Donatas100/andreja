@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>RŪŠIAVIMAS • ANDRĖJOS DARŽELIS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #0b0520;
+      color: #f4ecff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 800;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px 20px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* VIRŠUTINĖ JUOSTA */
+    header {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px 10px;
+      z-index: 10;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4ecff;
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 900;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 2px solid rgba(192, 132, 252, 0.4);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease, background 0.15s ease;
+      letter-spacing: 0.5px;
+    }
+    .nav-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .stars-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 2px solid rgba(251, 191, 36, 0.5);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #fbbf24;
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.2);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .stars-counter.bounce {
+      transform: scale(1.32);
+    }
+
+    /* PAGRINDINĖ ŽAIDIMO ZONA */
+    main {
+      width: 100%;
+      max-width: 540px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* KATEGORIJŲ DĖŽUTĖS */
+    .boxes-container {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .category-box {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 28px;
+      padding: 14px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border: 3px dashed transparent;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  border-color 0.22s ease,
+                  background 0.22s ease,
+                  box-shadow 0.22s ease;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .box-left {
+      border-color: rgba(192, 132, 252, 0.6);
+      box-shadow: 0 8px 24px rgba(192, 132, 252, 0.15);
+    }
+    .box-right {
+      border-color: rgba(103, 232, 249, 0.6);
+      box-shadow: 0 8px 24px rgba(103, 232, 249, 0.15);
+    }
+
+    .category-box.highlight {
+      transform: scale(1.04);
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .box-left.highlight {
+      border-color: #c084fc;
+      border-style: solid;
+      box-shadow: 0 0 28px rgba(192, 132, 252, 0.6);
+    }
+    .box-right.highlight {
+      border-color: #67e8f9;
+      border-style: solid;
+      box-shadow: 0 0 28px rgba(103, 232, 249, 0.6);
+    }
+
+    .category-box.win {
+      border-color: #4ade80 !important;
+      border-style: solid;
+      background: rgba(74, 222, 128, 0.12) !important;
+      box-shadow: 0 0 32px rgba(74, 222, 128, 0.5) !important;
+    }
+
+    .box-title {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      margin-bottom: 12px;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .box-left .box-title { color: #e9d5ff; }
+    .box-right .box-title { color: #cffafe; }
+
+    .slots-grid {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .slot {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background 0.2s ease,
+                  border-color 0.2s ease;
+    }
+    .slot.filled {
+      border-style: solid;
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(1.08);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* ŽELĖ PURTYMAS KLAIDOS ATVEJU */
+    @keyframes jellyShake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-9px) rotate(-1.5deg); }
+      40% { transform: translateX(8px) rotate(1.2deg); }
+      60% { transform: translateX(-6px) rotate(-0.8deg); }
+      80% { transform: translateX(4px) rotate(0.4deg); }
+      100% { transform: translateX(0); }
+    }
+    .category-box.shake {
+      animation: jellyShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    /* EIGOS INDIKATORIUS */
+    .progress-dots {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      margin: 4px 0;
+    }
+    .progress-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .progress-dot.done {
+      background: #67e8f9;
+      box-shadow: 0 0 10px #67e8f9;
+      transform: scale(1.25);
+    }
+
+    /* APATINĖ KORTELĖS ZONA */
+    .card-stage {
+      width: 100%;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .item-card {
+      width: 88%;
+      max-width: 320px;
+      height: 140px;
+      background: linear-gradient(145deg, #1f1442, #150a30);
+      border: 3px solid rgba(192, 132, 252, 0.45);
+      border-radius: 30px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: grab;
+      touch-action: none;
+      position: absolute;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      animation: gentleBreath 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes gentleBreath {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.03); }
+    }
+
+    .item-card.selected {
+      border-color: #fbbf24;
+      box-shadow: 0 0 32px rgba(251, 191, 36, 0.55), 0 14px 34px rgba(0, 0, 0, 0.6);
+      animation: none;
+      transform: scale(1.05);
+    }
+
+    .item-card.dragging {
+      cursor: grabbing;
+      transition: none !important;
+      animation: none !important;
+      box-shadow: 0 24px 44px rgba(0, 0, 0, 0.7), 0 0 24px rgba(251, 191, 36, 0.6);
+      z-index: 99;
+    }
+
+    .item-emoji {
+      font-size: 58px;
+      line-height: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+    }
+
+    .item-word {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #f4ecff;
+      pointer-events: none;
+    }
+
+    /* PABAIGOS MYGTUKAS */
+    .next-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 86%;
+      max-width: 320px;
+      height: 80px;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      border: none;
+      border-radius: 999px;
+      color: #052e16;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 12px 36px rgba(74, 222, 128, 0.45);
+      animation: pulseBtn 1.8s ease-in-out infinite;
+      z-index: 20;
+    }
+    .next-btn:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* SKLANDANTIS DVIKARTIS ELEMENTAS ANIMACIJAI */
+    .flying-proxy {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* KIBIRKŠČIŲ DALELĖS */
+    .sparkle {
+      position: fixed;
+      pointer-events: none;
+      border-radius: 50%;
+      background: #fbbf24;
+      box-shadow: 0 0 8px #fbbf24;
+      z-index: 110;
+      animation: sparkleFly 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+
+    @keyframes sparkleFly {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0.2);
+      }
+    }
+
+    /* RESPONSYVUMAS MAŽIEMS EKRANAMS */
+    @media (max-height: 640px) {
+      .category-box { padding: 10px 8px 12px; }
+      .box-title { font-size: 15px; margin-bottom: 8px; }
+      .slot { width: 40px; height: 40px; font-size: 22px; }
+      .card-stage { height: 140px; }
+      .item-card { height: 120px; }
+      .item-emoji { font-size: 46px; }
+      .item-word { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="../" class="nav-btn">← ŽAIDIMAI</a>
+    <div class="stars-counter" id="starsCounter" aria-label="Žvaigždutės">
+      <span>⭐</span>
+      <span id="starsValue">0</span>
+    </div>
+  </header>
+
+  <main id="gameMain">
+    <!-- DVI DĖŽUTĖS -->
+    <section class="boxes-container">
+      <div class="category-box box-left" id="box0">
+        <div class="box-title" id="titleA">MIŠKAS</div>
+        <div class="slots-grid">
+          <div class="slot" id="slot-0-0"></div>
+          <div class="slot" id="slot-0-1"></div>
+          <div class="slot" id="slot-0-2"></div>
+        </div>
+      </div>
+
+      <div class="category-box box-right" id="box1">
+        <div class="box-title" id="titleB">KIEMAS</div>
+        <div class="slots-grid">
+          <div class="slot" id="slot-1-0"></div>
+          <div class="slot" id="slot-1-1"></div>
+          <div class="slot" id="slot-1-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAŠKELIAI -->
+    <div class="progress-dots" id="dotsContainer">
+      <div class="progress-dot" id="dot0"></div>
+      <div class="progress-dot" id="dot1"></div>
+      <div class="progress-dot" id="dot2"></div>
+      <div class="progress-dot" id="dot3"></div>
+      <div class="progress-dot" id="dot4"></div>
+      <div class="progress-dot" id="dot5"></div>
+    </div>
+
+    <!-- KORTELĖS IR PABAIGOS MYGTUKO SCENA -->
+    <div class="card-stage" id="cardStage">
+      <div class="item-card" id="card">
+        <span class="item-emoji" id="cardEmoji">🦊</span>
+        <span class="item-word" id="cardWord">LAPĖ</span>
+      </div>
+      <button class="next-btn" id="nextBtn">TOLIAU →</button>
+    </div>
+  </main>
+
+  <script>
+    /* AUDIO SISTEMA (Web Audio API) */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(type) {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === 'pick') {
+          // Medinis šiltas ksilofono tonas (F4 = 349Hz)
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(349.23, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.12);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'correct') {
+          // Skaidrus mažorinis trigarsis (C5, E5, G5)
+          const freqs = [523.25, 659.25, 783.99];
+          freqs.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+            gain.gain.setValueAtTime(0.22, now + idx * 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.04);
+            osc.stop(now + idx * 0.04 + 0.3);
+          });
+        } else if (type === 'win') {
+          // Šventinė 5 natų melodija (C5, D5, E5, G5, C6)
+          const notes = [523.25, 587.33, 659.25, 783.99, 1046.50];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const startTime = now + idx * 0.09;
+            osc.frequency.setValueAtTime(freq, startTime);
+            gain.gain.setValueAtTime(0.28, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.4);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(startTime);
+            osc.stop(startTime + 0.42);
+          });
+        }
+      } catch (e) {
+        // Saugu tylėti, jei garsas nepasiekiamas
+      }
+    }
+
+    /* ŽAIDIMO TEMOS IR DUOMENYS */
+    const THEMES = [
+      {
+        nameA: "🌲 MIŠKAS",
+        nameB: "🏡 KIEMAS",
+        items: [
+          { e: "🦊", w: "LAPĖ", g: 0 },
+          { e: "🐺", w: "VILKAS", g: 0 },
+          { e: "🐻", w: "MEŠKA", g: 0 },
+          { e: "🐶", w: "ŠUO", g: 1 },
+          { e: "🐱", w: "KATĖ", g: 1 },
+          { e: "🐔", w: "VIŠTA", g: 1 }
+        ]
+      },
+      {
+        nameA: "🍎 VAISIAI",
+        nameB: "🥕 DARŽOVĖS",
+        items: [
+          { e: "🍎", w: "OBUOLYS", g: 0 },
+          { e: "🍌", w: "BANANAS", g: 0 },
+          { e: "🍐", w: "KRIAUŠĖ", g: 0 },
+          { e: "🥕", w: "MORKA", g: 1 },
+          { e: "🥦", w: "BROKOLIS", g: 1 },
+          { e: "🥒", w: "AGURKAS", g: 1 }
+        ]
+      },
+      {
+        nameA: "🧸 ŽAISLAI",
+        nameB: "👗 DRABUŽIAI",
+        items: [
+          { e: "🧸", w: "MEŠKUTIS", g: 0 },
+          { e: "🚗", w: "MAŠINA", g: 0 },
+          { e: "⚽", w: "KAMBUOLYS", g: 0 },
+          { e: "👗", w: "SUKNELĖ", g: 1 },
+          { e: "🧦", w: "KOJINĖ", g: 1 },
+          { e: "🧢", w: "KEPURĖ", g: 1 }
+        ]
+      },
+      {
+        nameA: "🦅 DANGUS",
+        nameB: "🐟 JŪRA",
+        items: [
+          { e: "🦅", w: "ERELIS", g: 0 },
+          { e: "🕊️", w: "BALANDIS", g: 0 },
+          { e: "🦋", w: "PETELIŠKĖ", g: 0 },
+          { e: "🐟", w: "ŽUVIS", g: 1 },
+          { e: "🐙", w: "AŠTUONKOJIS", g: 1 },
+          { e: "🦀", w: "KRABAS", g: 1 }
+        ]
+      },
+      {
+        nameA: "☀️ DIENA",
+        nameB: "🌙 NAKTIS",
+        items: [
+          { e: "☀️", w: "SAULĖ", g: 0 },
+          { e: "🌈", w: "VAIVORYKŠTĖ", g: 0 },
+          { e: "🌻", w: "SAULĖGRĄŽA", g: 0 },
+          { e: "🌙", w: "MĖNULIS", g: 1 },
+          { e: "🦉", w: "PELĖDA", g: 1 },
+          { e: "🦇", w: "ŠIKŠNOSPARNIS", g: 1 }
+        ]
+      }
+    ];
+
+    /* BŪSENA */
+    const state = {
+      themeIdx: 0,
+      items: [],
+      currentIdx: 0,
+      selected: false,
+      boxSlots: [[], []],
+      stars: 0,
+      isAnimating: false
+    };
+
+    /* DOM ELEMENTAI */
+    const starsValueEl = document.getElementById('starsValue');
+    const starsCounterEl = document.getElementById('starsCounter');
+    const titleAEl = document.getElementById('titleA');
+    const titleBEl = document.getElementById('titleB');
+    const box0El = document.getElementById('box0');
+    const box1El = document.getElementById('box1');
+    const cardEl = document.getElementById('card');
+    const cardEmojiEl = document.getElementById('cardEmoji');
+    const cardWordEl = document.getElementById('cardWord');
+    const nextBtnEl = document.getElementById('nextBtn');
+
+    /* ŽVAIGŽDUČIŲ SKAITYMAS IR IŠSAUGOJIMAS */
+    function loadStars() {
+      const stored = localStorage.getItem('andrejai-stars');
+      state.stars = stored ? parseInt(stored, 10) || 0 : 0;
+      starsValueEl.textContent = state.stars;
+    }
+
+    function addStar() {
+      state.stars += 1;
+      localStorage.setItem('andrejai-stars', state.stars.toString());
+      starsValueEl.textContent = state.stars;
+      starsCounterEl.classList.add('bounce');
+      setTimeout(() => starsCounterEl.classList.remove('bounce'), 350);
+    }
+
+    /* PAGALBINĖ FUNKCIJA: MASYVO MAIŠYMAS */
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /* LYGIO UŽKROVIMAS */
+    function loadLevel(tIdx) {
+      state.themeIdx = tIdx;
+      const theme = THEMES[tIdx];
+      state.items = shuffle(theme.items);
+      state.currentIdx = 0;
+      state.selected = false;
+      state.boxSlots = [[], []];
+      state.isAnimating = false;
+
+      // Antraštės
+      titleAEl.textContent = theme.nameA;
+      titleBEl.textContent = theme.nameB;
+
+      // Nuimam stilius nuo dėžučių
+      box0El.classList.remove('win', 'highlight');
+      box1El.classList.remove('win', 'highlight');
+
+      // Išvalom lizdelius
+      for (let b = 0; b < 2; b++) {
+        for (let s = 0; s < 3; s++) {
+          const slotEl = document.getElementById(`slot-${b}-${s}`);
+          slotEl.textContent = '';
+          slotEl.classList.remove('filled');
+        }
+      }
+
+      // Išvalom taškelius
+      for (let d = 0; d < 6; d++) {
+        document.getElementById(`dot${d}`).classList.remove('done');
+      }
+
+      nextBtnEl.style.display = 'none';
+      cardEl.style.display = 'flex';
+      renderCard();
+    }
+
+    function renderCard() {
+      if (state.currentIdx < state.items.length) {
+        const cur = state.items[state.currentIdx];
+        cardEmojiEl.textContent = cur.e;
+        cardWordEl.textContent = cur.w;
+        cardEl.style.transform = '';
+        cardEl.classList.remove('selected', 'dragging');
+        state.selected = false;
+      }
+    }
+
+    /* KIBIRKŠČIŲ SPROGIMAS */
+    function spawnSparkles(x, y) {
+      for (let i = 0; i < 6; i++) {
+        const p = document.createElement('div');
+        p.className = 'sparkle';
+        const size = 6 + Math.random() * 6;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.left = (x - size / 2) + 'px';
+        p.style.top = (y - size / 2) + 'px';
+
+        const angle = (Math.PI * 2 / 6) * i + (Math.random() * 0.4 - 0.2);
+        const dist = 32 + Math.random() * 24;
+        p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 600);
+      }
+    }
+
+    /* TEISINGAS ĮDĖJIMAS */
+    function onSuccess(boxIdx) {
+      state.isAnimating = true;
+      const curItem = state.items[state.currentIdx];
+      const slotIndex = state.boxSlots[boxIdx].length;
+      state.boxSlots[boxIdx].push(curItem);
+
+      const targetSlot = document.getElementById(`slot-${boxIdx}-${slotIndex}`);
+      const cardRect = cardEl.getBoundingClientRect();
+      const slotRect = targetSlot.getBoundingClientRect();
+
+      // Sukuriame skriejančią kopiją
+      const proxy = document.createElement('div');
+      proxy.className = 'flying-proxy';
+      proxy.textContent = curItem.e;
+      proxy.style.left = cardRect.left + (cardRect.width / 2 - 24) + 'px';
+      proxy.style.top = cardRect.top + 16 + 'px';
+      proxy.style.width = '48px';
+      proxy.style.height = '48px';
+      document.body.appendChild(proxy);
+
+      // Paslepiame kortelę, kol skrieja
+      cardEl.style.visibility = 'hidden';
+      cardEl.classList.remove('selected', 'dragging');
+      state.selected = false;
+      box0El.classList.remove('highlight');
+      box1El.classList.remove('highlight');
+
+      playTone('correct');
+
+      requestAnimationFrame(() => {
+        proxy.style.left = slotRect.left + 'px';
+        proxy.style.top = slotRect.top + 'px';
+        proxy.style.transform = 'scale(0.9)';
+      });
+
+      setTimeout(() => {
+        proxy.remove();
+        targetSlot.textContent = curItem.e;
+        targetSlot.classList.add('filled');
+
+        // Kibirkštys virš lizdelio
+        spawnSparkles(slotRect.left + slotRect.width / 2, slotRect.top + slotRect.height / 2);
+
+        // Atnaujinam taškelį
+        const dotEl = document.getElementById(`dot${state.currentIdx}`);
+        if (dotEl) dotEl.classList.add('done');
+
+        state.currentIdx += 1;
+
+        if (state.currentIdx >= state.items.length) {
+          onLevelComplete();
+        } else {
+          cardEl.style.visibility = 'visible';
+          cardEl.style.transform = '';
+          renderCard();
+          state.isAnimating = false;
+        }
+      }, 450);
+    }
+
+    /* NETEISINGAS ĮDĖJIMAS */
+    function onFail(boxIdx) {
+      state.isAnimating = true;
+      const targetBox = boxIdx === 0 ? box0El : box1El;
+      targetBox.classList.add('shake');
+
+      cardEl.classList.remove('selected', 'dragging');
+      state.selected = false;
+      cardEl.style.transform = '';
+      box0El.classList.remove('highlight');
+      box1El.classList.remove('highlight');
+
+      setTimeout(() => {
+        targetBox.classList.remove('shake');
+        state.isAnimating = false;
+      }, 480);
+    }
+
+    /* BANDYMAS PADĖTI Į DĖŽUTĘ */
+    function tryPlaceItem(boxIdx) {
+      if (state.isAnimating) return;
+      if (state.currentIdx >= state.items.length) return;
+
+      const item = state.items[state.currentIdx];
+      if (item.g === boxIdx) {
+        onSuccess(boxIdx);
+      } else {
+        onFail(boxIdx);
+      }
+    }
+
+    /* LYGIO PABAIGA */
+    function onLevelComplete() {
+      box0El.classList.add('win');
+      box1El.classList.add('win');
+      cardEl.style.display = 'none';
+      cardEl.style.visibility = 'visible';
+      nextBtnEl.style.display = 'inline-flex';
+
+      playTone('win');
+      addStar();
+
+      // Kibirkštys per visą ekraną
+      const mainRect = document.getElementById('gameMain').getBoundingClientRect();
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          spawnSparkles(
+            mainRect.left + 40 + Math.random() * (mainRect.width - 80),
+            mainRect.top + 60 + Math.random() * (mainRect.height - 120)
+          );
+        }, i * 140);
+      }
+      state.isAnimating = false;
+    }
+
+    /* VALDYMAS VILKIMU IR BAKSTELĖJIMAIS (POINTER EVENTS) */
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let hasMovedSignificantly = false;
+
+    function getTargetBoxUnderPoint(x, y) {
+      const b0 = box0El.getBoundingClientRect();
+      const b1 = box1El.getBoundingClientRect();
+      if (x >= b0.left && x <= b0.right && y >= b0.top && y <= b0.bottom) return 0;
+      if (x >= b1.left && x <= b1.right && y >= b1.top && y <= b1.bottom) return 1;
+      return null;
+    }
+
+    cardEl.addEventListener('pointerdown', (e) => {
+      if (state.isAnimating) return;
+      if (state.currentIdx >= state.items.length) return;
+
+      isDragging = true;
+      hasMovedSignificantly = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      currentX = 0;
+      currentY = 0;
+
+      cardEl.setPointerCapture(e.pointerId);
+      cardEl.classList.add('dragging');
+      playTone('pick');
+    });
+
+    cardEl.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      currentX = e.clientX - startX;
+      currentY = e.clientY - startY;
+
+      if (Math.hypot(currentX, currentY) > 8) {
+        hasMovedSignificantly = true;
+      }
+
+      cardEl.style.transform = `translate(${currentX}px, ${currentY}px) scale(1.06)`;
+
+      const hoverBox = getTargetBoxUnderPoint(e.clientX, e.clientY);
+      box0El.classList.toggle('highlight', hoverBox === 0);
+      box1El.classList.toggle('highlight', hoverBox === 1);
+    });
+
+    function finishDrag(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      cardEl.classList.remove('dragging');
+
+      if (hasMovedSignificantly) {
+        const hoverBox = getTargetBoxUnderPoint(e.clientX, e.clientY);
+        box0El.classList.remove('highlight');
+        box1El.classList.remove('highlight');
+
+        if (hoverBox !== null) {
+          tryPlaceItem(hoverBox);
+        } else {
+          // Grįžta atgal į centrą
+          cardEl.style.transform = '';
+        }
+      } else {
+        // Tai buvo bakstelėjimas į kortelę
+        cardEl.style.transform = '';
+        state.selected = !state.selected;
+        cardEl.classList.toggle('selected', state.selected);
+        box0El.classList.toggle('highlight', state.selected);
+        box1El.classList.toggle('highlight', state.selected);
+      }
+    }
+
+    cardEl.addEventListener('pointerup', finishDrag);
+    cardEl.addEventListener('pointercancel', finishDrag);
+
+    // Bakstelėjimas į dėžutes
+    box0El.addEventListener('pointerdown', () => {
+      if (state.selected && !state.isAnimating) {
+        tryPlaceItem(0);
+      }
+    });
+
+    box1El.addEventListener('pointerdown', () => {
+      if (state.selected && !state.isAnimating) {
+        tryPlaceItem(1);
+      }
+    });
+
+    // Bakstelėjimas fone nuima pažymėjimą
+    document.addEventListener('pointerdown', (e) => {
+      if (state.isAnimating) return;
+      if (!cardEl.contains(e.target) && !box0El.contains(e.target) && !box1El.contains(e.target)) {
+        if (state.selected) {
+          state.selected = false;
+          cardEl.classList.remove('selected');
+          box0El.classList.remove('highlight');
+          box1El.classList.remove('highlight');
+        }
+      }
+    });
+
+    // TOLIAU mygtukas
+    nextBtnEl.addEventListener('pointerdown', () => {
+      playTone('pick');
+      const nextTheme = (state.themeIdx + 1) % THEMES.length;
+      loadLevel(nextTheme);
+    });
+
+    /* PALEIDIMAS */
+    loadStars();
+    loadLevel(0);
+  </script>
+</body>
+</html>

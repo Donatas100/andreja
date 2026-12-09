@@ -204,6 +204,8 @@ main {
   border: 1px solid rgba(192, 132, 252, 0.4);
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   background: var(--card);
   backdrop-filter: blur(14px);
   border-radius: var(--radius);

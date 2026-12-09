@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PELĖDOS LAIKRODIS</title>
+<style>
+  :root {
+    --bg: #0b0520;
+    --card: #170d38;
+    --card-hi: #231452;
+    --text: #f4ecff;
+    --purple: #c084fc;
+    --cyan: #67e8f9;
+    --green: #4ade80;
+    --pink: #fb7185;
+    --gold: #fbbf24;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 18% 12%, rgba(192, 132, 252, 0.18), transparent 42%),
+      radial-gradient(circle at 84% 22%, rgba(103, 232, 249, 0.13), transparent 40%),
+      radial-gradient(circle at 50% 92%, rgba(251, 191, 36, 0.10), transparent 48%),
+      var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 12px 22px;
+  }
+
+  /* Ambient night-garden fireflies */
+  .sky {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .firefly {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 12px 3px rgba(251, 191, 36, 0.7);
+    opacity: 0.25;
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(0.7); opacity: 0.18; }
+    50% { opacity: 0.75; }
+    100% { transform: translate(22px, -28px) scale(1.2); opacity: 0.25; }
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Top Navigation Bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: rgba(192, 132, 252, 0.16);
+    border: 2px solid rgba(192, 132, 252, 0.45);
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .back-btn:active { transform: scale(0.94); }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .star-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.15);
+    border: 2px solid rgba(251, 191, 36, 0.55);
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--gold);
+    transition: transform 0.2s;
+  }
+  .star-pill.pop {
+    animation: starPop 0.5s ease;
+  }
+  @keyframes starPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.26); }
+    100% { transform: scale(1); }
+  }
+
+  .sound-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid rgba(103, 232, 249, 0.4);
+    background: rgba(103, 232, 249, 0.12);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .sound-btn:active { transform: scale(0.92); }
+
+  /* Mode & Difficulty Bar */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .mode-group {
+    display: flex;
+    gap: 6px;
+    background: rgba(23, 13, 56, 0.85);
+    padding: 5px;
+    border-radius: 999px;
+    border: 2px solid rgba(192, 132, 252, 0.28);
+  }
+
+  .pill-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 10px 15px;
+    background: transparent;
+    color: rgba(244, 236, 255, 0.78);
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .pill-btn.active {
+    background: linear-gradient(135deg, var(--purple), #9333ea);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(192, 132, 252, 0.45);
+  }
+  .pill-btn:active { transform: scale(0.95); }
+
+  .diff-btn {
+    border: 2px solid rgba(103, 232, 249, 0.45);
+    border-radius: 999px;
+    padding: 9px 14px;
+    background: rgba(103, 232, 249, 0.12);
+    color: var(--cyan);
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .diff-btn.full-only {
+    border-color: rgba(251, 191, 36, 0.55);
+    background: rgba(251, 191, 36, 0.14);
+    color: var(--gold);
+  }
+  .diff-btn:active { transform: scale(0.95); }
+
+  /* Main Stage */
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-items: center;
+    justify-items: center;
+  }
+
+  @media (min-width: 740px) {
+    .stage {
+      grid-template-columns: 1.05fr 1fr;
+      gap: 24px;
+      margin-top: 6px;
+    }
+  }
+
+  /* Clock Container */
+  .clock-wrap {
+    position: relative;
+    width: min(86vw, 350px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #clockSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    touch-action: none;
+    filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.55));
+  }
+
+  .hour-num {
+    font-size: 23px;
+    font-weight: 900;
+    fill: var(--text);
+    text-anchor: middle;
+    dominant-baseline: central;
+    transition: fill 0.2s, font-size 0.2s;
+    pointer-events: none;
+  }
+  .hour-num.active-hour {
+    fill: var(--gold);
+    font-size: 27px;
+  }
+  .num-hit {
+    fill: transparent;
+    cursor: pointer;
+  }
+
+  .owl-group {
+    cursor: pointer;
+    transform-origin: 160px 56px;
+    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
+  }
+  .owl-group.happy {
+    animation: owlBounce 0.65s ease;
+  }
+  @keyframes owlBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    35% { transform: translateY(-10px) scale(1.08); }
+    65% { transform: translateY(-4px) scale(1.03); }
+  }
+  .owl-wing-l, .owl-wing-r {
+    transition: transform 0.25s;
+    transform-origin: 160px 62px;
+  }
+  .owl-group.happy .owl-wing-l { transform: rotate(-22deg); }
+  .owl-group.happy .owl-wing-r { transform: rotate(22deg); }
+
+  .hand-pulse {
+    animation: softPulse 0.6s ease 2;
+  }
+  @keyframes softPulse {
+    0%, 100% { filter: none; }
+    50% { filter: drop-shadow(0 0 10px #fff); }
+  }
+
+  /* Quick Half/Full Buttons under clock (Set & Free modes) */
+  .quick-bar {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .quick-bar.hidden { display: none; }
+
+  .quick-btn {
+    flex: 1;
+    max-width: 158px;
+    padding: 12px 10px;
+    border-radius: 20px;
+    border: 2px solid rgba(103, 232, 249, 0.35);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.18s;
+  }
+  .quick-btn.selected {
+    background: rgba(103, 232, 249, 0.2);
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(103, 232, 249, 0.32);
+  }
+  .quick-btn.gold-sel.selected {
+    background: rgba(251, 191, 36, 0.2);
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.32);
+  }
+  .quick-btn:active { transform: scale(0.95); }
+
+  /* Right / Bottom Panel */
+  .panel {
+    width: 100%;
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .prompt-card {
+    width: 100%;
+    background: linear-gradient(160deg, rgba(35, 20, 82, 0.92), rgba(23, 13, 56, 0.92));
+    border: 2px solid rgba(192, 132, 252, 0.38);
+    border-radius: 26px;
+    padding: 16px 18px;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .prompt-label {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--purple);
+    margin-bottom: 4px;
+  }
+
+  .big-digital {
+    font-size: 46px;
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: 0.03em;
+  }
+  .d-hour { color: var(--gold); }
+  .d-colon { color: rgba(244, 236, 255, 0.65); }
+  .d-min { color: var(--cyan); }
+
+  .big-words {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    margin-top: 4px;
+    color: var(--text);
+  }
+
+  .story-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+
+  /* Answer Choices (Guess Mode) */
+  .choices {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .choice-btn {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 24px;
+    border: 3px solid rgba(192, 132, 252, 0.36);
+    background: linear-gradient(155deg, var(--card-hi), var(--card));
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: transform 0.16s, border-color 0.2s, opacity 0.25s, background 0.2s;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  }
+  .choice-btn:active { transform: scale(0.97); }
+
+  .choice-time {
+    font-size: 30px;
+    font-weight: 900;
+    min-width: 92px;
+    text-align: left;
+  }
+  .choice-word {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-align: right;
+    flex: 1;
+  }
+
+  .choice-btn.soft-dim {
+    opacity: 0.36;
+    border-color: rgba(192, 132, 252, 0.15);
+    animation: gentleWobble 0.35s ease;
+  }
+  @keyframes gentleWobble {
+    0%, 100% { transform: translateX(0); }
+    30% { transform: translateX(-6px); }
+    70% { transform: translateX(6px); }
+  }
+
+  .choice-btn.correct {
+    border-color: var(--green);
+    background: linear-gradient(145deg, rgba(74, 222, 128, 0.28), rgba(23, 13, 56, 0.95));
+    box-shadow: 0 0 26px rgba(74, 222, 128, 0.45);
+    transform: scale(1.03);
+  }
+
+  /* Step buttons in Free mode */
+  .step-row {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+  }
+  .step-btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 22px;
+    border: 2px solid rgba(192, 132, 252, 0.4);
+    background: var(--card-hi);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .step-btn:active { transform: scale(0.94); }
+
+  /* Visual hint bar in Set mode */
+  .set-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-radius: 20px;
+    background: rgba(23, 13, 56, 0.85);
+    border: 2px solid rgba(251, 191, 36, 0.28);
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    width: 100%;
+  }
+
+  /* Celebration Banner */
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.6);
+    background: linear-gradient(135deg, #2b165e, #1a0d3f);
+    border: 3px solid var(--gold);
+    border-radius: 30px;
+    padding: 16px 30px;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: var(--gold);
+    box-shadow: 0 0 40px rgba(251, 191, 36, 0.55);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 40;
+    transition: opacity 0.22s, transform 0.28s cubic-bezier(.34,1.56,.64,1);
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* Sparkle particles */
+  .sparkle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 45;
+    font-size: 24px;
+    animation: flyOut 0.9s cubic-bezier(.16,.84,.44,1) forwards;
+  }
+  @keyframes flyOut {
+    0% { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.3) rotate(var(--rot)); }
+  }
+</style>
+</head>
+<body>
+  <div class="sky" id="sky"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <a href="../" class="back-btn">← ŽAIDIMAI</a>
+      <div class="top-right">
+        <button class="sound-btn" id="soundBtn" aria-label="GARSAS">🔊</button>
+        <div class="star-pill" id="starPill">⭐ <span id="starCount">0</span></div>
+      </div>
+    </header>
+
+    <div class="controls-bar">
+      <div class="mode-group">
+        <button class="pill-btn active" data-mode="guess">🎯 ATSPĖK</button>
+        <button class="pill-btn" data-mode="set">✋ SUK</button>
+        <button class="pill-btn" data-mode="free">✨ ŽAISK</button>
+      </div>
+      <button class="diff-btn" id="diffBtn">🌙 :00 IR :30</button>
+    </div>
+
+    <main class="stage">
+      <div class="clock-wrap">
+        <svg id="clockSvg" viewBox="0 0 320 356" aria-label="PELĖDOS LAIKRODIS">
+          <defs>
+            <radialGradient id="dialGrad" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#221254"/>
+              <stop offset="100%" stop-color="#0f072c"/>
+            </radialGradient>
+            <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc"/>
+              <stop offset="50%" stop-color="#67e8f9"/>
+              <stop offset="100%" stop-color="#fbbf24"/>
+            </linearGradient>
+            <filter id="glowSoft" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+
+          <!-- Cute Owl perched on top of the clock -->
+          <g class="owl-group" id="owlGroup">
+            <!-- Ears / Tufts -->
+            <path d="M126 30 L118 10 L142 22 Z" fill="#c084fc"/>
+            <path d="M194 30 L202 10 L178 22 Z" fill="#c084fc"/>
+            <!-- Wings -->
+            <ellipse class="owl-wing-l" cx="118" cy="60" rx="14" ry="20" fill="#9333ea"/>
+            <ellipse class="owl-wing-r" cx="202" cy="60" rx="14" ry="20" fill="#9333ea"/>
+            <!-- Owl Body -->
+            <ellipse cx="160" cy="54" rx="40" ry="34" fill="#a855f7"/>
+            <ellipse cx="160" cy="64" rx="26" ry="20" fill="#e9d5ff" opacity="0.22"/>
+            <!-- Eyes -->
+            <circle cx="144" cy="46" r="13" fill="#fff"/>
+            <circle cx="176" cy="46" r="13" fill="#fff"/>
+            <g id="owlEyesOpen">
+              <circle id="pupilL" cx="144" cy="47" r="6.5" fill="#0b0520"/>
+              <circle id="pupilR" cx="176" cy="47" r="6.5" fill="#0b0520"/>
+              <circle cx="146" cy="44" r="2.2" fill="#fff"/>
+              <circle cx="178" cy="44" r="2.2" fill="#fff"/>
+            </g>
+            <g id="owlEyesHappy" style="display:none">
+              <path d="M137 47 Q144 39 151 47" stroke="#0b0520" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+              <path d="M169 47 Q176 39 183 47" stroke="#0b0520" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- Beak -->
+            <polygon points="154,53 166,53 160,62" fill="#fbbf24"/>
+            <!-- Little feet holding the clock rim -->
+            <circle cx="145" cy="83" r="5" fill="#fbbf24"/>
+            <circle cx="175" cy="83" r="5" fill="#fbbf24"/>
+          </g>
+
+          <!-- Outer Magic Rim -->
+          <circle cx="160" cy="212" r="136" fill="url(#rimGrad)" opacity="0.26"/>
+          <circle cx="160" cy="212" r="130" fill="url(#dialGrad)" stroke="url(#rimGrad)" stroke-width="5"/>
+
+          <!-- Dynamic glowing wedge showing minutes (at :30 it shows exact HALF!) -->
+          <path id="halfWedge" d="" fill="#67e8f9" opacity="0.18"/>
+
+          <!-- Inner decorative dotted ring -->
+          <circle cx="160" cy="212" r="76" fill="none" stroke="rgba(244,236,255,0.09)" stroke-width="2" stroke-dasharray="4 8"/>
+
+          <!-- :00 star badge at 12 and :30 moon badge at 6 -->
+          <text x="160" y="99" text-anchor="middle" font-size="13" font-weight="900" fill="#fbbf24" opacity="0.9">★</text>
+          <text x="160" y="331" text-anchor="middle" font-size="11" font-weight="900" fill="#67e8f9" opacity="0.9">PUSĖ</text>
+
+          <!-- Hour ticks & clickable numbers injected by JS -->
+          <g id="dialMarks"></g>
+
+          <!-- Short Hour Hand (Gold) -->
+          <g id="hourHandG" filter="url(#glowSoft)">
+            <line id="hourLine" x1="160" y1="212" x2="160" y2="152" stroke="#fbbf24" stroke-width="11" stroke-linecap="round"/>
+            <circle id="hourTip" cx="160" cy="152" r="7.5" fill="#fde68a" stroke="#fbbf24" stroke-width="2.5"/>
+          </g>
+
+          <!-- Long Minute Hand (Cyan) -->
+          <g id="minHandG" filter="url(#glowSoft)">
+            <line id="minLine" x1="160" y1="212" x2="160" y2="122" stroke="#67e8f9" stroke-width="7.5" stroke-linecap="round"/>
+            <circle id="minTip" cx="160" cy="122" r="8" fill="#cffafe" stroke="#67e8f9" stroke-width="2.5"/>
+          </g>
+
+          <!-- Center Jewel -->
+          <circle cx="160" cy="212" r="11" fill="#c084fc" stroke="#f4ecff" stroke-width="3"/>
+          <circle cx="160" cy="212" r="4" fill="#fff"/>
+        </svg>
+
+        <div class="quick-bar hidden" id="quickBar">
+          <button class="quick-btn gold-sel" id="btnMin0">🌟 :00 PILNA</button>
+          <button class="quick-btn" id="btnMin30">🌙 :30 PUSĖ</button>
+        </div>
+      </div>
+
+      <section class="panel" id="panel"></section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">⭐ ŠAUNUOLĖ!</div>
+
+<script>
+(() => {
+  const STAR_KEY = 'andrejai-stars';
+  const CX = 160, CY = 212;
+
+  // Standard Lithuanian (VLKK) time expressions in UPPERCASE
+  const FULL_WORDS = [
+    '', 'PIRMA', 'ANTRA', 'TREČIA', 'KETVIRTA', 'PENKTA', 'ŠEŠTA',
+    'SEPTINTA', 'AŠTUNTA', 'DEVINTA', 'DEŠIMTA', 'VIENUOLIKTA', 'DVYLIKTA'
+  ];
+  const HALF_NEXT_WORDS = [
+    '', 'PIRMOS', 'ANTROS', 'TREČIOS', 'KETVIRTOS', 'PENKTOS', 'ŠEŠTOS',
+    'SEPTINTOS', 'AŠTUNTOS', 'DEVINTOS', 'DEŠIMTOS', 'VIENUOLIKTOS', 'DVYLIKTOS'
+  ];
+  const STORIES = {
+    1:  '😴 MIEGELIS',
+    2:  '🌟 SAPNAS',
+    3:  '🧸 ŽAIDIMAI',
+    4:  '🚲 KIEMAS',
+    5:  '🎨 PIEŠIAME',
+    6:  '🍝 VAKARIENĖ',
+    7:  '🌅 RYTAS',
+    8:  '🥣 PUSRYČIAI',
+    9:  '📖 PASAKA',
+    10: '🍎 OBUOLYS',
+    11: '🎵 MUZIKA',
+    12: '🍲 PIETŪS'
+  };
+  const PRAISES = ['⭐ ŠAUNUOLĖ!', '🌟 PUIKU!', '✨ VALIO!', '🦉 BRAVO!', '💫 NUOSTABU!'];
+
+  // State
+  let mode = 'guess'; // 'guess' | 'set' | 'free'
+  let onlyFull = false;
+  let soundOn = true;
+  let roundNum = 0;
+  let locked = false;
+
+  // Clock time in total minutes on a 12-hour dial: [0, 720)
+  // 0 = 12:00, 30 = 12:30, 60 = 1:00, etc.
+  let currentTotal = 180; // 3:00
+  let displayTotal = 180;
+  let targetTotal = 180;  // goal for guess/set
+
+  // Dragging state
+  let dragging = null; // 'min' | 'hour' | null
+  let lastDragAngle = 0;
+  let dragMoved = false;
+  let setCheckTimer = null;
+
+  // Elements
+  const starCountEl = document.getElementById('starCount');
+  const starPill = document.getElementById('starPill');
+  const soundBtn = document.getElementById('soundBtn');
+  const diffBtn = document.getElementById('diffBtn');
+  const panel = document.getElementById('panel');
+  const quickBar = document.getElementById('quickBar');
+  const btnMin0 = document.getElementById('btnMin0');
+  const btnMin30 = document.getElementById('btnMin30');
+  const clockSvg = document.getElementById('clockSvg');
+  const dialMarks = document.getElementById('dialMarks');
+  const halfWedge = document.getElementById('halfWedge');
+  const hourLine = document.getElementById('hourLine');
+  const hourTip = document.getElementById('hourTip');
+  const minLine = document.getElementById('minLine');
+  const minTip = document.getElementById('minTip');
+  const hourHandG = document.getElementById('hourHandG');
+  const minHandG = document.getElementById('minHandG');
+  const owlGroup = document.getElementById('owlGroup');
+  const owlEyesOpen = document.getElementById('owlEyesOpen');
+  const owlEyesHappy = document.getElementById('owlEyesHappy');
+  const pupilL = document.getElementById('pupilL');
+  const pupilR = document.getElementById('pupilR');
+  const toast = document.getElementById('toast');
+
+  // Ambient fireflies
+  const sky = document.getElementById('sky');
+  for (let i = 0; i < 16; i++) {
+    const f = document.createElement('div');
+    f.className = 'firefly';
+    f.style.left = (Math.random() * 96 + 2) + '%';
+    f.style.top = (Math.random() * 92 + 4) + '%';
+    f.style.animationDelay = (-Math.random() * 9).toFixed(2) + 's';
+    f.style.animationDuration = (6 + Math.random() * 6).toFixed(2) + 's';
+    if (i % 3 === 0) {
+      f.style.background = '#67e8f9';
+      f.style.boxShadow = '0 0 12px 3px rgba(103, 232, 249, 0.7)';
+    } else if (i % 3 === 1) {
+      f.style.background = '#c084fc';
+      f.style.boxShadow = '0 0 12px 3px rgba(192, 132, 252, 0.7)';
+    }
+    sky.appendChild(f);
+  }
+
+  // Stars persistence
+  function getStars() {
+    try {
+      const v = parseInt(localStorage.getItem(STAR_KEY) || '0', 10);
+      return Number.isFinite(v) && v >= 0 ? v : 0;
+    } catch { return 0; }
+  }
+  function addStar() {
+    const next = getStars() + 1;
+    try { localStorage.setItem(STAR_KEY, String(next)); } catch {}
+    starCountEl.textContent = next;
+    starPill.classList.remove('pop');
+    void starPill.offsetWidth;
+    starPill.classList.add('pop');
+  }
+  starCountEl.textContent = getStars();
+
+  // Web Audio Engine
+  let audioCtx = null;
+  function getAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function tone(freq, dur, type = 'sine', vol = 0.14, delay = 0, slideTo = null) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function playTick(high = false) {
+    tone(high ? 660 : 520, 0.08, 'triangle', 0.1);
+  }
+  function playSoftNudge() {
+    tone(270, 0.18, 'sine', 0.12, 0, 230);
+  }
+  function playOwlHoot() {
+    tone(520, 0.22, 'sine', 0.14, 0, 420);
+    tone(480, 0.28, 'sine', 0.14, 0.24, 370);
+  }
+  function playSuccess() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => tone(n, 0.28, 'triangle', 0.15, i * 0.085));
+    tone(1318.5, 0.42, 'sine', 0.12, 0.34);
+  }
+
+  // Time helpers
+  function normTotal(t) {
+    return ((t % 720) + 720) % 720;
+  }
+  function totalToHM(t) {
+    const nt = Math.round(normTotal(t)) % 720;
+    const hRaw = Math.floor(nt / 60);
+    const h = hRaw === 0 ? 12 : hRaw;
+    const m = nt % 60;
+    return { h, m };
+  }
+  function hmToTotal(h, m) {
+    return ((h % 12) * 60 + m) % 720;
+  }
+  function formatWord(h, m) {
+    if (m === 0) return FULL_WORDS[h];
+    const nextH = (h % 12) + 1;
+    return 'PUSĖ ' + HALF_NEXT_WORDS[nextH];
+  }
+  function formatDigitalHTML(h, m) {
+    const mm = m < 10 ? '0' + m : String(m);
+    return `<span class="d-hour">${h}</span><span class="d-colon">:</span><span class="d-min">${mm}</span>`;
+  }
+
+  // Build SVG clock marks & 1-12 interactive numbers
+  const hourNumEls = {};
+  for (let i = 1; i <= 12; i++) {
+    const deg = i * 30;
+    const rad = (deg - 90) * Math.PI / 180;
+    const tx1 = CX + 118 * Math.cos(rad);
+    const ty1 = CY + 118 * Math.sin(rad);
+    const tx2 = CX + 124 * Math.cos(rad);
+    const ty2 = CY + 124 * Math.sin(rad);
+
+    const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    tick.setAttribute('x1', tx1);
+    tick.setAttribute('y1', ty1);
+    tick.setAttribute('x2', tx2);
+    tick.setAttribute('y2', ty2);
+    tick.setAttribute('stroke', i === 12 ? '#fbbf24' : i === 6 ? '#67e8f9' : 'rgba(244,236,255,0.45)');
+    tick.setAttribute('stroke-width', (i === 12 || i === 6) ? '4' : '2.5');
+    tick.setAttribute('stroke-linecap', 'round');
+    dialMarks.appendChild(tick);
+
+    const nx = CX + 98 * Math.cos(rad);
+    const ny = CY + 98 * Math.sin(rad);
+
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', nx);
+    txt.setAttribute('y', ny);
+    txt.setAttribute('class', 'hour-num');
+    txt.textContent = i;
+    dialMarks.appendChild(txt);
+    hourNumEls[i] = txt;
+
+    const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    hit.setAttribute('cx', nx);
+    hit.setAttribute('cy', ny);
+    hit.setAttribute('r', '22');
+    hit.setAttribute('class', 'num-hit');
+    hit.dataset.hour = i;
+    dialMarks.appendChild(hit);
+  }
+
+  // Render clock hands & glowing wedge at any continuous total minutes
+  function renderClock(totalMin) {
+    const nt = normTotal(totalMin);
+    const hourDeg = nt * 0.5;
+    const minVal = nt % 60;
+    const minDeg = minVal * 6;
+
+    const hRad = (hourDeg - 90) * Math.PI / 180;
+    const mRad = (minDeg - 90) * Math.PI / 180;
+
+    const hx = CX + 58 * Math.cos(hRad);
+    const hy = CY + 58 * Math.sin(hRad);
+    hourLine.setAttribute('x2', hx.toFixed(1));
+    hourLine.setAttribute('y2', hy.toFixed(1));
+    hourTip.setAttribute('cx', hx.toFixed(1));
+    hourTip.setAttribute('cy', hy.toFixed(1));
+
+    const mx = CX + 88 * Math.cos(mRad);
+    const my = CY + 88 * Math.sin(mRad);
+    minLine.setAttribute('x2', mx.toFixed(1));
+    minLine.setAttribute('y2', my.toFixed(1));
+    minTip.setAttribute('cx', mx.toFixed(1));
+    minTip.setAttribute('cy', my.toFixed(1));
+
+    // Glowing cyan wedge showing fraction of the hour (at 30 min = exact half-circle)
+    if (minDeg > 2 && minDeg < 358) {
+      const r = 114;
+      const wx = CX + r * Math.cos(mRad);
+      const wy = CY + r * Math.sin(mRad);
+      const large = minDeg > 180 ? 1 : 0;
+      halfWedge.setAttribute('d', `M ${CX} ${CY} L ${CX} ${CY - r} A ${r} ${r} 0 ${large} 1 ${wx.toFixed(1)} ${wy.toFixed(1)} Z`);
+    } else {
+      halfWedge.setAttribute('d', '');
+    }
+
+    // Highlight active hour number in set & free modes (subtle guidance)
+    const activeH = Math.floor(normTotal(nt + 1) / 60) || 12;
+    for (let i = 1; i <= 12; i++) {
+      hourNumEls[i].classList.toggle('active-hour', mode !== 'guess' && i === activeH);
+    }
+
+    // Owl eyes gently track the minute hand
+    const ox = Math.cos(mRad) * 3.2;
+    const oy = Math.sin(mRad) * 2.5 + 1;
+    pupilL.setAttribute('cx', (144 + ox).toFixed(1));
+    pupilL.setAttribute('cy', (46 + oy).toFixed(1));
+    pupilR.setAttribute('cx', (176 + ox).toFixed(1));
+    pupilR.setAttribute('cy', (46 + oy).toFixed(1));
+  }
+
+  // Smooth animation loop for displayTotal -> currentTotal
+  function animLoop() {
+    if (!dragging) {
+      let diff = normTotal(currentTotal) - normTotal(displayTotal);
+      if (diff > 360) diff -= 720;
+      if (diff < -360) diff += 720;
+      if (Math.abs(diff) < 0.25) {
+        displayTotal = normTotal(currentTotal);
+      } else {
+        displayTotal = normTotal(displayTotal + diff * 0.22);
+      }
+      renderClock(displayTotal);
+    }
+    requestAnimationFrame(animLoop);
+  }
+  requestAnimationFrame(animLoop);
+
+  // Owl celebration & sparkles
+  function celebrateOwl(showBanner = true) {
+    owlGroup.classList.remove('happy');
+    void owlGroup.offsetWidth;
+    owlGroup.classList.add('happy');
+    owlEyesOpen.style.display = 'none';
+    owlEyesHappy.style.display = '';
+    setTimeout(() => {
+      owlEyesOpen.style.display = '';
+      owlEyesHappy.style.display = 'none';
+    }, 950);
+
+    if (showBanner) {
+      toast.textContent = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1050);
+    }
+
+    const rect = clockSvg.getBoundingClientRect();
+    const ox = rect.left + rect.width / 2;
+    const oy = rect.top + rect.height * 0.56;
+    const icons = ['⭐', '✨', '🌟', '💫', '💛'];
+    for (let i = 0; i < 14; i++) {
+      const sp = document.createElement('div');
+      sp.className = 'sparkle';
+      sp.textContent = icons[i % icons.length];
+      const ang = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
+      const dist = 70 + Math.random() * 95;
+      sp.style.left = ox + 'px';
+      sp.style.top = oy + 'px';
+      sp.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      sp.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      sp.style.setProperty('--rot', (Math.random() * 240 - 120) + 'deg');
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 950);
+    }
+  }
+
+  owlGroup.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    playOwlHoot();
+    celebrateOwl(false);
+  });
+
+  // Generate a random target time
+  function pickRandomTime(avoidTotal) {
+    let h, m, tot;
+    let tries = 0;
+    do {
+      h = Math.floor(Math.random() * 12) + 1;
+      // First round starts gently with a full hour
+      if (onlyFull || roundNum === 0) {
+        m = 0;
+      } else {
+        m = Math.random() < 0.55 ? 30 : 0;
+      }
+      tot = hmToTotal(h, m);
+      tries++;
+    } while (tot === avoidTotal && tries < 20);
+    return tot;
+  }
+
+  function updateQuickBar() {
+    const showQuick = mode === 'set' || mode === 'free';
+    quickBar.classList.toggle('hidden', !showQuick);
+    const { m } = totalToHM(currentTotal);
+    const isHalf = m >= 15 && m < 45;
+    btnMin0.classList.toggle('selected', !isHalf);
+    btnMin30.classList.toggle('selected', isHalf);
+    btnMin30.style.display = (mode === 'set' && onlyFull) ? 'none' : '';
+  }
+
+  // Render right/bottom panel depending on mode
+  function renderPanel() {
+    updateQuickBar();
+    if (mode === 'guess') {
+      const { h, m } = totalToHM(targetTotal);
+      // Build 2 smart distractors + 1 correct
+      const opts = [targetTotal];
+      if (!onlyFull) {
+        opts.push(hmToTotal(h, m === 0 ? 30 : 0));
+      }
+      while (opts.length < 3) {
+        const dh = ((h + Math.floor(Math.random() * 10)) % 12) + 1;
+        const dm = onlyFull ? 0 : (Math.random() < 0.5 ? m : (m === 0 ? 30 : 0));
+        const cand = hmToTotal(dh, dm);
+        if (!opts.includes(cand)) opts.push(cand);
+      }
+      // Shuffle
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[j]] = [opts[j], opts[i]];
+      }
+
+      panel.innerHTML = `
+        <div class="prompt-card">
+          <div class="prompt-label">🦉 KELINTA VALANDA?</div>
+          <div class="story-chip">${STORIES[h]}</div>
+        </div>
+        <div class="choices" id="choicesBox"></div>
+      `;
+      const box = document.getElementById('choicesBox');
+      opts.forEach((tot) => {
+        const { h: oh, m: om } = totalToHM(tot);
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.innerHTML = `
+          <span class="choice-time">${formatDigitalHTML(oh, om)}</span>
+          <span class="choice-word">${formatWord(oh, om)}</span>
+        `;
+        btn.addEventListener('click', () => handleGuess(tot, btn));
+        box.appendChild(btn);
+      });
+    } else if (mode === 'set') {
+      const { h: th, m: tm } = totalToHM(targetTotal);
+      const { h: ch, m: cm } = totalToHM(currentTotal);
+      panel.innerHTML = `
+        <div class="prompt-card">
+          <div class="prompt-label">🦉 NUSTATYK LAIKRODĮ</div>
+          <div class="big-digital">${formatDigitalHTML(th, tm)}</div>
+          <div class="big-words">${formatWord(th, tm)}</div>
+          <div class="story-chip">${STORIES[th]}</div>
+        </div>
+        <div class="set-status">
+          <span>DABAR:</span>
+          <span>${formatDigitalHTML(ch, cm)}</span>
+        </div>
+      `;
+    } else {
+      const { h, m } = totalToHM(currentTotal);
+      panel.innerHTML = `
+        <div class="prompt-card">
+          <div class="prompt-label">✨ LAIKRODIS RODO</div>
+          <div class="big-digital">${formatDigitalHTML(h, m)}</div>
+          <div class="big-words">${formatWord(h, m)}</div>
+          <div class="story-chip">${STORIES[h]}</div>
+        </div>
+        <div class="step-row">
+          <button class="step-btn" id="stepBack">⏪ −30 MIN</button>
+          <button class="step-btn" id="stepFwd">+30 MIN ⏩</button>
+        </div>
+      `;
+      document.getElementById('stepBack').addEventListener('click', () => stepMinutes(-30));
+      document.getElementById('stepFwd').addEventListener('click', () => stepMinutes(30));
+    }
+  }
+
+  function updateLiveReadout() {
+    updateQuickBar();
+    if (mode === 'set') {
+      const el = panel.querySelector('.set-status');
+      if (el) {
+        const { h, m } = totalToHM(currentTotal);
+        el.innerHTML = `<span>DABAR:</span><span>${formatDigitalHTML(h, m)}</span>`;
+      }
+    } else if (mode === 'free') {
+      const { h, m } = totalToHM(currentTotal);
+      const dig = panel.querySelector('.big-digital');
+      const wrd = panel.querySelector('.big-words');
+      const st = panel.querySelector('.story-chip');
+      if (dig) dig.innerHTML = formatDigitalHTML(h, m);
+      if (wrd) wrd.textContent = formatWord(h, m);
+      if (st) st.textContent = STORIES[h];
+    }
+  }
+
+  function handleGuess(chosenTotal, btn) {
+    if (locked) return;
+    if (chosenTotal === targetTotal) {
+      locked = true;
+      btn.classList.add('correct');
+      playSuccess();
+      addStar();
+      celebrateOwl(true);
+      roundNum++;
+      setTimeout(() => {
+        locked = false;
+        startRound();
+      }, 1350);
+    } else {
+      playSoftNudge();
+      btn.classList.add('soft-dim');
+      hourHandG.classList.remove('hand-pulse');
+      minHandG.classList.remove('hand-pulse');
+      void hourHandG.offsetWidth;
+      hourHandG.classList.add('hand-pulse');
+      minHandG.classList.add('hand-pulse');
+    }
+  }
+
+  function scheduleSetCheck() {
+    clearTimeout(setCheckTimer);
+    if (mode !== 'set' || locked) return;
+    if (normTotal(currentTotal) === normTotal(targetTotal)) {
+      setCheckTimer = setTimeout(() => {
+        if (mode !== 'set' || locked || dragging) return;
+        if (normTotal(currentTotal) === normTotal(targetTotal)) {
+          locked = true;
+          playSuccess();
+          addStar();
+          celebrateOwl(true);
+          roundNum++;
+          setTimeout(() => {
+            locked = false;
+            startRound();
+          }, 1450);
+        }
+      }, 360);
+    }
+  }
+
+  function startRound() {
+    clearTimeout(setCheckTimer);
+    if (mode === 'guess') {
+      targetTotal = pickRandomTime(targetTotal);
+      currentTotal = targetTotal;
+      playTick(true);
+      renderPanel();
+    } else if (mode === 'set') {
+      targetTotal = pickRandomTime(targetTotal);
+      // Ensure starting clock is clearly different from target
+      if (normTotal(currentTotal) === normTotal(targetTotal)) {
+        currentTotal = normTotal(targetTotal + 180);
+      }
+      renderPanel();
+    } else {
+      renderPanel();
+    }
+  }
+
+  function setClockMinutes(newMin) {
+    if (locked || mode === 'guess') return;
+    const { h } = totalToHM(currentTotal);
+    currentTotal = hmToTotal(h, newMin);
+    playTick(newMin === 0);
+    updateLiveReadout();
+    scheduleSetCheck();
+  }
+
+  function stepMinutes(delta) {
+    const snap = Math.round(normTotal(currentTotal) / 30) * 30;
+    currentTotal = normTotal(snap + delta);
+    playTick(currentTotal % 60 === 0);
+    updateLiveReadout();
+    scheduleSetCheck();
+  }
+
+  btnMin0.addEventListener('click', () => setClockMinutes(0));
+  btnMin30.addEventListener('click', () => setClockMinutes(30));
+
+  // Direct SVG Pointer Interaction (drag hands OR tap any hour 1–12!)
+  function getSvgPoint(e) {
+    const rect = clockSvg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 320;
+    const y = ((e.clientY - rect.top) / rect.height) * 356;
+    return { x, y };
+  }
+
+  function pointToAngle(x, y) {
+    let ang = Math.atan2(y - CY, x - CX) * 180 / Math.PI + 90;
+    if (ang < 0) ang += 360;
+    return ang;
+  }
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  clockSvg.addEventListener('pointerdown', (e) => {
+    if (mode === 'guess' || locked) return;
+    if (e.target.closest('.owl-group')) return;
+
+    const pt = getSvgPoint(e);
+    const distCenter = Math.hypot(pt.x - CX, pt.y - CY);
+    if (distCenter > 136) return;
+
+    clearTimeout(setCheckTimer);
+    clockSvg.setPointerCapture(e.pointerId);
+    dragMoved = false;
+
+    const mx = parseFloat(minTip.getAttribute('cx'));
+    const my = parseFloat(minTip.getAttribute('cy'));
+    const hx = parseFloat(hourTip.getAttribute('cx'));
+    const hy = parseFloat(hourTip.getAttribute('cy'));
+
+    const dMin = distToSegment(pt.x, pt.y, CX, CY, mx, my);
+    const dHour = distToSegment(pt.x, pt.y, CX, CY, hx, hy);
+
+    // Tap on number vs grab minute hand vs grab hour hand
+    if (dMin < 24 && dMin <= dHour + 6) {
+      dragging = 'min';
+    } else if (e.target.classList.contains('num-hit')) {
+      const tappedH = parseInt(e.target.dataset.hour, 10);
+      const { m } = totalToHM(currentTotal);
+      const snappedM = (onlyFull && mode === 'set') ? 0 : (m >= 15 && m < 45 ? 30 : 0);
+      currentTotal = hmToTotal(tappedH, snappedM);
+      displayTotal = currentTotal;
+      renderClock(displayTotal);
+      playTick(true);
+      updateLiveReadout();
+      dragging = 'hour';
+    } else if (dHour < 28) {
+      dragging = 'hour';
+    } else {
+      dragging = 'min';
+    }
+    lastDragAngle = pointToAngle(pt.x, pt.y);
+  });
+
+  clockSvg.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const pt = getSvgPoint(e);
+    const ang = pointToAngle(pt.x, pt.y);
+    let delta = ang - lastDragAngle;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    if (Math.abs(delta) > 1.5) dragMoved = true;
+
+    if (dragging === 'min') {
+      const prevStep = Math.floor(normTotal(currentTotal) / 30);
+      currentTotal = normTotal(currentTotal + delta / 6);
+      displayTotal = currentTotal;
+      renderClock(displayTotal);
+      const newStep = Math.floor(normTotal(currentTotal) / 30);
+      if (newStep !== prevStep) playTick(newStep % 2 === 0);
+    } else if (dragging === 'hour') {
+      // Directly sweep hour around the dial keeping :00 or :30
+      const { m } = totalToHM(currentTotal);
+      const snappedM = (onlyFull && mode === 'set') ? 0 : (m >= 15 && m < 45 ? 30 : 0);
+      const hIdx = Math.round(ang / 30) % 12;
+      const newTotal = hmToTotal(hIdx === 0 ? 12 : hIdx, snappedM);
+      if (newTotal !== currentTotal) {
+        currentTotal = newTotal;
+        displayTotal = currentTotal;
+        renderClock(displayTotal);
+        playTick(true);
+      }
+    }
+    lastDragAngle = ang;
+    updateLiveReadout();
+  });
+
+  function finishDrag() {
+    if (!dragging) return;
+    // Snap cleanly to :00 or :30 (or :00 only in full-only set mode)
+    const step = (onlyFull && mode === 'set') ? 60 : 30;
+    currentTotal = normTotal(Math.round(normTotal(currentTotal) / step) * step);
+    dragging = null;
+    updateLiveReadout();
+    scheduleSetCheck();
+  }
+
+  clockSvg.addEventListener('pointerup', finishDrag);
+  clockSvg.addEventListener('pointercancel', finishDrag);
+
+  // Mode switching
+  document.querySelectorAll('.pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.mode;
+      if (next === mode) return;
+      mode = next;
+      locked = false;
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b === btn));
+      playTick(true);
+      startRound();
+    });
+  });
+
+  // Difficulty toggle (:00 only vs :00 and :30)
+  diffBtn.addEventListener('click', () => {
+    onlyFull = !onlyFull;
+    diffBtn.classList.toggle('full-only', onlyFull);
+    diffBtn.textContent = onlyFull ? '🌟 TIK :00' : '🌙 :00 IR :30';
+    if (onlyFull) {
+      const { h } = totalToHM(currentTotal);
+      currentTotal = hmToTotal(h, 0);
+    }
+    playTick(onlyFull);
+    locked = false;
+    startRound();
+  });
+
+  // Sound toggle
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) playTick(true);
+  });
+
+  // Start!
+  startRound();
+})();
+</script>
+</body>
+</html>

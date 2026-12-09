@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SAVAITĖS ŽIBINTAI – ANDRĖJOS DARŽELIS</title>
+<style>
+  :root {
+    --bg: #0b0520;
+    --bg-glow: #1a0f3c;
+    --text: #f4ecff;
+    --violet: #c084fc;
+    --cyan: #67e8f9;
+    --green: #4ade80;
+    --rose: #fb7185;
+    --gold: #fbbf24;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 38%, var(--bg-glow) 0%, var(--bg) 72%);
+    color: var(--text);
+    font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+  }
+
+  /* Subtilios nakties sodo žvaigždutės fone */
+  .sky {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .sky span {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #f4ecff;
+    opacity: 0.25;
+    animation: twinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.14; transform: scale(0.9); }
+    50% { opacity: 0.6; transform: scale(1.35); }
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: max(8px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  /* Viršutinė juosta */
+  .topbar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    flex-shrink: 0;
+  }
+
+  .back-link {
+    text-decoration: none;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 7px 12px;
+    border-radius: 14px;
+    background: rgba(244, 236, 255, 0.08);
+    border: 1px solid rgba(244, 236, 255, 0.14);
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .back-link:active {
+    transform: scale(0.95);
+    background: rgba(244, 236, 255, 0.15);
+  }
+
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(244, 236, 255, 0.18);
+    border: 1px solid rgba(244, 236, 255, 0.25);
+    transition: background 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+  }
+  .dot.done {
+    background: rgba(192, 132, 252, 0.65);
+    border-color: var(--violet);
+  }
+  .dot.active {
+    background: var(--gold);
+    border-color: #fde68a;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+    transform: scale(1.22);
+  }
+
+  .stars-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 14px;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    color: var(--gold);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    transition: transform 0.25s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  .stars-badge.pop {
+    transform: scale(1.25);
+    background: rgba(251, 191, 36, 0.26);
+  }
+
+  /* Žibintų rato sritis */
+  .wheel-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  #wheelSvg {
+    width: auto;
+    height: 100%;
+    max-width: min(92vw, 370px);
+    max-height: min(44dvh, 370px);
+    overflow: visible;
+    display: block;
+  }
+
+  /* SVG animacijos ir būsenos */
+  .thread {
+    fill: none;
+    stroke: rgba(244, 236, 255, 0.13);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    transition: stroke 0.45s ease, stroke-width 0.45s ease, filter 0.45s ease;
+  }
+  .thread.lit {
+    stroke: rgba(192, 132, 252, 0.72);
+    stroke-width: 3.5;
+    filter: url(#softGlow);
+  }
+
+  .gold-arc {
+    fill: none;
+    stroke: rgba(251, 191, 36, 0.36);
+    stroke-width: 3;
+    stroke-dasharray: 6 5;
+    stroke-linecap: round;
+    transition: stroke 0.5s ease, stroke-width 0.5s ease, stroke-dasharray 0.5s ease;
+  }
+  .gold-arc.lit {
+    stroke: #fbbf24;
+    stroke-width: 4.2;
+    stroke-dasharray: none;
+    filter: url(#goldGlow);
+  }
+
+  .gold-arrow {
+    fill: rgba(251, 191, 36, 0.72);
+    transition: fill 0.4s ease;
+  }
+  .gold-arrow.lit {
+    fill: #fde68a;
+    filter: url(#goldGlow);
+  }
+
+  .petal-group {
+    transition: transform 0.6s cubic-bezier(0.22, 1.25, 0.36, 1), opacity 0.5s ease;
+    opacity: 0.22;
+  }
+  .petal-group.lit {
+    opacity: 0.92;
+  }
+  .petal-group.pulse {
+    filter: url(#softGlow);
+  }
+
+  .flower-core {
+    cursor: default;
+    transition: transform 0.35s ease;
+  }
+  .flower-core.bloomed {
+    cursor: pointer;
+  }
+  .flower-ring {
+    fill: none;
+    stroke: rgba(251, 191, 36, 0);
+    stroke-width: 2.5;
+    transition: stroke 0.5s ease;
+  }
+  .flower-core.bloomed .flower-ring {
+    stroke: rgba(251, 191, 36, 0.75);
+    animation: flowerPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes flowerPulse {
+    0%, 100% { transform: scale(1); opacity: 0.55; }
+    50% { transform: scale(1.18); opacity: 1; }
+  }
+
+  .lantern {
+    cursor: default;
+  }
+  .lantern.lit {
+    cursor: pointer;
+  }
+  .lantern-body {
+    transition: transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  .lantern.tap-bounce .lantern-body {
+    transform: scale(1.22);
+  }
+  .lantern-halo {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .lantern.target .lantern-halo {
+    opacity: 0.8;
+    animation: haloBreathe 1.9s ease-in-out infinite;
+  }
+  .lantern.lit .lantern-halo {
+    opacity: 0.45;
+  }
+  @keyframes haloBreathe {
+    0%, 100% { transform: scale(0.92); opacity: 0.32; }
+    50% { transform: scale(1.18); opacity: 0.85; }
+  }
+
+  .lantern-orb {
+    fill: #170e36;
+    stroke: rgba(244, 236, 255, 0.25);
+    stroke-width: 2.4;
+    transition: fill 0.4s ease, stroke 0.4s ease, filter 0.4s ease;
+  }
+  .lantern.target .lantern-orb {
+    stroke: rgba(244, 236, 255, 0.75);
+    stroke-width: 3;
+  }
+  .lantern.lit .lantern-orb {
+    filter: url(#softGlow);
+  }
+
+  .lantern-num {
+    fill: rgba(244, 236, 255, 0.78);
+    font-size: 16px;
+    font-weight: 800;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease, fill 0.3s ease;
+  }
+  .lantern.show-num .lantern-num,
+  .lantern.flash-num .lantern-num {
+    opacity: 1;
+  }
+  .lantern.lit .lantern-num {
+    fill: #0b0520;
+  }
+  .lantern.flash-num .lantern-num {
+    fill: var(--gold);
+  }
+
+  .lantern-shine {
+    fill: rgba(255, 255, 255, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .lantern.lit .lantern-shine {
+    opacity: 1;
+  }
+
+  /* Jonvabalis */
+  .firefly-orbit {
+    animation: fireflyFloat 3.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes fireflyFloat {
+    0%, 100% { transform: translate(0px, 0px); }
+    33% { transform: translate(3.5px, -4px); }
+    66% { transform: translate(-3.5px, -2px); }
+  }
+  .firefly-glow {
+    animation: fireflyGlow 1.7s ease-in-out infinite;
+  }
+  @keyframes fireflyGlow {
+    0%, 100% { opacity: 0.45; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.25); }
+  }
+
+  /* ŠIANDIEN! blyksnis */
+  .today-badge {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.35s ease-out;
+  }
+  .today-badge.show {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+
+  /* Žodžio juosta */
+  .word-bar {
+    width: 100%;
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: rgba(244, 236, 255, 0.05);
+    border: 1px solid rgba(244, 236, 255, 0.1);
+    font-size: clamp(19px, 5.2vw, 25px);
+    font-weight: 900;
+    letter-spacing: 0.09em;
+    padding: 0 14px;
+    overflow: hidden;
+  }
+  .word-inner {
+    display: inline-flex;
+    align-items: baseline;
+    white-space: nowrap;
+    transition: transform 0.22s ease-out, opacity 0.22s ease;
+  }
+  .word-inner.pop {
+    animation: wordPop 0.32s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  @keyframes wordPop {
+    0% { transform: scale(0.84); opacity: 0.5; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .word-dash {
+    color: rgba(244, 236, 255, 0.35);
+    letter-spacing: 0.2em;
+  }
+  .word-suf {
+    opacity: 0.52;
+    font-weight: 700;
+  }
+  .word-praise {
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+  }
+
+  /* Mygtukų sritis apačioje */
+  .controls {
+    width: 100%;
+    flex-shrink: 0;
+    min-height: 224px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .day-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .day-btn {
+    height: clamp(48px, 7.6dvh, 58px);
+    padding: 0 6px;
+    border-radius: 16px;
+    border: 2px solid rgba(244, 236, 255, 0.16);
+    background: linear-gradient(180deg, rgba(244, 236, 255, 0.1) 0%, rgba(244, 236, 255, 0.04) 100%);
+    color: var(--text);
+    font-family: inherit;
+    font-size: clamp(12.5px, 3.55vw, 16.5px);
+    font-weight: 800;
+    letter-spacing: 0.045em;
+    white-space: nowrap;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.16s ease, opacity 0.35s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .day-btn:nth-child(7) {
+    grid-column: 1 / -1;
+    width: min(64%, 230px);
+    justify-self: center;
+  }
+  .day-btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .day-btn .btn-pre {
+    color: var(--text);
+  }
+  .day-btn .btn-suf {
+    color: rgba(244, 236, 255, 0.45);
+    font-weight: 700;
+  }
+
+  .day-btn.is-lit {
+    opacity: 0.24;
+    cursor: default;
+    border-color: rgba(244, 236, 255, 0.08);
+    background: rgba(244, 236, 255, 0.03);
+  }
+
+  .day-btn.wobble {
+    animation: softWobble 0.42s ease-in-out;
+  }
+  @keyframes softWobble {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-6px); }
+    48% { transform: translateX(6px); }
+    74% { transform: translateX(-3px); }
+  }
+
+  .day-btn.hint-glow {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.55), inset 0 0 12px rgba(251, 191, 36, 0.2);
+    animation: hintPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes hintPulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(251, 191, 36, 0.4); }
+    50% { transform: scale(1.03); box-shadow: 0 0 24px rgba(251, 191, 36, 0.85); }
+  }
+
+  /* Pergalės mygtukas */
+  .next-btn {
+    width: min(86%, 300px);
+    height: 64px;
+    border-radius: 20px;
+    border: 2px solid rgba(251, 191, 36, 0.7);
+    background: linear-gradient(135deg, rgba(192, 132, 252, 0.28), rgba(251, 191, 36, 0.24));
+    color: var(--text);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    box-shadow: 0 0 26px rgba(251, 191, 36, 0.28);
+    animation: fadeUp 0.45s ease-out;
+    transition: transform 0.18s ease, box-shadow 0.2s ease;
+  }
+  .next-btn:active {
+    transform: scale(0.96);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Skriejančios kibirkštys ir žvaigždutė */
+  .fly-spark {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 50;
+  }
+  .fly-star {
+    position: fixed;
+    left: 0;
+    top: 0;
+    font-size: 28px;
+    line-height: 1;
+    margin: -14px 0 0 -14px;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(251, 191, 36, 0.95);
+    pointer-events: none;
+    z-index: 60;
+  }
+</style>
+</head>
+<body>
+<div class="sky" id="sky" aria-hidden="true"></div>
+
+<main class="app">
+  <header class="topbar">
+    <a class="back-link" href="../">← ŽAIDIMAI</a>
+    <div class="dots" id="roundDots" aria-label="RATAS">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+    <div class="stars-badge" id="starsBadge">
+      <span aria-hidden="true">★</span>
+      <span id="starsCount">0</span>
+    </div>
+  </header>
+
+  <section class="wheel-wrap">
+    <svg id="wheelSvg" viewBox="0 0 320 320" role="img" aria-label="SAVAITĖS ŽIBINTŲ RATAS">
+      <defs>
+        <filter id="softGlow" x="-45%" y="-45%" width="190%" height="190%">
+          <feGaussianBlur stdDeviation="4.2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="goldGlow" x="-45%" y="-45%" width="190%" height="190%">
+          <feGaussianBlur stdDeviation="3.8" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <radialGradient id="flowerHeartGrad" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stop-color="#fef08a" />
+          <stop offset="60%" stop-color="#fbbf24" />
+          <stop offset="100%" stop-color="#c084fc" />
+        </radialGradient>
+      </defs>
+      <g id="threadsLayer"></g>
+      <g id="waveLayer"></g>
+      <g id="flowerLayer"></g>
+      <g id="lanternsLayer"></g>
+      <g id="fxLayer"></g>
+    </svg>
+  </section>
+
+  <div class="word-bar" aria-live="polite">
+    <div class="word-inner" id="wordInner">
+      <span class="word-dash">—</span>
+    </div>
+  </div>
+
+  <section class="controls" id="controls"></section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const CX = 160;
+  const CY = 160;
+  const R = 108;
+
+  const DAYS = [
+    { id: 0, pre: 'PIRMA',    suf: 'DIENIS', color: '#67e8f9', freq: 523.25 },
+    { id: 1, pre: 'ANTRA',    suf: 'DIENIS', color: '#38bdf8', freq: 587.33 },
+    { id: 2, pre: 'TREČIA',   suf: 'DIENIS', color: '#818cf8', freq: 659.25 },
+    { id: 3, pre: 'KETVIRTA', suf: 'DIENIS', color: '#a78bfa', freq: 698.46 },
+    { id: 4, pre: 'PENKTA',   suf: 'DIENIS', color: '#c084fc', freq: 783.99 },
+    { id: 5, pre: 'ŠEŠTA',    suf: 'DIENIS', color: '#fbbf24', freq: 880.00 },
+    { id: 6, pre: 'SEKMA',    suf: 'DIENIS', color: '#fb7185', freq: 987.77 }
+  ];
+
+  const PRAISES = ['ŠAUNUOLĖ!', 'PUIKU!', 'NUOSTABU!'];
+
+  const POS = DAYS.map((_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 7;
+    return {
+      x: +(CX + R * Math.cos(a)).toFixed(2),
+      y: +(CY + R * Math.sin(a)).toFixed(2),
+      angle: a,
+      deg: (a * 180) / Math.PI
+    };
+  });
+
+  const state = {
+    round: 1,
+    lit: Array(7).fill(false),
+    target: 0,
+    order: [0, 1, 2, 3, 4, 5, 6],
+    mistakes: 0,
+    todayIdx: (new Date().getDay() + 6) % 7,
+    stars: 0,
+    won: false,
+    busy: false,
+    lastStart: -1,
+    tourTimers: [],
+    flashTimer: null,
+    todayTimer: null
+  };
+
+  let audioCtx = null;
+
+  const els = {
+    sky: document.getElementById('sky'),
+    dots: Array.from(document.querySelectorAll('#roundDots .dot')),
+    starsBadge: document.getElementById('starsBadge'),
+    starsCount: document.getElementById('starsCount'),
+    threadsLayer: document.getElementById('threadsLayer'),
+    waveLayer: document.getElementById('waveLayer'),
+    flowerLayer: document.getElementById('flowerLayer'),
+    lanternsLayer: document.getElementById('lanternsLayer'),
+    fxLayer: document.getElementById('fxLayer'),
+    wordInner: document.getElementById('wordInner'),
+    controls: document.getElementById('controls')
+  };
+
+  const svgRefs = {
+    threads: [],
+    goldArrow: null,
+    petals: [],
+    flowerCore: null,
+    lanterns: [],
+    firefly: null,
+    todayBadge: null,
+    tourOrb: null
+  };
+
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  }
+
+  function loadStars() {
+    try {
+      const raw = localStorage.getItem('andrejai-stars');
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveStars(n) {
+    try {
+      localStorage.setItem('andrejai-stars', String(n));
+    } catch {}
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, kind = 'bell', dur = 0.65, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+
+    if (kind === 'soft') {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(175, now + 0.22);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.1, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+      return;
+    }
+
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const g1 = ctx.createGain();
+    const g2 = ctx.createGain();
+
+    osc1.type = 'sine';
+    osc2.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    const peak = kind === 'star' ? 0.13 : 0.17;
+    g1.gain.setValueAtTime(0.0008, now);
+    g1.gain.linearRampToValueAtTime(peak, now + 0.014);
+    g1.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    g2.gain.setValueAtTime(0.0005, now);
+    g2.gain.linearRampToValueAtTime(peak * 0.22, now + 0.01);
+    g2.gain.exponentialRampToValueAtTime(0.0005, now + dur * 0.45);
+
+    osc1.connect(g1).connect(ctx.destination);
+    osc2.connect(g2).connect(ctx.destination);
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + dur + 0.03);
+    osc2.stop(now + dur + 0.03);
+  }
+
+  function playWinChord() {
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+    notes.forEach((f, idx) => playTone(f, 'bell', 1.1, idx * 0.085));
+  }
+
+  function buildSky() {
+    const pts = [
+      [8, 12], [22, 6], [78, 9], [91, 18], [14, 34], [87, 36],
+      [6, 56], [93, 52], [18, 74], [84, 70], [48, 8], [62, 16]
+    ];
+    pts.forEach(([x, y], i) => {
+      const s = document.createElement('span');
+      s.style.left = x + '%';
+      s.style.top = y + '%';
+      s.style.animationDelay = (i * 0.42).toFixed(2) + 's';
+      els.sky.appendChild(s);
+    });
+  }
+
+  function buildWheel() {
+    // 1. Gijos tarp žibintų (6→0 yra auksinis lankas su krypties žyma)
+    for (let i = 0; i < 7; i++) {
+      const p1 = POS[i];
+      const p2 = POS[(i + 1) % 7];
+      const d = `M ${p1.x} ${p1.y} A ${R} ${R} 0 0 1 ${p2.x} ${p2.y}`;
+      const path = svgEl('path', {
+        id: `arc-${i}`,
+        d,
+        class: i === 6 ? 'gold-arc' : 'thread'
+      });
+      els.threadsLayer.appendChild(path);
+      svgRefs.threads.push(path);
+
+      if (i === 6) {
+        // Krypties strėlytė auksinio lanko viduryje (tarp SEKMADIENIO ir PIRMADIENIO)
+        const midAngle = -Math.PI / 2 - Math.PI / 7;
+        const mx = CX + R * Math.cos(midAngle);
+        const my = CY + R * Math.sin(midAngle);
+        const rotDeg = ((midAngle + Math.PI / 2) * 180) / Math.PI;
+        const arrow = svgEl('polygon', {
+          points: '-6,-5 7,0 -6,5 -3,0',
+          class: 'gold-arrow',
+          transform: `translate(${mx.toFixed(2)} ${my.toFixed(2)}) rotate(${rotDeg.toFixed(2)})`
+        });
+        els.threadsLayer.appendChild(arrow);
+        svgRefs.goldArrow = arrow;
+
+        // Švelnus šviesos lašelis, keliaujantis auksiniu lanku 6→0
+        const drop = svgEl('circle', {
+          r: '3.2',
+          fill: '#fde68a',
+          opacity: '0.85',
+          filter: 'url(#goldGlow)'
+        });
+        const anim = svgEl('animateMotion', {
+          dur: '3.2s',
+          repeatCount: 'indefinite',
+          keyPoints: '0.16;0.84',
+          keyTimes: '0;1',
+          calcMode: 'spline',
+          keySplines: '0.4 0 0.2 1'
+        });
+        const mpath = svgEl('mpath', { href: '#arc-6' });
+        anim.appendChild(mpath);
+        drop.appendChild(anim);
+        els.threadsLayer.appendChild(drop);
+      }
+    }
+
+    // 2. Centrinė septynių žiedlapių nakties gėlė
+    const flowerGroup = svgEl('g', { transform: `translate(${CX} ${CY})` });
+    for (let i = 0; i < 7; i++) {
+      const rot = (i * 360) / 7;
+      const holder = svgEl('g', { transform: `rotate(${rot.toFixed(2)})` });
+      const petalG = svgEl('g', { class: 'petal-group' });
+      const petal = svgEl('path', {
+        d: 'M 0,-8 C 12,-20 14,-44 0,-56 C -14,-44 -12,-20 0,-8 Z',
+        fill: DAYS[i].color,
+        stroke: 'rgba(255,255,255,0.35)',
+        'stroke-width': '1'
+      });
+      petalG.appendChild(petal);
+      holder.appendChild(petalG);
+      flowerGroup.appendChild(holder);
+      svgRefs.petals.push(petalG);
+    }
+
+    const core = svgEl('g', { class: 'flower-core' });
+    core.appendChild(svgEl('circle', { r: '23', class: 'flower-ring' }));
+    core.appendChild(svgEl('circle', { r: '15', fill: 'url(#flowerHeartGrad)', filter: 'url(#goldGlow)' }));
+    core.appendChild(svgEl('circle', { r: '6', fill: '#fffbeb', opacity: '0.9' }));
+    core.appendChild(svgEl('circle', { r: '34', fill: 'transparent' }));
+    core.addEventListener('click', onFlowerTap);
+    flowerGroup.appendChild(core);
+    svgRefs.flowerCore = core;
+    els.flowerLayer.appendChild(flowerGroup);
+
+    // 3. Septyni žibintai ratu
+    for (let i = 0; i < 7; i++) {
+      const { x, y } = POS[i];
+      const g = svgEl('g', {
+        class: 'lantern',
+        transform: `translate(${x} ${y})`
+      });
+      const body = svgEl('g', { class: 'lantern-body' });
+
+      const halo = svgEl('circle', {
+        r: '30',
+        fill: DAYS[i].color,
+        class: 'lantern-halo',
+        filter: 'url(#softGlow)'
+      });
+      const orb = svgEl('circle', {
+        r: '22',
+        class: 'lantern-orb'
+      });
+      const shine = svgEl('ellipse', {
+        cx: '-6',
+        cy: '-7',
+        rx: '6.5',
+        ry: '3.6',
+        transform: 'rotate(-28 -6 -7)',
+        class: 'lantern-shine'
+      });
+      const num = svgEl('text', {
+        class: 'lantern-num',
+        x: '0',
+        y: '1'
+      });
+      num.textContent = String(i + 1);
+      const hit = svgEl('circle', { r: '30', fill: 'transparent' });
+
+      body.append(halo, orb, shine, num, hit);
+      g.appendChild(body);
+      g.addEventListener('click', () => onLanternTap(i));
+      els.lanternsLayer.appendChild(g);
+      svgRefs.lanterns.push({ g, orb, num });
+    }
+
+    // 4. Šiandienos jonvabalis ir blykstinti „ŠIANDIEN!“ etiketė
+    const tPos = POS[state.todayIdx];
+    const ux = Math.cos(tPos.angle);
+    const uy = Math.sin(tPos.angle);
+    const fx = tPos.x + ux * 31;
+    const fy = tPos.y + uy * 31;
+
+    const firefly = svgEl('g', { transform: `translate(${fx.toFixed(1)} ${fy.toFixed(1)})` });
+    const fOrbit = svgEl('g', { class: 'firefly-orbit' });
+    fOrbit.appendChild(svgEl('circle', { r: '9', fill: '#4ade80', opacity: '0.4', class: 'firefly-glow', filter: 'url(#softGlow)' }));
+    fOrbit.appendChild(svgEl('circle', { r: '4.2', fill: '#fef08a' }));
+    fOrbit.appendChild(svgEl('circle', { r: '2.2', fill: '#ffffff' }));
+    firefly.appendChild(fOrbit);
+    els.fxLayer.appendChild(firefly);
+    svgRefs.firefly = firefly;
+
+    // „ŠIANDIEN!“ etiketė (stumiama šiek tiek į vidų, kad niekada neiškristų už krašto)
+    const bx = CX + (tPos.x - CX) * 0.64;
+    const by = CY + (tPos.y - CY) * 0.64;
+    const badge = svgEl('g', { class: 'today-badge' });
+    const badgeInner = svgEl('g', { transform: `translate(${bx.toFixed(1)} ${by.toFixed(1)})` });
+    badgeInner.appendChild(svgEl('rect', {
+      x: '-46', y: '-13', width: '92', height: '26', rx: '13',
+      fill: '#0b0520', stroke: '#4ade80', 'stroke-width': '2', filter: 'url(#softGlow)'
+    }));
+    const bText = svgEl('text', {
+      x: '0', y: '1', fill: '#fef08a',
+      'font-size': '12', 'font-weight': '900', 'letter-spacing': '0.08em',
+      'text-anchor': 'middle', 'dominant-baseline': 'central'
+    });
+    bText.textContent = 'ŠIANDIEN!';
+    badgeInner.appendChild(bText);
+    badge.appendChild(badgeInner);
+    els.fxLayer.appendChild(badge);
+    svgRefs.todayBadge = badge;
+
+    // Gėlės turo kibirkštis
+    const tourOrb = svgEl('circle', {
+      r: '7.5',
+      fill: '#fef08a',
+      opacity: '0',
+      filter: 'url(#goldGlow)'
+    });
+    els.fxLayer.appendChild(tourOrb);
+    svgRefs.tourOrb = tourOrb;
+  }
+
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function stopTour() {
+    state.tourTimers.forEach(clearTimeout);
+    state.tourTimers = [];
+    if (svgRefs.tourOrb) svgRefs.tourOrb.setAttribute('opacity', '0');
+  }
+
+  function startRound(n) {
+    stopTour();
+    clearTimeout(state.flashTimer);
+    clearTimeout(state.todayTimer);
+    svgRefs.todayBadge.classList.remove('show');
+    svgRefs.lanterns.forEach(({ g }) => g.classList.remove('flash-num', 'tap-bounce'));
+
+    state.round = n;
+    state.won = false;
+    state.busy = false;
+    state.mistakes = 0;
+    state.lit = Array(7).fill(false);
+
+    if (n === 1) {
+      state.target = 0;
+    } else if (n === 2) {
+      for (let i = 0; i < 4; i++) state.lit[i] = true;
+      state.target = 4;
+    } else if (n === 3) {
+      // Perėjimas per SEKMADIENĮ (6) auksiniu lanku į PIRMADIENĮ (0)
+      [2, 3, 4, 5].forEach(i => { state.lit[i] = true; });
+      state.target = 6;
+    } else {
+      let startIdx = Math.floor(Math.random() * 7);
+      if (startIdx === state.lastStart) startIdx = (startIdx + 2) % 7;
+      state.lastStart = startIdx;
+      state.lit[startIdx] = true;
+      state.target = (startIdx + 1) % 7;
+    }
+
+    state.order = shuffle([0, 1, 2, 3, 4, 5, 6]);
+    showWord(null, '—');
+    els.starsCount.textContent = String(state.stars);
+    render();
+  }
+
+  function showWord(dayIdx, customText = null, isPraise = false) {
+    const inner = els.wordInner;
+    inner.classList.remove('pop');
+
+    if (dayIdx !== null && dayIdx !== undefined) {
+      const d = DAYS[dayIdx];
+      inner.innerHTML = `<span style="color:${d.color}">${d.pre}</span><span class="word-suf">${d.suf}</span>`;
+    } else if (isPraise) {
+      inner.innerHTML = `<span class="word-praise">${customText}</span>`;
+    } else {
+      inner.innerHTML = `<span class="word-dash">${customText || '—'}</span>`;
+    }
+
+    void inner.offsetWidth;
+    inner.classList.add('pop');
+  }
+
+  function render() {
+    // 1. Rato taškeliai
+    const activeDot = Math.min(state.round, 4) - 1;
+    els.dots.forEach((dot, idx) => {
+      dot.classList.toggle('active', idx === activeDot);
+      dot.classList.toggle('done', idx < activeDot);
+    });
+
+    // 2. Žibintai ir žiedlapiai
+    const showNumbers = state.round === 1;
+    for (let i = 0; i < 7; i++) {
+      const lit = state.lit[i];
+      const isTarget = !state.won && state.target === i;
+      const { g, orb } = svgRefs.lanterns[i];
+
+      g.classList.toggle('lit', lit);
+      g.classList.toggle('target', isTarget);
+      g.classList.toggle('show-num', showNumbers);
+
+      if (lit) {
+        orb.style.fill = DAYS[i].color;
+        orb.style.stroke = '#ffffff';
+      } else {
+        orb.style.fill = '#170e36';
+        orb.style.stroke = isTarget ? DAYS[i].color : 'rgba(244, 236, 255, 0.25)';
+      }
+
+      const petal = svgRefs.petals[i];
+      petal.classList.toggle('lit', lit);
+      petal.style.transform = lit ? 'scale(1)' : 'scale(0.28)';
+    }
+
+    // 3. Gijos ir auksinis lankas
+    for (let i = 0; i < 7; i++) {
+      const bothLit = state.lit[i] && state.lit[(i + 1) % 7];
+      svgRefs.threads[i].classList.toggle('lit', bothLit);
+      if (i === 6) {
+        svgRefs.goldArrow.classList.toggle('lit', bothLit);
+      }
+    }
+
+    // 4. Pražydusi gėlė
+    svgRefs.flowerCore.classList.toggle('bloomed', state.won);
+
+    // 5. Apačios mygtukai arba NAUJAS RATAS
+    renderControls();
+  }
+
+  function renderControls() {
+    els.controls.innerHTML = '';
+
+    if (state.won) {
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'next-btn';
+      nextBtn.textContent = 'NAUJAS RATAS';
+      nextBtn.addEventListener('click', () => {
+        playTone(659.25, 'bell', 0.35);
+        startRound(state.round + 1);
+      });
+      els.controls.appendChild(nextBtn);
+      return;
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'day-grid';
+
+    state.order.forEach(dayIdx => {
+      const d = DAYS[dayIdx];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day-btn';
+      btn.dataset.day = String(dayIdx);
+
+      const isLit = state.lit[dayIdx];
+      if (isLit) {
+        btn.classList.add('is-lit');
+        btn.disabled = true;
+      } else if (state.mistakes >= 2 && dayIdx === state.target) {
+        btn.classList.add('hint-glow');
+      }
+
+      btn.innerHTML = `<span class="btn-pre">${d.pre}</span><span class="btn-suf">${d.suf}</span>`;
+      btn.addEventListener('click', () => onDayClick(dayIdx, btn));
+      grid.appendChild(btn);
+    });
+
+    els.controls.appendChild(grid);
+  }
+
+  function onDayClick(dayIdx, btnEl) {
+    ensureAudio();
+    if (state.busy || state.won || state.lit[dayIdx]) return;
+
+    if (dayIdx === state.target) {
+      handleCorrect(dayIdx, btnEl);
+    } else {
+      handleMistake(btnEl);
+    }
+  }
+
+  function handleCorrect(dayIdx, btnEl) {
+    state.busy = true;
+    state.mistakes = 0;
+
+    // Iškart švelniai pritemdome paspaustą mygtuką, kad būtų momentinis atsakas
+    btnEl.classList.add('is-lit');
+    btnEl.classList.remove('hint-glow');
+    btnEl.disabled = true;
+    clearTimeout(state.flashTimer);
+    svgRefs.lanterns.forEach(({ g }) => g.classList.remove('flash-num'));
+
+    flySpark(btnEl, dayIdx, () => {
+      state.lit[dayIdx] = true;
+      playTone(DAYS[dayIdx].freq, 'bell', 0.72);
+      showWord(dayIdx);
+      bounceLantern(dayIdx);
+
+      if (dayIdx === state.todayIdx) {
+        flashToday();
+      }
+
+      const nextIdx = (dayIdx + 1) % 7;
+      if (!state.lit[nextIdx]) {
+        state.target = nextIdx;
+        state.busy = false;
+        render();
+      } else {
+        state.target = null;
+        render();
+        setTimeout(() => {
+          state.busy = false;
+          handleWin();
+        }, 420);
+      }
+    });
+  }
+
+  function handleMistake(btnEl) {
+    state.mistakes += 1;
+    playTone(210, 'soft');
+
+    btnEl.classList.remove('wobble');
+    void btnEl.offsetWidth;
+    btnEl.classList.add('wobble');
+
+    // Ant laukiančio žibinto 1,2 s blyksteli jo eilės skaičius
+    if (state.target !== null) {
+      const targetLantern = svgRefs.lanterns[state.target].g;
+      targetLantern.classList.add('flash-num');
+      clearTimeout(state.flashTimer);
+      state.flashTimer = setTimeout(() => {
+        targetLantern.classList.remove('flash-num');
+      }, 1200);
+    }
+
+    // Po antros klaidos ant tos pačios dienos – šiltas auksinis pulsas teisingam mygtukui
+    if (state.mistakes >= 2 && state.target !== null) {
+      const rightBtn = els.controls.querySelector(`.day-btn[data-day="${state.target}"]`);
+      if (rightBtn && !rightBtn.disabled) {
+        rightBtn.classList.add('hint-glow');
+      }
+    }
+  }
+
+  function bounceLantern(dayIdx) {
+    const g = svgRefs.lanterns[dayIdx].g;
+    g.classList.remove('tap-bounce');
+    void g.offsetWidth;
+    g.classList.add('tap-bounce');
+    setTimeout(() => g.classList.remove('tap-bounce'), 280);
+  }
+
+  function sendWave(fromIdx) {
+    const arcEl = svgRefs.threads[fromIdx];
+    const len = arcEl.getTotalLength();
+    const dot = svgEl('circle', {
+      r: '5.5',
+      fill: DAYS[fromIdx].color,
+      filter: 'url(#softGlow)'
+    });
+    els.waveLayer.appendChild(dot);
+
+    const start = performance.now();
+    const dur = 360;
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - t, 2);
+      const pt = arcEl.getPointAtLength(len * ease);
+      dot.setAttribute('cx', pt.x.toFixed(1));
+      dot.setAttribute('cy', pt.y.toFixed(1));
+      dot.setAttribute('opacity', String(1 - t * 0.75));
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        dot.remove();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function onLanternTap(dayIdx) {
+    ensureAudio();
+    if (!state.lit[dayIdx]) return;
+    stopTour();
+    playTone(DAYS[dayIdx].freq, 'bell', 0.7);
+    showWord(dayIdx);
+    bounceLantern(dayIdx);
+    sendWave(dayIdx);
+  }
+
+  function handleWin() {
+    state.won = true;
+    state.stars += 1;
+    saveStars(state.stars);
+
+    playWinChord();
+    const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+    showWord(null, praise, true);
+    render();
+    flyStar(state.stars);
+  }
+
+  function onFlowerTap() {
+    ensureAudio();
+    if (!state.won) return;
+    stopTour();
+
+    const stepMs = 340;
+    svgRefs.tourOrb.setAttribute('opacity', '1');
+
+    for (let i = 0; i < 7; i++) {
+      const tid = setTimeout(() => {
+        if (!state.won) return;
+        playTone(DAYS[i].freq, 'bell', 0.65);
+        showWord(i);
+        bounceLantern(i);
+        sendWave(i);
+        svgRefs.tourOrb.setAttribute('cx', POS[i].x);
+        svgRefs.tourOrb.setAttribute('cy', POS[i].y);
+        svgRefs.tourOrb.setAttribute('fill', DAYS[i].color);
+      }, i * stepMs);
+      state.tourTimers.push(tid);
+    }
+
+    const endId = setTimeout(() => {
+      svgRefs.tourOrb.setAttribute('opacity', '0');
+    }, 7 * stepMs + 280);
+    state.tourTimers.push(endId);
+  }
+
+  function flashToday() {
+    playTone(880, 'star', 0.45, 0.12);
+    playTone(1174.66, 'star', 0.55, 0.24);
+    svgRefs.todayBadge.classList.add('show');
+    clearTimeout(state.todayTimer);
+    state.todayTimer = setTimeout(() => {
+      svgRefs.todayBadge.classList.remove('show');
+    }, 1500);
+  }
+
+  function flySpark(fromEl, toIdx, onArrive) {
+    const r1 = fromEl.getBoundingClientRect();
+    const r2 = svgRefs.lanterns[toIdx].orb.getBoundingClientRect();
+
+    const x0 = r1.left + r1.width / 2;
+    const y0 = r1.top + r1.height / 2;
+    const x2 = r2.left + r2.width / 2;
+    const y2 = r2.top + r2.height / 2;
+
+    // Lanko kontrolinis taškas į šoną ir aukštyn
+    const cx = (x0 + x2) / 2 + (x2 >= x0 ? -36 : 36);
+    const cy = Math.min(y0, y2) - 44;
+
+    const spark = document.createElement('div');
+    spark.className = 'fly-spark';
+    const color = DAYS[toIdx].color;
+    spark.style.background = `radial-gradient(circle, #ffffff 0%, ${color} 60%, transparent 100%)`;
+    spark.style.boxShadow = `0 0 18px ${color}`;
+    document.body.appendChild(spark);
+
+    const start = performance.now();
+    const dur = 330;
+
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const u = 1 - Math.pow(1 - t, 2.2);
+      const inv = 1 - u;
+      const x = inv * inv * x0 + 2 * inv * u * cx + u * u * x2;
+      const y = inv * inv * y0 + 2 * inv * u * cy + u * u * y2;
+      const sc = 1.2 - 0.35 * u;
+      spark.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(2)})`;
+
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        spark.remove();
+        onArrive();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function flyStar(targetCount) {
+    const r1 = svgRefs.flowerCore.getBoundingClientRect();
+    const r2 = els.starsBadge.getBoundingClientRect();
+
+    const x0 = r1.left + r1.width / 2;
+    const y0 = r1.top + r1.height / 2;
+    const x2 = r2.left + r2.width / 2;
+    const y2 = r2.top + r2.height / 2;
+    const cx = (x0 + x2) / 2 - 26;
+    const cy = Math.min(y0, y2) - 24;
+
+    const star = document.createElement('div');
+    star.className = 'fly-star';
+    star.textContent = '★';
+    document.body.appendChild(star);
+
+    const start = performance.now();
+    const dur = 640;
+
+    function step(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const u = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const inv = 1 - u;
+      const x = inv * inv * x0 + 2 * inv * u * cx + u * u * x2;
+      const y = inv * inv * y0 + 2 * inv * u * cy + u * u * y2;
+      const sc = 0.9 + Math.sin(u * Math.PI) * 0.55;
+      star.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(2)})`;
+
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        star.remove();
+        els.starsCount.textContent = String(targetCount);
+        els.starsBadge.classList.add('pop');
+        playTone(1046.5, 'star', 0.45);
+        playTone(1318.5, 'star', 0.5, 0.08);
+        setTimeout(() => els.starsBadge.classList.remove('pop'), 320);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function init() {
+    state.stars = loadStars();
+    els.starsCount.textContent = String(state.stars);
+    buildSky();
+    buildWheel();
+    startRound(1);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>

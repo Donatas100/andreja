@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>ANDRĖJOS SPALVŲ LOTOSAS</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #0b0520;
+      color: #f4ecff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      overflow-x: hidden;
+      letter-spacing: 2px;
+    }
+
+    /* VIRŠUTINĖ JUOSTA */
+    header {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px 12px;
+      z-index: 10;
+    }
+
+    .nuoroda-atgal {
+      color: #c084fc;
+      text-decoration: none;
+      font-size: 1.1rem;
+      font-weight: 800;
+      background: rgba(192, 132, 252, 0.12);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      padding: 8px 16px;
+      border-radius: 999px;
+      transition: background 0.2s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nuoroda-atgal:active {
+      transform: scale(0.96);
+      background: rgba(192, 132, 252, 0.25);
+    }
+
+    .zvaigzdziu-skaitiklis {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fbbf24;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .zvaigzdziu-skaitiklis.padidejo {
+      transform: scale(1.25);
+    }
+
+    /* PAGRINDINĖ ZONA */
+    main {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      flex-grow: 1;
+      justify-content: space-around;
+      position: relative;
+    }
+
+    /* KORTELĖ SU UŽRAŠU */
+    .uzduoties-kortele {
+      background: rgba(30, 16, 60, 0.7);
+      border: 2px solid rgba(192, 132, 252, 0.4);
+      box-shadow: 0 0 20px rgba(192, 132, 252, 0.2);
+      padding: 12px 28px;
+      border-radius: 999px;
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+      animation: pulsasRiba 3s infinite ease-in-out;
+      transition: transform 0.3s ease, border-color 0.3s;
+    }
+
+    .uzduoties-kortele span {
+      color: #67e8f9;
+    }
+
+    @keyframes pulsasRiba {
+      0%, 100% { border-color: rgba(192, 132, 252, 0.35); box-shadow: 0 0 15px rgba(192, 132, 252, 0.2); }
+      50% { border-color: rgba(103, 232, 249, 0.6); box-shadow: 0 0 25px rgba(103, 232, 249, 0.3); }
+    }
+
+    /* LOTOSAS (SVG) */
+    .lotoso-erdve {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg.lotosas-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 0 12px rgba(0,0,0,0.6));
+    }
+
+    .lotoso-lapelis {
+      transform-origin: 150px 150px;
+      transition: fill 0.5s ease, filter 0.5s ease, stroke 0.5s ease;
+      stroke-width: 1.5;
+    }
+
+    .lapelis-uzdarytas {
+      fill: #191036;
+      stroke: #3c246e;
+      animation: letaiMirkset 4s infinite ease-in-out;
+    }
+
+    @keyframes letaiMirkset {
+      0%, 100% { fill: #191036; }
+      50% { fill: #24164d; }
+    }
+
+    /* ŠERDIS */
+    .lotoso-serdis {
+      fill: #1b1138;
+      stroke: #4c2f8a;
+      stroke-width: 3;
+      transition: fill 0.6s ease, filter 0.6s ease;
+    }
+
+    .lotoso-serdis.zydi {
+      fill: #fef08a;
+      stroke: #fbbf24;
+      filter: drop-shadow(0 0 20px #fbbf24);
+      animation: pulsasSirdis 2s infinite ease-in-out;
+    }
+
+    @keyframes pulsasSirdis {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .lotosas-zydi-visi .lotoso-lapelis {
+      animation: svelnusZydejimas 3s infinite ease-in-out;
+    }
+
+    @keyframes svelnusZydejimas {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    /* LAŠŲ TINKLELIS */
+    .lasu-konteineris {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      justify-items: center;
+      align-items: center;
+      padding-bottom: 8px;
+    }
+
+    @media (max-width: 440px) {
+      .lasu-konteineris {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+      .lotoso-erdve {
+        width: 250px;
+        height: 250px;
+      }
+      .uzduoties-kortele {
+        font-size: 1.15rem;
+        padding: 10px 20px;
+      }
+    }
+
+    /* RASOS LAŠAS */
+    .rasos-lasas {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      outline: none;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4), inset 0 -6px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+    }
+
+    .rasos-lasas:active {
+      transform: scale(0.92);
+    }
+
+    /* LAŠO BLIZGESYS / GYVUMAS */
+    .rasos-lasas::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 14px;
+      width: 28px;
+      height: 14px;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 75%);
+      border-radius: 50%;
+      transform: rotate(-25deg);
+      pointer-events: none;
+    }
+
+    /* PAPILDOMA ATSPINDŽIO DĖMELĖ */
+    .rasos-lasas::before {
+      content: "";
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      width: 10px;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    /* SPECIALŪS LAŠAI: JUODA IR BALTA */
+    .rasos-lasas.spalva-juoda {
+      background-color: #18181b;
+      border: 3.5px solid #e2e8f0;
+      box-shadow: 0 0 16px rgba(226, 232, 240, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.2);
+    }
+
+    .rasos-lasas.spalva-balta {
+      background-color: #ffffff;
+      box-shadow: 0 0 22px rgba(255, 255, 255, 0.8), inset 0 -4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    /* LAŠŲ ANIMACIJOS */
+    .lasas-banguoja {
+      animation: zeleBanga 0.45s ease;
+    }
+
+    @keyframes zeleBanga {
+      0% { transform: scale(1, 1); }
+      25% { transform: scale(1.15, 0.85); }
+      50% { transform: scale(0.88, 1.12); }
+      75% { transform: scale(1.05, 0.95); }
+      100% { transform: scale(1, 1); }
+    }
+
+    /* PERGALĖS MYGTUKAS */
+    .mygtukas-zaisti-vel {
+      display: none;
+      background: linear-gradient(135deg, #c084fc, #9333ea);
+      color: #ffffff;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      padding: 18px 40px;
+      border: none;
+      border-radius: 999px;
+      box-shadow: 0 0 30px rgba(192, 132, 252, 0.6);
+      cursor: pointer;
+      animation: zaistiPulsas 1.6s infinite ease-in-out;
+    }
+
+    .mygtukas-zaisti-vel:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes zaistiPulsas {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(192, 132, 252, 0.5); }
+      50% { transform: scale(1.06); box-shadow: 0 0 40px rgba(192, 132, 252, 0.85); }
+    }
+
+    /* SKRIEJANTIS ŽIBURĖLIS */
+    .ziburelis {
+      position: fixed;
+      width: 18px;
+      height: 18px;
+      background: #fbbf24;
+      border-radius: 50%;
+      box-shadow: 0 0 18px #fbbf24, 0 0 30px #ffffff;
+      pointer-events: none;
+      z-index: 100;
+      transition: all 0.65s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- VIRŠUS -->
+  <header>
+    <a href="../" class="nuoroda-atgal">← ŽAIDIMAI</a>
+    <div id="skaitiklis" class="zvaigzdziu-skaitiklis">
+      ⭐ <span id="zvaigzdes-kiekis">0</span>
+    </div>
+  </header>
+
+  <!-- CENTRAS -->
+  <main>
+    <div id="kortele" class="uzduoties-kortele">
+      SPALVA: <span id="ieskoma-spalva">GELTONA</span>
+    </div>
+
+    <div class="lotoso-erdve">
+      <svg id="lotosas" class="lotosas-svg" viewBox="0 0 300 300">
+        <!-- 9 lotoso vainiklapiai, pasukti kas 40 laipsnių -->
+        <g id="vainiklapiai-grupe">
+          <!-- Lapeliai sugeneruojami JS -->
+        </g>
+        <!-- Lotoso šerdis -->
+        <circle id="serdis" class="lotoso-serdis" cx="150" cy="150" r="28" />
+        <circle cx="150" cy="150" r="14" fill="rgba(255,255,255,0.08)" />
+      </svg>
+    </div>
+
+    <!-- APAČIA: LAŠAI ARBA NAUJAS ŽAIDIMAS -->
+    <div id="lasu-vieta" class="lasu-konteineris">
+      <!-- 4 rasos lašai sugeneruojami JS -->
+    </div>
+
+    <button id="zaisti-vel-mygtukas" class="mygtukas-zaisti-vel" onclick="naujasZaidimas()">ŽAISTI VĖL</button>
+  </main>
+
+  <script>
+    /* SPALVŲ DUOMENYS */
+    const SPALVOS = [
+      { id: 'raudona', pavadinimas: 'RAUDONA', kodas: '#ef4444' },
+      { id: 'melyna', pavadinimas: 'MĖLYNA', kodas: '#3b82f6' },
+      { id: 'geltona', pavadinimas: 'GELTONA', kodas: '#eab308' },
+      { id: 'zalia', pavadinimas: 'ŽALIA', kodas: '#22c55e' },
+      { id: 'oranzine', pavadinimas: 'ORANŽINĖ', kodas: '#f97316' },
+      { id: 'violetine', pavadinimas: 'VIOLETINĖ', kodas: '#a855f7' },
+      { id: 'rozine', pavadinimas: 'ROŽINĖ', kodas: '#ec4899' },
+      { id: 'juoda', pavadinimas: 'JUODA', kodas: '#18181b', riba: true },
+      { id: 'balta', pavadinimas: 'BALTA', kodas: '#ffffff', svytejimas: true }
+    ];
+
+    /* ŽAIDIMO BŪSENA */
+    const busena = {
+      likusiosSpalvos: [],
+      dabartineSpalva: null,
+      atvertuSkaicius: 0,
+      arBlokuota: false,
+      zvaigzdes: 0
+    };
+
+    /* AUDIO KONTEKSTAS */
+    let audioCtx = null;
+    function gautiAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    /* GARSŲ GENERAVIMAS TIK WEB AUDIO */
+    function grotiGarsa(tipas) {
+      try {
+        const ctx = gautiAudio();
+        const dabar = ctx.currentTime;
+
+        if (tipas === 'klaida') {
+          // Ramus, minkštas medinis varpelis (180 Hz) be jokios bausmės pojūčio
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(180, dabar);
+          osc.frequency.exponentialRampToValueAtTime(110, dabar + 0.28);
+
+          gain.gain.setValueAtTime(0.3, dabar);
+          gain.gain.exponentialRampToValueAtTime(0.001, dabar + 0.28);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(dabar);
+          osc.stop(dabar + 0.3);
+        } else if (tipas === 'sekme') {
+          // Trys skaidrūs kylantys varpeliai: C5 (523Hz), E5 (659Hz), G5 (784Hz)
+          const tonai = [523.25, 659.25, 783.99];
+          tonai.forEach((f, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const startas = dabar + i * 0.08;
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, startas);
+
+            gain.gain.setValueAtTime(0.28, startas);
+            gain.gain.exponentialRampToValueAtTime(0.001, startas + 0.38);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(startas);
+            osc.stop(startas + 0.4);
+          });
+        } else if (tipas === 'pergale') {
+          // Džiaugsminga pabaigos arpedžio melodija: C5, E5, G5, C6
+          const dziaugsmas = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+          dziaugsmas.forEach((f, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const startas = dabar + i * 0.1;
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, startas);
+
+            gain.gain.setValueAtTime(0.32, startas);
+            gain.gain.exponentialRampToValueAtTime(0.001, startas + 0.6);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(startas);
+            osc.stop(startas + 0.65);
+          });
+        }
+      } catch (e) {
+        // Saugi tyla, jei garso palaikymas dar neleidžiamas
+      }
+    }
+
+    /* PAGALBINĖ ATSITIKTINUMO FUNKCIJA */
+    function maisytiMasyva(masyvas) {
+      const kopija = [...masyvas];
+      for (let i = kopija.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [kopija[i], kopija[j]] = [kopija[j], kopija[i]];
+      }
+      return kopija;
+    }
+
+    /* LOTOSO SVG SUKŪRIMAS */
+    function sukurtiLotosoLapelius() {
+      const grupe = document.getElementById('vainiklapiai-grupe');
+      grupe.innerHTML = '';
+
+      // 9 simetriški lotoso vainiklapiai aplink centrą (150, 150)
+      for (let i = 0; i < 9; i++) {
+        const kampas = i * 40;
+        const lapelis = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        // Grakštus smailėjantis vainiklapio kontūras
+        lapelis.setAttribute('d', 'M 150 150 C 130 90, 125 35, 150 15 C 175 35, 170 90, 150 150 Z');
+        lapelis.setAttribute('transform', `rotate(${kampas} 150 150)`);
+        lapelis.setAttribute('class', 'lotoso-lapelis lapelis-uzdarytas');
+        lapelis.setAttribute('id', `lapelis-${i}`);
+        grupe.appendChild(lapelis);
+      }
+    }
+
+    /* ŽVAIGŽDŽIŲ SKAITYMAS IR ATNAUJINIMAS */
+    function nuskaitytiZvaigzdes() {
+      const saugoma = localStorage.getItem('andrejai-stars');
+      busena.zvaigzdes = saugoma ? parseInt(saugoma, 10) || 0 : 0;
+      document.getElementById('zvaigzdes-kiekis').textContent = busena.zvaigzdes;
+    }
+
+    function pridetiZvaigzde(pradziaX, pradziaY) {
+      busena.zvaigzdes += 1;
+      localStorage.setItem('andrejai-stars', busena.zvaigzdes.toString());
+
+      // Šviesos žiburėlis, skriejantis į skaitiklį
+      const skaitiklisEl = document.getElementById('skaitiklis');
+      const skaitiklisRect = skaitiklisEl.getBoundingClientRect();
+      const taikinysX = skaitiklisRect.left + skaitiklisRect.width / 2;
+      const taikinysY = skaitiklisRect.top + skaitiklisRect.height / 2;
+
+      const ziburelis = document.createElement('div');
+      ziburelis.className = 'ziburelis';
+      ziburelis.style.left = (pradziaX || window.innerWidth / 2) + 'px';
+      ziburelis.style.top = (pradziaY || window.innerHeight / 2) + 'px';
+      document.body.appendChild(ziburelis);
+
+      // Skrydis
+      requestAnimationFrame(() => {
+        ziburelis.style.left = taikinysX + 'px';
+        ziburelis.style.top = taikinysY + 'px';
+        ziburelis.style.transform = 'scale(0.3)';
+        ziburelis.style.opacity = '0.6';
+      });
+
+      setTimeout(() => {
+        ziburelis.remove();
+        document.getElementById('zvaigzdes-kiekis').textContent = busena.zvaigzdes;
+        skaitiklisEl.classList.add('padidejo');
+        setTimeout(() => skaitiklisEl.classList.remove('padidejo'), 300);
+      }, 650);
+    }
+
+    /* ŽAIDIMO INICIALIZACIJA IR NAUJAS RATAS */
+    function naujasZaidimas() {
+      busena.likusiosSpalvos = maisytiMasyva(SPALVOS);
+      busena.atvertuSkaicius = 0;
+      busena.arBlokuota = false;
+
+      // Atstatyti UI
+      document.getElementById('kortele').innerHTML = 'SPALVA: <span id="ieskoma-spalva"></span>';
+      document.getElementById('zaisti-vel-mygtukas').style.display = 'none';
+      document.getElementById('lasu-vieta').style.display = 'grid';
+      document.getElementById('serdis').className.baseVal = 'lotoso-serdis';
+      document.getElementById('lotosas').classList.remove('lotosas-zydi-visi');
+
+      sukurtiLotosoLapelius();
+      sekantisRatas();
+    }
+
+    function sekantisRatas() {
+      if (busena.likusiosSpalvos.length === 0) {
+        baigtiZaidima();
+        return;
+      }
+
+      busena.dabartineSpalva = busena.likusiosSpalvos.pop();
+      const ieskomaEl = document.getElementById('ieskoma-spalva');
+      ieskomaEl.textContent = busena.dabartineSpalva.pavadinimas;
+
+      // Parinkti 4 variantus: 1 teisingas + 3 klaidingi iš visų 9 spalvų
+      const kitosSpalvos = SPALVOS.filter(s => s.id !== busena.dabartineSpalva.id);
+      const sumaisytosKitos = maisytiMasyva(kitosSpalvos).slice(0, 3);
+      const keturiPasirinkimai = maisytiMasyva([busena.dabartineSpalva, ...sumaisytosKitos]);
+
+      sugeneruotiLasus(keturiPasirinkimai);
+      busena.arBlokuota = false;
+    }
+
+    function sugeneruotiLasus(variantai) {
+      const konteineris = document.getElementById('lasu-vieta');
+      konteineris.innerHTML = '';
+
+      variantai.forEach(spalva => {
+        const lasas = document.createElement('button');
+        lasas.className = 'rasos-lasas';
+        lasas.setAttribute('type', 'button');
+        lasas.setAttribute('aria-label', spalva.pavadinimas);
+        lasas.style.backgroundColor = spalva.kodas;
+
+        if (spalva.riba) {
+          lasas.classList.add('spalva-juoda');
+        }
+        if (spalva.svytejimas) {
+          lasas.classList.add('spalva-balta');
+        }
+
+        // Lietimo / paspaudimo įvykis
+        const apdorotiPaspaudima = (e) => {
+          e.preventDefault();
+          paspaudeLasa(spalva, lasas, e);
+        };
+
+        lasas.addEventListener('click', apdorotiPaspaudima);
+        konteineris.appendChild(lasas);
+      });
+    }
+
+    /* LIETIMO APDOROJIMAS */
+    function paspaudeLasa(spalva, elementas, ivykis) {
+      if (busena.arBlokuota) return;
+
+      if (spalva.id === busena.dabartineSpalva.id) {
+        // TEISINGAS ATSAKYMAS
+        busena.arBlokuota = true;
+        grotiGarsa('sekme');
+
+        // Lapelio nudažymas
+        const lapelis = document.getElementById(`lapelis-${busena.atvertuSkaicius}`);
+        if (lapelis) {
+          lapelis.classList.remove('lapelis-uzdarytas');
+          lapelis.style.fill = spalva.kodas;
+          lapelis.style.stroke = spalva.riba ? '#e2e8f0' : (spalva.svytejimas ? '#ffffff' : spalva.kodas);
+          if (spalva.svytejimas) {
+            lapelis.style.filter = 'drop-shadow(0 0 10px rgba(255,255,255,0.9))';
+          } else if (!spalva.riba) {
+            lapelis.style.filter = `drop-shadow(0 0 10px ${spalva.kodas}88)`;
+          }
+        }
+
+        // Taško koordinatės žiburėliui
+        const rect = elementas.getBoundingClientRect();
+        const startX = rect.left + rect.width / 2;
+        const startY = rect.top + rect.height / 2;
+
+        elementas.style.transform = 'scale(0.8)';
+        elementas.style.opacity = '0.5';
+
+        pridetiZvaigzde(startX, startY);
+        busena.atvertuSkaicius++;
+
+        setTimeout(() => {
+          sekantisRatas();
+        }, 550);
+
+      } else {
+        // NETEISINGAS ATSAKYMAS - švelnus medinis tonas ir rami želė banga
+        grotiGarsa('klaida');
+        elementas.classList.remove('lasas-banguoja');
+        // Priverstinis reflow animacijos perkrovimui
+        void elementas.offsetWidth;
+        elementas.classList.add('lasas-banguoja');
+      }
+    }
+
+    /* PERGALĖ – VISI 9 VAINIKLAPIAI NUDAŽYTI */
+    function baigtiZaidima() {
+      busena.arBlokuota = true;
+      grotiGarsa('pergale');
+
+      document.getElementById('kortele').innerHTML = 'LOTOSAS PRAŽYDO!';
+      document.getElementById('serdis').className.baseVal = 'lotoso-serdis zydi';
+      document.getElementById('lotosas').classList.add('lotosas-zydi-visi');
+
+      document.getElementById('lasu-vieta').style.display = 'none';
+      document.getElementById('zaisti-vel-mygtukas').style.display = 'block';
+    }
+
+    /* PUSLAPIO PALEIDIMAS */
+    window.addEventListener('DOMContentLoaded', () => {
+      nuskaitytiZvaigzdes();
+      naujasZaidimas();
+
+      // AudioContext aktyvavimas po pirmo prisilietimo bet kur
+      const atrakintiGarsa = () => {
+        gautiAudio();
+        document.removeEventListener('pointerdown', atrakintiGarsa);
+      };
+      document.addEventListener('pointerdown', atrakintiGarsa);
+    });
+  </script>
+</body>
+</html>
