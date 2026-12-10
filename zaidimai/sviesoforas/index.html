@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ŠVIESOFORAS</title>
+<style>
+  :root{
+    --bg:#0b0520;
+    --fg:#f4ecff;
+    --violet:#c084fc;
+    --cyan:#67e8f9;
+    --green:#4ade80;
+    --rose:#fb7185;
+    --gold:#fbbf24;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:radial-gradient(ellipse at 70% 20%, #1a0e35 0%, #0b0520 55%, #060312 100%);
+    color:var(--fg);
+    font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    overflow:hidden;
+    touch-action:manipulation;
+  }
+  body{
+    display:flex;flex-direction:column;
+    height:100dvh;height:100vh;
+    padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom)) 14px;
+  }
+
+  /* TOP BAR */
+  .topbar{
+    display:flex;justify-content:space-between;align-items:center;
+    font-weight:800;letter-spacing:.5px;
+    font-size:clamp(14px,3.6vw,18px);
+    flex:0 0 auto;
+    z-index:20;
+  }
+  .topbar a{
+    color:var(--fg);text-decoration:none;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;
+    padding:8px 14px;
+    display:inline-flex;align-items:center;gap:6px;
+    transition:background .2s;
+  }
+  .topbar a:active{background:rgba(255,255,255,.14);}
+  .stars-badge{
+    background:rgba(251,191,36,.14);
+    border:1px solid rgba(251,191,36,.45);
+    border-radius:16px;
+    padding:8px 14px;
+    color:var(--gold);
+    display:inline-flex;align-items:center;gap:6px;
+    font-weight:800;
+  }
+  .stars-badge .num{color:var(--fg);}
+
+  /* STAGE */
+  .stage{
+    flex:1 1 auto;
+    display:flex;align-items:center;justify-content:center;
+    min-height:0;
+    padding:6px 0;
+    position:relative;
+  }
+  .scene-wrap{position:relative;width:100%;max-width:900px;height:100%;display:flex;align-items:center;justify-content:center;}
+  svg#scene{width:100%;height:100%;display:block;max-height:100%;}
+
+  /* BUTTONS */
+  .btn-row{
+    flex:0 0 auto;
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;
+    padding-top:8px;
+  }
+  .btn{
+    appearance:none;border:0;cursor:pointer;
+    min-height:96px;
+    border-radius:22px;
+    font-family:inherit;
+    font-weight:900;
+    letter-spacing:2px;
+    font-size:clamp(26px,7vw,34px);
+    color:#0b0520;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .16s ease, box-shadow .2s ease, filter .2s ease;
+    position:relative;
+    overflow:hidden;
+    user-select:none;
+  }
+  .btn::after{
+    content:"";position:absolute;inset:0;border-radius:22px;
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.0);
+    transition:box-shadow .25s;
+    pointer-events:none;
+  }
+  .btn[data-label="STOP"]{background:linear-gradient(180deg,#ff9db0,#fb7185);}
+  .btn[data-label="LAUK"]{background:linear-gradient(180deg,#ffd77a,#fbbf24);}
+  .btn[data-label="EIK"]{background:linear-gradient(180deg,#8ff0ab,#4ade80);}
+  .btn:active{transform:scale(.95);}
+  .btn.flash::after{box-shadow:inset 0 0 0 4px #fff3c4, 0 0 26px 6px rgba(251,191,36,.55);}
+  .btn.wrong-shake{animation:ws .32s ease;}
+  @keyframes ws{
+    0%{transform:scale(.94);} 35%{transform:scale(1.02);} 65%{transform:scale(.98);} 100%{transform:scale(1);}
+  }
+  .btn-row.dim .btn:not(.was-correct){filter:brightness(.55) saturate(.8);}
+  .btn-row.dim{pointer-events:none;}
+
+  /* star drop */
+  .star-fly{
+    position:absolute;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));
+    font-size:34px;pointer-events:none;z-index:30;
+    filter:drop-shadow(0 0 10px rgba(251,191,36,.8));
+    animation:none;
+  }
+
+  /* hint text */
+  .hint{
+    text-align:center;font-size:clamp(13px,3vw,16px);
+    color:rgba(244,236,255,.55);
+    letter-spacing:1px;font-weight:700;
+    padding-top:6px;height:0;overflow:visible;
+  }
+
+  @media (max-height:640px){
+    .btn{min-height:80px;font-size:clamp(22px,6.5vw,30px);}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="../">← ŽAIDIMAI</a>
+  <div class="stars-badge" id="starsBadge">⭐ <span class="num" id="starCount">0</span></div>
+</div>
+
+<div class="stage">
+  <div class="scene-wrap">
+    <svg id="scene" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-label="Naktinė gatvė su šviesoforu"></svg>
+  </div>
+</div>
+
+<div class="btn-row" id="btnRow">
+  <button class="btn" data-label="STOP">STOP</button>
+  <button class="btn" data-label="LAUK">LAUK</button>
+  <button class="btn" data-label="EIK">EIK</button>
+</div>
+
+<div class="star-fly" id="starFly" style="display:none;">⭐</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ PRIVALOMA LOGIKA ============ */
+  window.SVIESOFORAS_RULES = {
+    "RAUDONA": "STOP",
+    "GELTONA": "LAUK",
+    "ZALIA": "EIK",
+    "MASINA": "STOP"
+  };
+
+  const RULES = window.SVIESOFORAS_RULES;
+
+  /* ============ DUOMENYS ============ */
+  // Situacijų eilė: kiekviena situacija turi signalą ir ar yra mašinos
+  const ORDER = [
+    {sig:"RAUDONA", car:false},
+    {sig:"GELTONA", car:false},
+    {sig:"ZALIA",   car:false},
+    {sig:"ZALIA",   car:true},
+    {sig:"GELTONA", car:true},
+    {sig:"RAUDONA", car:false}
+  ];
+
+  // Teisingo atsakymo raktas priklauso nuo to, ar yra mašina
+  function correctKey(sit){
+    if(sit.car) return RULES["MASINA"]; // STOP
+    return RULES[sit.sig];
+  }
+
+  const BTNS = ["STOP","LAUK","EIK"];
+  const REFLECT = {RAUDONA:180, GELTONA:120, ZALIA:70};
+
+  /* ============ BŪSENA ============ */
+  const S = {
+    idx: 0,
+    inArow: 0,
+    stars: 0,
+    busy: false,
+    greeted: false,
+    blossoms: 0,
+    carOn: false
+  };
+
+  const STORAGE_KEY = "andrejai-stars";
+
+  /* ============ DOM ============ */
+  const svg = document.getElementById('scene');
+  const btnRow = document.getElementById('btnRow');
+  const starCountEl = document.getElementById('starCount');
+  const starFly = document.getElementById('starFly');
+
+  /* ============ WEB AUDIO ============ */
+  let audioCtx = null;
+  function ensureAudio(){
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audioCtx=null; }
+    }
+    if(audioCtx && audioCtx.state==="suspended"){ audioCtx.resume(); }
+  }
+  function tone(freq, dur){
+    ensureAudio();
+    if(!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    // ramus apvalkalas
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.22, t0 + Math.min(0.02,dur*0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  /* ============ localStorage ============ */
+  function loadStars(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const n = parseInt(raw,10);
+      if(!isNaN(n) && n>=0) S.stars = n;
+    }catch(e){}
+    starCountEl.textContent = S.stars;
+  }
+  function saveStars(){
+    try{ localStorage.setItem(STORAGE_KEY, String(S.stars)); }catch(e){}
+  }
+
+  /* ============ SCENE BUILD ============ */
+  // SVG namespace
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    const e = document.createElementNS(NS, tag);
+    if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  // Helpers for gradients etc.
+  let defs, gfx = {};
+
+  function buildSVG(){
+    svg.innerHTML = "";
+    defs = el("defs");
+
+    // background gradient (night garden)
+    const bgGrad = el("linearGradient",{id:"bgG",x1:"0",y1:"0",x2:"0",y2:"1"});
+    bgGrad.appendChild(el("stop",{offset:"0", "stop-color":"#170b2e"}));
+    bgGrad.appendChild(el("stop",{offset:"0.6","stop-color":"#120a26"}));
+    bgGrad.appendChild(el("stop",{offset:"1","stop-color":"#0a0520"}));
+    defs.appendChild(bgGrad);
+
+    // asphalt
+    const asph = el("linearGradient",{id:"asphG",x1:"0",y1:"0",x2:"0",y2:"1"});
+    asph.appendChild(el("stop",{offset:"0","stop-color":"#241832"}));
+    asph.appendChild(el("stop",{offset:"1","stop-color":"#100612"}));
+    defs.appendChild(asph);
+
+    // wet reflection radial
+    const refl = el("radialGradient",{id:"reflG",cx:"0.5",cy:"0.2",r:"0.8"});
+    refl.appendChild(el("stop",{offset:"0","stop-color":"#fff","stop-opacity":"1"}));
+    refl.appendChild(el("stop",{offset:"1","stop-color":"#fff","stop-opacity":"0"}));
+    defs.appendChild(refl);
+
+    // signal glows
+    function glowGrad(id, color){
+      const g = el("radialGradient",{id:id, cx:"0.5", cy:"0.5", r:"0.5"});
+      g.appendChild(el("stop",{offset:"0","stop-color":color,"stop-opacity":"0.95"}));
+      g.appendChild(el("stop",{offset:"1","stop-color":color,"stop-opacity":"0"}));
+      return g;
+    }
+    defs.appendChild(glowGrad("glowR","#ff6b8a"));
+    defs.appendChild(glowGrad("glowY","#ffd966"));
+    defs.appendChild(glowGrad("glowG","#59f7a8"));
+
+    // car gradient
+    const carG = el("linearGradient",{id:"carG",x1:"0",y1:"0",x2:"0",y2:"1"});
+    carG.appendChild(el("stop",{offset:"0","stop-color":"#6a5c92"}));
+    carG.appendChild(el("stop",{offset:"1","stop-color":"#221a3d"}));
+    defs.appendChild(carG);
+
+    // lamp warm
+    const lampG = el("radialGradient",{id:"lampG",cx:"0.5",cy:"0.5",r:"0.5"});
+    lampG.appendChild(el("stop",{offset:"0","stop-color":"#fff0a8","stop-opacity":"0.9"}));
+    lampG.appendChild(el("stop",{offset:"1","stop-color":"#ffd966","stop-opacity":"0"}));
+    defs.appendChild(lampG);
+
+    // shadow blur filter for car shadow & soft things
+    const blur = el("filter",{id:"softBlur",x:"-20%",y:"-20%",width:"140%",height:"140%"});
+    blur.appendChild(el("feGaussianBlur",{stdDeviation:"6"}));
+    defs.appendChild(blur);
+    const blur2 = el("filter",{id:"softBlur2",x:"-40%",y:"-40%",width:"180%",height:"180%"});
+    blur2.appendChild(el("feGaussianBlur",{stdDeviation:"12"}));
+    defs.appendChild(blur2);
+
+    svg.appendChild(defs);
+
+    // BACKGROUND
+    const bg = el("rect",{x:0,y:0,width:800,height:500,fill:"url(#bgG)"});
+    svg.appendChild(bg);
+
+    // ground plane: sidewalk + asphalt
+    const sidewalk = el("rect",{x:0,y:380,width:800,height:40,fill:"#2a1c46"});
+    svg.appendChild(sidewalk);
+    const curb = el("rect",{x:0,y:380,width:800,height:6,fill:"#3d2a63"});
+    svg.appendChild(curb);
+
+    const road = el("rect",{x:0,y:386,width:800,height:114,fill:"url(#asphG)"});
+    svg.appendChild(road);
+
+    // reflection layer (wet asphalt glow) – below crosswalk stripes
+    gfx.reflect = el("rect",{x:0,y:386,width:800,height:114,fill:"#fff","fill-opacity":0,"filter":"url(#softBlur2)"});
+    svg.appendChild(gfx.reflect);
+
+    // crosswalk stripes
+    const stripes = el("g",{id:"stripes"});
+    gfx.stripes = [];
+    const stripeY0 = 400, stripeY1 = 490, stripeH = stripeY1 - stripeY0;
+    const nStripes = 6;
+    const stripeW = 22;
+    const gap = 96;
+    const startX = 340;
+    for(let i=0;i<nStripes;i++){
+      const x = startX + i*(stripeW + gap/2) + i*(gap/2*0) + i*( (560-stripeW)/ (nStripes-1) );
+      // simpler: evenly spread
+      const sx = 320 + i*14;
+      const st = el("rect",{x:sx, y:stripeY0, width:18, height:stripeH,
+        fill:"#f4ecff","fill-opacity":0.22, rx:2,
+        style:"transition: fill-opacity .5s ease, opacity .5s ease"});
+      stripes.appendChild(st);
+      gfx.stripes.push(st);
+    }
+    svg.appendChild(stripes);
+
+    // Sidewalk yellow line
+    const yellowLine = el("rect",{x:0,y:382,width:800,height:3,fill:"#fbbf24","fill-opacity":0.35});
+    svg.appendChild(yellowLine);
+
+    // LEFT TREE
+    const tree = el("g",{id:"tree"});
+    // trunk
+    tree.appendChild(el("rect",{x:60,y:300,width:22,height:80,fill:"#3f2b57",rx:4}));
+    // canopy base
+    const canopy = el("ellipse",{cx:71, cy:250, rx:70, ry:70, fill:"#2f2350"});
+    tree.appendChild(canopy);
+    tree.appendChild(el("ellipse",{cx:50, cy:220, rx:45, ry:45, fill:"#3a2a60"}));
+    tree.appendChild(el("ellipse",{cx:95, cy:225, rx:42, ry:42, fill:"#3a2a60"}));
+    tree.appendChild(el("ellipse",{cx:71, cy:200, rx:40, ry:40, fill:"#443066"}));
+    gfx.tree = tree;
+    gfx.blossomLayer = el("g",{id:"blossomLayer"});
+    tree.appendChild(gfx.blossomLayer);
+    svg.appendChild(tree);
+
+    // RIGHT LAMP POST
+    const lamp = el("g",{id:"lampGroup"});
+    lamp.appendChild(el("rect",{x:720,y:210,width:8,height:172,fill:"#241a3d",rx:3}));
+    lamp.appendChild(el("rect",{x:706,y:200,width:36,height:10,fill:"#241a3d",rx:4}));
+    // lamp head
+    const lampHead = el("ellipse",{id:"lampHead",cx:724,cy:202,rx:12,ry:10,fill:"#3a2a5f"});
+    lamp.appendChild(lampHead);
+    gfx.lampGlow = el("ellipse",{id:"lampGlow",cx:724,cy:202,rx:70,ry:70,fill:"url(#lampG)","fill-opacity":0.35});
+    lamp.appendChild(gfx.lampGlow);
+    gfx.lampHead = lampHead;
+    svg.appendChild(lamp);
+
+    // TRAFFIC LIGHT POLE (center-ish, in front of crosswalk left side)
+    const pole = el("g",{id:"poleG"});
+    // pole stand
+    pole.appendChild(el("rect",{x:238,y:150,width:10,height:230,fill:"#1a1230",rx:4}));
+    // base
+    pole.appendChild(el("rect",{x:230,y:372,width:26,height:10,fill:"#1a1230",rx:4}));
+    // head box
+    pole.appendChild(el("rect",{x:218,y:120,width:50,height:120,fill:"#100820",rx:12}));
+    pole.appendChild(el("rect",{x:218,y:120,width:50,height:120,fill:"none",stroke:"#3a2a5f","stroke-width":2,rx:12}));
+
+    // three circles
+    const circleInfo = [
+      {key:"RAUDONA", cy:150, baseColor:"#4a2535", onColor:"#ff6b8a", glow:"glowR"},
+      {key:"GELTONA", cy:180, baseColor:"#4a3f20", onColor:"#ffd966", glow:"glowY"},
+      {key:"ZALIA",   cy:210, baseColor:"#254032", onColor:"#59f7a8", glow:"glowG"}
+    ];
+    gfx.circles = {};
+    gfx.glows = {};
+    circleInfo.forEach(info=>{
+      const c = el("circle",{cx:243, cy:info.cy, r:15, fill:info.baseColor,
+        style:"transition: fill .4s ease, filter .4s ease"});
+      gfx.circles[info.key] = c;
+      pole.appendChild(c);
+      // glow (hidden by default)
+      const gl = el("circle",{cx:270, cy:info.cy, r:0, fill:"url(#"+info.glow+")",
+        "fill-opacity":0, style:"transition: r .5s ease, fill-opacity .5s ease"});
+      gfx.glows[info.key] = {node:gl, color:info.onColor};
+      pole.appendChild(gl);
+    });
+    svg.appendChild(pole);
+
+    // CAR GROUP
+    const car = el("g",{id:"car", transform:"translate(0,0)", opacity:0});
+    // shadow under car (on road)
+    const carShadow = el("ellipse",{cx:0,cy:0,rx:60,ry:8,fill:"#000","fill-opacity":0.5, filter:"url(#softBlur)"});
+    gfx.carShadow = carShadow;
+    car.appendChild(carShadow);
+    // body
+    const bodyPath = "M -55 12 L -55 0 Q -55 -8 -40 -10 L -6 -16 L 6 -26 Q 12 -32 24 -32 L 40 -32 Q 50 -32 52 -24 L 56 -12 Q 58 -8 58 0 L 58 12 Z";
+    car.appendChild(el("path",{d:bodyPath, fill:"url(#carG)", stroke:"#8a7ab8","stroke-width":1.5}));
+    // windows
+    car.appendChild(el("path",{d:"M -8 -14 L 4 -22 Q 10 -28 22 -28 L 30 -28 L 26 -14 Z", fill:"#3f4a72","fill-opacity":0.8}));
+    // wheels
+    car.appendChild(el("circle",{cx:-34,cy:14,r:9, fill:"#0d0810"}));
+    car.appendChild(el("circle",{cx:34,cy:14,r:9, fill:"#0d0810"}));
+    // headlight
+    car.appendChild(el("circle",{cx:-56,cy:-6,r:8, fill:"#fff6c9","fill-opacity":0.9}));
+    // headlight beam
+    gfx.carBeam = el("polygon",{points:"-56,-6 -140,-40 -140,30", fill:"#fff6c9","fill-opacity":0.12});
+    car.appendChild(gfx.carBeam);
+    gfx.car = car;
+    svg.appendChild(car);
+  }
+
+  /* ============ SIGNAL ============ */
+  function setSignal(key){
+    // turn all off (base)
+    const base = {
+      RAUDONA: "#4a2535",
+      GELTONA: "#4a3f20",
+      ZALIA:   "#254032"
+    };
+    const onColors = {
+      RAUDONA: "#ff6b8a",
+      GELTONA: "#ffd966",
+      ZALIA:   "#59f7a8"
+    };
+    for(const k in gfx.circles){
+      gfx.circles[k].setAttribute("fill", k===key ? onColors[k] : base[k]);
+      gfx.circles[k].style.filter = (k===key) ? "drop-shadow(0 0 8px "+onColors[k]+")" : "none";
+    }
+    // glows
+    for(const k in gfx.glows){
+      const g = gfx.glows[k];
+      if(k===key){
+        g.node.setAttribute("fill-opacity", 0.55);
+        g.node.setAttribute("r", 40);
+      }else{
+        g.node.setAttribute("fill-opacity", 0);
+        g.node.setAttribute("r", 0);
+      }
+    }
+    // reflection on wet asphalt
+    const reflColor = (key==="RAUDONA") ? "#ff6b8a" : (key==="GELTONA") ? "#ffd966" : "#59f7a8";
+    const reflLen = REFLECT[key] || 100;
+    gfx.reflect.setAttribute("fill", reflColor);
+    gfx.reflect.setAttribute("fill-opacity", 0.18);
+    // reflection is a rectangle whose height represents length toward viewer
+    gfx.reflect.setAttribute("y", 386);
+    gfx.reflect.setAttribute("height", Math.min(114, reflLen*0.6));
+    gfx.reflect.setAttribute("opacity", 1);
+    // position under crosswalk / light
+    gfx.reflect.setAttribute("x", 240 - 40);
+    gfx.reflect.setAttribute("width", 160);
+  }
+
+  /* ============ CAR ============ */
+  function showCar(visible){
+    S.carOn = visible;
+    if(visible){
+      gfx.car.setAttribute("opacity", 1);
+      // position car on right side of crosswalk, facing left
+      gfx.car.setAttribute("transform", "translate(620,430)");
+    } else {
+      // if car was visible, animate it passing, then leave shadow
+      if(S.carOn && !visible){} // handled in nextSituation driving
+    }
+  }
+
+  // Drive car across (only when safe: green, no car situation -> transition)
+  // This is called when moving FROM a ZALIA+car situation TO something else? 
+  // Spec: "juda perėja tik kai žalia ir jos nėra – judesys įrodo, kad kelias laisvas"
+  // So: when car was visible (parked) and we move to a new situation where car is NOT shown,
+  // OR when we go from car:true to car:false at a green? 
+  // Simplest: whenever transitioning FROM a car:false ZALIA situation, no car to drive.
+  // According to plan: "MAŠINOS judesys: ... juda perėja tik kai žalia ir jos nėra"
+  // That means: at the moment we PRESS correct on a green-without-car situation, the car drives across AFTER we leave? 
+  // Re-reading: "Po mašinos judesio ant asfalto lieka šiltas ratų šešėlis"
+  // The ZALIA+car situation: car is PARKED. When we move forward to GELTONA+car, car drifts away? 
+  // The spec says: "MAŠINA sustingusi prie raudonos/geltonos; juda perėja tik kai žalia ir jos nėra"
+  // So: car appears frozen at red/yellow with car; when going to a green-no-car situation, car passes.
+  // Interpretation: transitions to a "ZALIA, car:false" state trigger a drive-by.
+
+  function driveCarAway(){
+    // animate car passing across (right to left across crosswalk)
+    const startX = 620;
+    const endX = 60;
+    const dur = 850;
+    const t0 = performance.now();
+    gfx.car.setAttribute("opacity", 1);
+    gfx.car.setAttribute("transform", "translate("+startX+",430)");
+    gfx.carShadow.setAttribute("opacity", 0); // shadow under car while moving is subtler
+    function step(now){
+      const p = Math.min(1, (now-t0)/dur);
+      // ease in-out
+      const e = p<0.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2;
+      const x = startX + (endX-startX)*e;
+      gfx.car.setAttribute("transform", "translate("+x+",430)");
+      if(p<1){
+        requestAnimationFrame(step);
+      }else{
+        // fade car out
+        gfx.car.setAttribute("opacity", 0);
+        // leave wheel shadow on asphalt, slowly fading
+        leaveWheelShadow(endX+0+34); // rear wheel position
+        S.carOn = false;
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function leaveWheelShadow(x){
+    const shadow = el("ellipse",{cx:x,cy:432,rx:26,ry:5,fill:"#000","fill-opacity":0.35,filter:"url(#softBlur)"});
+    svg.appendChild(shadow);
+    // fade over ~2s
+    shadow.style.transition = "opacity 2s ease";
+    requestAnimationFrame(()=>{ shadow.style.opacity = "0"; });
+    setTimeout(()=>{ if(shadow.parentNode) shadow.parentNode.removeChild(shadow); }, 2400);
+  }
+
+  /* ============ CROSSWALK GLOW ============ */
+  function setCrosswalkSafe(safe){
+    gfx.stripes.forEach(st=>{
+      st.setAttribute("fill-opacity", safe ? 0.55 : 0.22);
+    });
+  }
+
+  /* ============ LAMP GREETING ============ */
+  function gfBump(){
+    if(S.greeted) return;
+    S.greeted = true;
+    const g = gfx.lampGlow;
+    const orig = g.getAttribute("fill-opacity");
+    let count = 0;
+    const seq = [0.7, 0.1, 0.7, 0.1, 0.35];
+    function step(){
+      if(count >= seq.length){
+        g.setAttribute("fill-opacity", "0.35");
+        return;
+      }
+      g.setAttribute("fill-opacity", String(seq[count]));
+      count++;
+      setTimeout(step, 260);
+    }
+    step();
+  }
+
+  /* ============ SIGNAL BUMP (wrong answer warm pulse) ============ */
+  function blinkLamp(){
+    // Find current signal circle and gently pulse it (no flashing)
+    const sig = ORDER[S.idx].sig;
+    const c = gfx.circles[sig];
+    if(!c) return;
+    const gl = gfx.glows[sig];
+    const r0 = gl.node.getAttribute("r");
+    const fo0 = gl.node.getAttribute("fill-opacity");
+    let step = 0;
+    const seq = [
+      {r:48, fo:0.75},
+      {r:40, fo:0.55},
+      {r:44, fo:0.65},
+      {r:40, fo:0.55}
+    ];
+    function tick(){
+      if(step >= seq.length){
+        gl.node.setAttribute("r", r0);
+        gl.node.setAttribute("fill-opacity", fo0);
+        return;
+      }
+      gl.node.setAttribute("r", seq[step].r);
+      gl.node.setAttribute("fill-opacity", seq[step].fo);
+      step++;
+      setTimeout(tick, 180);
+    }
+    tick();
+  }
+
+  /* ============ BLOSSOM ============ */
+  function growBlossom(){
+    // determine position on tree canopy
+    const cx = 71, cy = 250;
+    const spots = [
+      {x:45, y:210}, {x:95, y:215}, {x:70, y:195},
+      {x:55, y:235}, {x:88, y:240}, {x:71, y:225},
+      {x:40, y:255}, {x:100, y:260}, {x:70, y:265}
+    ];
+    const spot = spots[S.blossoms % spots.length];
+    const bloom = el("g",{opacity:0});
+    // petals
+    for(let i=0;i<5;i++){
+      const a = (Math.PI*2/5)*i - Math.PI/2;
+      const px = Math.cos(a)*5;
+      const py = Math.sin(a)*5;
+      bloom.appendChild(el("ellipse",{cx:px,cy:py,rx:4.5,ry:4.5,fill:"#ff9ecd"}));
+    }
+    bloom.appendChild(el("circle",{cx:0,cy:0,r:2.5,fill:"#fbbf24"}));
+    bloom.setAttribute("transform", "translate("+spot.x+","+spot.y+") scale(0.3)");
+    bloom.style.transition = "opacity .6s ease, transform .6s ease";
+    gfx.blossomLayer.appendChild(bloom);
+    requestAnimationFrame(()=>{
+      bloom.setAttribute("opacity",1);
+      bloom.setAttribute("transform", "translate("+spot.x+","+spot.y+") scale(1)");
+    });
+    S.blossoms++;
+  }
+
+  /* ============ STAR DROP ============ */
+  function dropStar(){
+    starCountEl.textContent = S.stars;
+    // animate star falling from center into lower-right badge area
+    starFly.style.display = "block";
+    const target = document.getElementById("starsBadge");
+    const rect = target.getBoundingClientRect();
+    const startX = window.innerWidth/2;
+    const startY = window.innerHeight*0.35;
+    // Use CSS transform animation via JS keyframes
+    const dx = rect.left + rect.width/2 - startX;
+    const dy = rect.top + rect.height/2 - startY;
+    starFly.style.left = startX+"px";
+    starFly.style.top = startY+"px";
+    starFly.style.right = "auto";
+    starFly.style.bottom = "auto";
+    starFly.style.position = "fixed";
+    starFly.style.transition = "none";
+    starFly.style.transform = "translate(-50%,-50%) scale(1.4)";
+    starFly.style.opacity = "1";
+    // arc: use requestAnimationFrame for smooth arc
+    const dur = 700;
+    const t0 = performance.now();
+    // control point for arc (up a bit then down)
+    const cx = startX + dx*0.6;
+    const cy = Math.min(startY, rect.top) - 60;
+    function step(now){
+      const p = Math.min(1, (now-t0)/dur);
+      const e = p*p*(3-2*p); // smooth
+      // quadratic bezier
+      const bx = startX + dx*e;
+      const by = startY + dy*e;
+      // simple arc lift
+      const q = Math.sin(e*Math.PI)* -50;
+      const px = startX + (bx-startX);
+      const py = startY + (by-startY) + q*0 ;
+      // real quadratic bezier between start, control(cx,cy), end
+      const u = e;
+      const x = (1-u)*(1-u)*startX + 2*(1-u)*u*cx + u*u*(startX+dx);
+      const y = (1-u)*(1-u)*startY + 2*(1-u)*u*cy + u*u*(startY+dy);
+      starFly.style.left = x+"px";
+      starFly.style.top = y+"px";
+      starFly.style.transform = "translate(-50%,-50%) scale("+(1.4 - 0.7*e)+") rotate("+(e*240)+"deg)";
+      if(p<1){
+        requestAnimationFrame(step);
+      }else{
+        starFly.style.opacity = "0";
+        setTimeout(()=>{ starFly.style.display="none"; }, 200);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ============ ANSWER ============ */
+  function answer(label){
+    if(S.busy) return;
+    ensureAudio();
+    const sit = ORDER[S.idx];
+    const correct = correctKey(sit);
+    const btn = btnRow.querySelector('[data-label="'+label+'"]');
+    if(label === correct){
+      correctHandler(btn);
+    } else {
+      wrongHandler(btn);
+    }
+  }
+
+  function correctHandler(btn){
+    // visual on button
+    btn.classList.add("flash","was-correct");
+    tone(880, 0.08);
+    // star
+    S.stars++;
+    saveStars();
+    dropStar();
+    // in a row
+    S.inArow++;
+    if(S.inArow > 0 && S.inArow % 5 === 0){
+      growBlossom();
+    }
+    // lock
+    S.busy = true;
+    btnRow.classList.add("dim");
+    setTimeout(()=>{
+      btn.classList.remove("flash");
+      // fade buttons back
+      btn.classList.remove("was-correct");
+      nextSituation();
+    }, 600);
+  }
+
+  function wrongHandler(btn){
+    // gentle bounce + dull tone, nothing changes
+    btn.classList.add("wrong-shake");
+    tone(220, 0.12);
+    blinkLamp();
+    setTimeout(()=>{ btn.classList.remove("wrong-shake"); }, 340);
+    // no state change, no busy
+  }
+
+  /* ============ NEXT SITUATION ============ */
+  function nextSituation(){
+    S.idx = (S.idx + 1) % ORDER.length;
+    const sit = ORDER[S.idx];
+
+    // Determine car state
+    const hasCar = sit.car;
+
+    // If we are entering a green-without-car situation, the road becomes definitively safe (car drives away if present previously?)
+    // Actually spec: car moves only when green and it is not there.
+    // So when entering a ZALIA, car:false situation, IF a car was parked before, it drives away.
+    // But per ORDER: the ZALIA (car:false) comes BEFORE ZALIA+car. So no parked car before. 
+    // However, we might have a parked car from GELTONA+car before cycling to RAUDONA. At RAUDONA car is false, so car should be gone.
+    // Simplest rule: show car only if sit.car is true. If sit.car is false and previously car was shown, drive away.
+    const wasCar = S.carOn;
+    setSignal(sit.sig);
+    // Crosswalk safe when green and no car
+    const isSafe = (sit.sig === "ZALIA" && !hasCar);
+    setCrosswalkSafe(isSafe);
+
+    // If we're entering a green-no-car and a car was previously parked, drive it away.
+    // Also if the previous situation had a car and current doesn't (any non-car), hide it.
+    if(hasCar){
+      // show parked car
+      gfx.car.setAttribute("opacity", 1);
+      gfx.car.setAttribute("transform", "translate(620,430)");
+      S.carOn = true;
+    } else {
+      if(wasCar && sit.sig === "ZALIA"){
+        // car was parked and now gone - let it drive away only when road is green and clear
+        gfx.car.setAttribute("opacity", 1);
+        gfx.car.setAttribute("transform", "translate(620,430)");
+        S.carOn = false;
+        driveCarAway();
+      } else {
+        gfx.car.setAttribute("opacity", 0);
+        S.carOn = false;
+      }
+    }
+
+    // unlock buttons
+    S.busy = false;
+    btnRow.classList.remove("dim");
+    btnRow.querySelectorAll('.btn').forEach(b=>{
+      b.classList.remove("flash","was-correct","wrong-shake");
+    });
+  }
+
+  /* ============ INIT ============ */
+  function init(){
+    buildSVG();
+    loadStars();
+    // start with first situation (index 0)
+    S.idx = -1; // so nextSituation() moves to 0
+    nextSituation();
+    // greet
+    setTimeout(gfBump, 400);
+  }
+
+  // Wire buttons
+  btnRow.querySelectorAll('.btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      answer(btn.getAttribute('data-label'));
+    });
+  });
+
+  // Prevent double-tap zoom / accidental scroll
+  document.addEventListener('touchstart', e=>{}, {passive:true});
+
+  // Boot after layout ready
+  if(document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  // Expose some state for testing
+  window.SVIESOFORAS_STATE = S;
+
+})();
+</script>
+</body>
+</html>
