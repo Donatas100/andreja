@@ -39,6 +39,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 
 /* ——— scena ——— */
 .scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#0b0520}
+.sky-draw{
+  position:fixed;inset:0;z-index:5;width:100%;height:100%;
+  pointer-events:none;touch-action:none;
+}
+.sky-flash{
+  position:fixed;inset:0;z-index:6;pointer-events:none;
+  background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),
+    rgba(167,139,250,.55) 0%,rgba(103,232,249,.28) 28%,rgba(124,58,237,.12) 52%,transparent 72%);
+  opacity:0;transition:opacity .28s ease;
+}
+.sky-flash.on{opacity:1;transition:opacity .08s ease}
 .hero-art{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;object-position:12% 68%;
@@ -471,6 +482,7 @@ body.thirds .veil{background:
   *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
   .fairy{display:none}
   .mp-disc{animation:none!important;will-change:auto}
+  .sky-flash{transition-duration:.05s!important}
 }
 @media (prefers-contrast:more){
   .orbit-rings ellipse,.mp-disc,.world-ball svg circle{stroke-width:2px}
@@ -486,6 +498,8 @@ body.thirds .veil{background:
   <div class="fairies" id="fairies"></div>
   <div class="veil"></div>
 </div>
+<canvas class="sky-draw" id="skyDraw" aria-hidden="true"></canvas>
+<div class="sky-flash" id="skyFlash" aria-hidden="true"></div>
 
 <div class="topbar">
   <div class="top-left">
@@ -582,7 +596,7 @@ body.thirds .veil{background:
     @media (max-width:820px){ .nojs-btn{left:66%;top:calc(42% + 100px)} }
     @media (max-width:420px){ .nojs-btn{left:64%;top:calc(44% + 90px)} }
   </style>
-  <a class="nojs-btn" href="https://www.andreja.online/zaidimai/">PASIRINK ŽAIDIMĄ</a>
+  <a class="nojs-btn" href="/#meniu">PASIRINK ŽAIDIMĄ</a>
 </noscript>
 
 <script>
@@ -1662,7 +1676,7 @@ function buildMenu(){
     const el = isInternal ? document.createElement('button') : document.createElement('a');
     el.className='mplanet';
     if(isInternal){ el.type='button'; }
-    else { el.href=g.url; el.target='_blank'; el.rel='noopener'; }
+    else { el.href=g.url; }
     el.style.setProperty('--pearl', ring.c1);
     el.style.setProperty('--pearl2', ring.c2);
     // Gyvas judesys: skirtingas ritmas / fazė kiekvienai perlai
@@ -2398,12 +2412,265 @@ window.addEventListener('pagehide',()=>{
   safeSet('andrejai-stars',S.stars);
 });
 
+/* ═══════════════════════════════════════════════════════════
+   12b. DANGAUS BLYKSIS + PIEŠIMAS (atbuline seka nyksta)
+   ═══════════════════════════════════════════════════════════ */
+const skyDraw=$('skyDraw');
+const skyFlash=$('skyFlash');
+const skyCtx=skyDraw ? skyDraw.getContext('2d',{alpha:true}) : null;
+const SKY={
+  strokes:[],
+  live:null,
+  ptr:null,
+  moved:false,
+  drawing:false,
+  cancelled:false,
+  fadeRaf:0,
+  dpr:1,
+  w:0,
+  h:0
+};
+
+function isSkyInteractive(el){
+  if(!el || el===document.body || el===document.documentElement) return false;
+  return !!el.closest(
+    'button,a,input,textarea,select,label,'+
+    '.mplanet,.world,.hub,.hub-field,.audio-btn,.stars-pill,.stone-chip,'+
+    '.back-hub,.back-games,.game-card,.endplate,.toast,.topbar,'+
+    '.menu-head,.nojs-btn'
+  );
+}
+
+function resizeSkyDraw(){
+  if(!skyDraw || !skyCtx) return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  SKY.dpr=dpr;
+  SKY.w=window.innerWidth;
+  SKY.h=window.innerHeight;
+  skyDraw.width=Math.floor(SKY.w*dpr);
+  skyDraw.height=Math.floor(SKY.h*dpr);
+  skyDraw.style.width=SKY.w+'px';
+  skyDraw.style.height=SKY.h+'px';
+  skyCtx.setTransform(dpr,0,0,dpr,0,0);
+  paintSky();
+}
+
+function strokeStyle(alpha){
+  const a=alpha==null?0.92:alpha;
+  return {
+    stroke:'rgba(186,160,255,'+a+')',
+    glow:'rgba(103,232,249,'+(a*0.85)+')',
+    core:'rgba(244,236,255,'+(a*0.95)+')'
+  };
+}
+
+function drawStrokePath(st, alpha){
+  if(!skyCtx || !st || st.pts.length<1) return;
+  const pts=st.pts;
+  const col=strokeStyle(alpha);
+  skyCtx.lineCap='round';
+  skyCtx.lineJoin='round';
+  // soft glow
+  skyCtx.strokeStyle=col.glow;
+  skyCtx.lineWidth=(st.w||4.2)+5;
+  skyCtx.globalAlpha=0.45*(alpha==null?1:alpha);
+  skyCtx.beginPath();
+  skyCtx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++) skyCtx.lineTo(pts[i].x,pts[i].y);
+  if(pts.length===1){ skyCtx.lineTo(pts[0].x+0.01,pts[0].y); }
+  skyCtx.stroke();
+  // violet body
+  skyCtx.strokeStyle=col.stroke;
+  skyCtx.lineWidth=st.w||4.2;
+  skyCtx.globalAlpha=alpha==null?0.9:alpha;
+  skyCtx.beginPath();
+  skyCtx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++) skyCtx.lineTo(pts[i].x,pts[i].y);
+  if(pts.length===1){ skyCtx.lineTo(pts[0].x+0.01,pts[0].y); }
+  skyCtx.stroke();
+  // bright core
+  skyCtx.strokeStyle=col.core;
+  skyCtx.lineWidth=Math.max(1.2,(st.w||4.2)*0.35);
+  skyCtx.globalAlpha=(alpha==null?0.75:alpha*0.75);
+  skyCtx.beginPath();
+  skyCtx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++) skyCtx.lineTo(pts[i].x,pts[i].y);
+  if(pts.length===1){ skyCtx.lineTo(pts[0].x+0.01,pts[0].y); }
+  skyCtx.stroke();
+  skyCtx.globalAlpha=1;
+}
+
+function paintSky(){
+  if(!skyCtx) return;
+  skyCtx.clearRect(0,0,SKY.w,SKY.h);
+  for(const st of SKY.strokes){
+    if(st.pts.length<1 || st.alpha<=0.01) continue;
+    if(st.eraseIndex!=null && st.eraseIndex < st.pts.length){
+      const cut={pts:st.pts.slice(0, Math.max(1,st.eraseIndex)), w:st.w};
+      drawStrokePath(cut, st.alpha);
+    } else {
+      drawStrokePath(st, st.alpha);
+    }
+  }
+  if(SKY.live && SKY.live.pts.length) drawStrokePath(SKY.live, 0.95);
+}
+
+function flashSky(x,y){
+  if(!skyFlash) return;
+  const fx=((x||SKY.w/2)/Math.max(1,SKY.w))*100;
+  const fy=((y||SKY.h/2)/Math.max(1,SKY.h))*100;
+  skyFlash.style.setProperty('--fx', fx.toFixed(1)+'%');
+  skyFlash.style.setProperty('--fy', fy.toFixed(1)+'%');
+  // alternate soft violet / cyan wash
+  const violet=Math.random()>0.45;
+  skyFlash.style.background=violet
+    ? 'radial-gradient(circle at var(--fx) var(--fy), rgba(167,139,250,.58) 0%, rgba(124,58,237,.26) 32%, rgba(103,232,249,.1) 55%, transparent 74%)'
+    : 'radial-gradient(circle at var(--fx) var(--fy), rgba(103,232,249,.5) 0%, rgba(147,197,253,.28) 30%, rgba(167,139,250,.12) 55%, transparent 74%)';
+  skyFlash.classList.add('on');
+  const dur=S.reduced?120:320;
+  clearTimeout(flashSky._t);
+  flashSky._t=setTimeout(()=>skyFlash.classList.remove('on'), dur);
+}
+
+function ensureSkyFade(){
+  if(SKY.fadeRaf) return;
+  const step=()=>{
+    SKY.fadeRaf=0;
+    let busy=false;
+    // LIFO: erase newest stroke first (point-by-point unwind), then fade
+    for(let i=SKY.strokes.length-1;i>=0;i--){
+      const st=SKY.strokes[i];
+      if(st.hold>0){ st.hold--; busy=true; break; }
+      if(st.eraseIndex==null) st.eraseIndex=st.pts.length;
+      if(st.eraseIndex>1){
+        const chop=S.reduced?Math.max(2,Math.ceil(st.pts.length/8)):Math.max(1,Math.ceil(st.pts.length/28));
+        st.eraseIndex=Math.max(1, st.eraseIndex-chop);
+        st.pts.length=st.eraseIndex;
+        busy=true;
+        break;
+      }
+      st.alpha-=S.reduced?0.2:0.06;
+      if(st.alpha<=0.02){ SKY.strokes.splice(i,1); }
+      busy=true;
+      break;
+    }
+    paintSky();
+    if(busy || SKY.strokes.length){
+      SKY.fadeRaf=requestAnimationFrame(step);
+    }
+  };
+  SKY.fadeRaf=requestAnimationFrame(step);
+}
+
+function finishSkyStroke(){
+  if(!SKY.live) return;
+  const st=SKY.live;
+  SKY.live=null;
+  if(st.pts.length>=1){
+    st.alpha=1;
+    st.hold=S.reduced?4:18; // brief pause before reverse unwind
+    st.eraseIndex=null;
+    SKY.strokes.push(st);
+    ensureSkyFade();
+  }
+  paintSky();
+}
+
+function onSkyDown(e){
+  if(e.pointerType==='mouse' && e.button!==0) return;
+  if(isSkyInteractive(e.target)) return;
+  if(S.screen==='zaidimas') return; // don't doodle over the syllable game
+  SKY.ptr=e.pointerId;
+  SKY.moved=false;
+  SKY.drawing=false;
+  SKY.cancelled=false;
+  SKY._x0=e.clientX; SKY._y0=e.clientY;
+  SKY._lx=e.clientX; SKY._ly=e.clientY;
+  SKY.live={pts:[{x:e.clientX,y:e.clientY}], w:3.6+Math.random()*1.4, alpha:1, eraseIndex:null, hold:0};
+}
+
+function onSkyMove(e){
+  if(SKY.ptr!==e.pointerId || !SKY.live || SKY.cancelled) return;
+  const dx=e.clientX-SKY._x0, dy=e.clientY-SKY._y0;
+  const dist=Math.hypot(dx,dy);
+  if(!SKY.drawing){
+    if(dist<9) return;
+    // mostly-vertical drag on scrollable menu → let native scroll win
+    if(S.screen==='meniu' && Math.abs(dy)>Math.abs(dx)*1.35){
+      SKY.cancelled=true;
+      SKY.live=null;
+      paintSky();
+      return;
+    }
+    SKY.drawing=true;
+    SKY.moved=true;
+  }
+  e.preventDefault();
+  const step=Math.hypot(e.clientX-SKY._lx, e.clientY-SKY._ly);
+  if(step<1.2) return;
+  SKY._lx=e.clientX; SKY._ly=e.clientY;
+  SKY.live.pts.push({x:e.clientX,y:e.clientY});
+  paintSky();
+}
+
+function onSkyUp(e){
+  if(SKY.ptr!==e.pointerId) return;
+  const x=e.clientX, y=e.clientY;
+  const wasDrawing=SKY.drawing;
+  const cancelled=SKY.cancelled;
+  SKY.ptr=null;
+  if(cancelled){ SKY.live=null; SKY.drawing=false; return; }
+  if(!wasDrawing){
+    SKY.live=null;
+    flashSky(x,y);
+  } else {
+    finishSkyStroke();
+  }
+  SKY.drawing=false;
+}
+
+function onSkyCancel(e){
+  if(SKY.ptr!==e.pointerId) return;
+  SKY.ptr=null;
+  SKY.live=null;
+  SKY.drawing=false;
+  SKY.cancelled=false;
+  paintSky();
+}
+
+function initSkyDraw(){
+  if(!skyDraw || !skyCtx) return;
+  resizeSkyDraw();
+  const opts={passive:false};
+  window.addEventListener('pointerdown',onSkyDown,{passive:true});
+  window.addEventListener('pointermove',onSkyMove,opts);
+  window.addEventListener('pointerup',onSkyUp,{passive:true});
+  window.addEventListener('pointercancel',onSkyCancel,{passive:true});
+}
+
+function wantsMenuRoute(){
+  const h=(location.hash||'').replace(/^#/,'').toLowerCase();
+  if(h==='meniu'||h==='menu'||h==='zaidimai') return true;
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get('meniu')==='1'||q.get('from')==='game') return true;
+  }catch(_){}
+  return false;
+}
+
+function applyRoute(){
+  if(!wantsMenuRoute()) return;
+  if(S.screen!=='darzelis') setScreen('darzelis');
+  goMenu();
+}
+
 /* resize */
 let rt=0;
 window.addEventListener('resize',()=>{
   clearTimeout(rt);
   rt=setTimeout(()=>{
     resizeStars();
+    resizeSkyDraw();
     initFairies();
     layout();
     placeWorlds();
@@ -2468,17 +2735,21 @@ function boot(){
   initFairies();
   initAudio();
   initSpeech();
+  initSkyDraw();
   setScreen('darzelis');
   setInterval(()=>{ if(S.screen==='darzelis') placeWorlds(); },120);
   lastT=now();
   rafId=requestAnimationFrame(loop);
   checkOrientation();
+  window.addEventListener('hashchange',()=>{ if(wantsMenuRoute()) applyRoute(); });
 
   const hero=$('heroArt');
   hero.addEventListener('error',()=>{ hero.style.display='none'; });
   if(!hero.complete){ hero.addEventListener('load',()=>{}); }
 
-  if(!S.visited){
+  if(wantsMenuRoute()){
+    applyRoute();
+  } else if(!S.visited){
     safeSet('andrejai-vizitas','1');
     S.visited=true;
     if(!S.reduced) introPlay();
