@@ -87,9 +87,6 @@
   let holdDuck = false;
   let suppressed = false; // fully off (e.g. music game)
   let unduckTimer = 0;
-  let gateEl = null;
-  let gateShown = false;
-  let unlockBlockUntil = 0; // swallow clicks under the gate after unlock
   let pattern = 'hub';
   let saveTimer = 0;
 
@@ -145,44 +142,6 @@
     } catch (_) { /* ignore */ }
   }
 
-  function hideGate() {
-    if (!gateEl) return;
-    const el = gateEl;
-    gateEl = null;
-    gateShown = false;
-    // Brief guard so the same finger-up doesn't open hub underneath
-    unlockBlockUntil = Date.now() + 500;
-    el.style.pointerEvents = 'auto';
-    el.classList.add('is-gone');
-    setTimeout(() => el.remove(), 500);
-  }
-
-  function showGate() {
-    if (muted || gateShown) return;
-    if (started && audio && !audio.paused) return;
-    gateShown = true;
-    injectGateStyles();
-    gateEl = document.createElement('button');
-    gateEl.type = 'button';
-    gateEl.className = 'bgm-unlock';
-    gateEl.setAttribute('aria-label', 'Bakstelėk — muzika');
-    gateEl.innerHTML = '<span class="bgm-unlock-card"><span class="bgm-unlock-ico">🎵</span><span class="bgm-unlock-txt">BAKSTELĖK — MUZIKA</span></span>';
-    let unlocked = false;
-    const unlock = (e) => {
-      if (unlocked) return;
-      unlocked = true;
-      e.preventDefault();
-      e.stopPropagation();
-      start(true);
-      applyVol();
-      hideGate();
-    };
-    // pointerup/touchend — reliable on mobile; don't kill the gesture with early preventDefault-only swallow
-    gateEl.addEventListener('pointerup', unlock);
-    gateEl.addEventListener('click', unlock);
-    document.body.appendChild(gateEl);
-  }
-
   function start(fromGesture) {
     if (muted) return;
     ensure();
@@ -195,13 +154,14 @@
     const p = audio.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
-        hideGate();
         applyVol();
         persist(true);
         syncButtons();
-      }).catch(() => showGate());
+      }).catch(() => {
+        started = false;
+        syncButtons();
+      });
     } else {
-      hideGate();
       syncButtons();
     }
   }
@@ -216,7 +176,6 @@
     localStorage.setItem(KEY, muted ? '1' : '0');
     if (!muted) {
       start(true);
-      hideGate();
     } else {
       persist(true);
       if (audio) {
@@ -224,7 +183,6 @@
         audio.volume = 0;
       }
       try { sessionStorage.setItem(PLAY_KEY, '0'); } catch (_) { /* ignore */ }
-      hideGate();
     }
     syncButtons();
   }
@@ -296,33 +254,6 @@
     const s = document.createElement('style');
     s.id = 'bgm-unlock-style';
     s.textContent = `
-      .bgm-unlock {
-        position: fixed; inset: 0; z-index: 9999;
-        display: grid; place-items: center;
-        border: 0; padding: 0; margin: 0;
-        background: rgba(10, 6, 28, 0.42);
-        backdrop-filter: blur(6px);
-        cursor: pointer;
-        transition: opacity 0.25s ease;
-      }
-      .bgm-unlock.is-gone { opacity: 0; } /* keep pointer-events until removed */
-      .bgm-unlock-card {
-        display: flex; flex-direction: column; align-items: center; gap: 10px;
-        padding: 22px 28px; border-radius: 22px;
-        background: linear-gradient(160deg, #fff7ed, #fde68a);
-        border: 3px solid #f59e0b;
-        box-shadow: 0 14px 40px rgba(0,0,0,0.35);
-        color: #7c2d12;
-        font-family: Nunito, system-ui, sans-serif;
-        font-weight: 800; letter-spacing: 0.02em;
-        animation: bgm-pop 0.9s ease-in-out infinite alternate;
-      }
-      .bgm-unlock-ico { font-size: 2.4rem; line-height: 1; }
-      .bgm-unlock-txt { font-size: clamp(1rem, 3.5vw, 1.35rem); text-transform: uppercase; }
-      @keyframes bgm-pop { from { transform: scale(1); } to { transform: scale(1.04); } }
-      @media (prefers-reduced-motion: reduce) {
-        .bgm-unlock-card { animation: none; }
-      }
       .games-frame {
         position: fixed; inset: 0; z-index: 60;
         width: 100%; height: 100%;
@@ -388,11 +319,8 @@
       });
     });
 
-    const kick = (e) => {
+    const kick = () => {
       if (muted) return;
-      if (gateShown || gateEl) return; // overlay button unlocks itself
-      if (Date.now() < unlockBlockUntil) return;
-      if (e?.target?.closest?.('.bgm-unlock')) return;
       tryUnlock();
     };
     ['pointerdown', 'keydown'].forEach((ev) => {
@@ -403,7 +331,6 @@
     document.querySelectorAll('a.hub[href*="zaidimai"]').forEach((a) => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        if (gateShown || gateEl || Date.now() < unlockBlockUntil) return;
         openGamesFrame(a.getAttribute('href') || 'zaidimai/');
       });
     });
@@ -429,12 +356,7 @@
 
     const wantPlay = sessionStorage.getItem(PLAY_KEY) !== '0';
     if (!muted && wantPlay) {
-      setTimeout(() => {
-        start(false);
-        setTimeout(() => {
-          if (!muted && (!audio || audio.paused)) showGate();
-        }, 450);
-      }, 120);
+      setTimeout(() => start(false), 120);
     }
 
     document.addEventListener('visibilitychange', () => {

@@ -425,14 +425,6 @@ body.thirds .veil{background:
   font-weight:800;font-size:12px;letter-spacing:.02em;text-align:center;max-width:calc(100vw - 24px);
   box-shadow:0 8px 24px rgba(0,0,0,.45);
 }
-.music-gate{
-  position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
-  z-index:92;height:44px;padding:0 20px;border-radius:999px;
-  background:linear-gradient(160deg,#fff7ed,#fde68a);border:2px solid #f59e0b;color:#7c2d12;
-  font-weight:800;font-size:12px;letter-spacing:.03em;box-shadow:0 12px 30px rgba(0,0,0,.4);
-  display:flex;align-items:center;gap:8px;
-}
-.music-gate .mg-ico{font-size:1.1rem}
 .mist-dot{
   position:fixed;width:12px;height:12px;border-radius:50%;z-index:95;pointer-events:none;
   background:radial-gradient(circle,#d8b4fe 0%,rgba(192,132,252,.45) 55%,transparent 78%);
@@ -684,8 +676,7 @@ const T={
   endAgain:'DAR KARTĄ',
   endToGames:'Į ŽAIDIMUS',
   muted:'IŠJUNGTI MUZIKĄ',
-  unmuted:'ĮJUNGTI MUZIKĄ',
-  musicGate:'BAKSTELĖK — MUZIKA'
+  unmuted:'ĮJUNGTI MUZIKĄ'
 };
 
 const ICONS={
@@ -924,7 +915,7 @@ const S={
 };
 
 const AUDIO={
-  el:null, started:false, blocked:false, gateShown:false, gateEl:null,
+  el:null, started:false, blocked:false,
   ducked:0, raf:0
 };
 
@@ -1786,7 +1777,6 @@ function tryUnlock(){
     p.catch(()=>{
       AUDIO.started=false;
       AUDIO.el.volume=0;
-      showAudioGate();
     });
   }
 }
@@ -1796,23 +1786,6 @@ function duckAudio(ms){
 }
 function tickDuck(dt){
   if(AUDIO.ducked>0) AUDIO.ducked=Math.max(0,AUDIO.ducked-dt*1000);
-}
-
-function showAudioGate(){
-  if(S.muted || AUDIO.gateShown) return;
-  AUDIO.gateShown=true;
-  const b=document.createElement('button');
-  b.className='music-gate';
-  b.type='button';
-  b.innerHTML='<span class="mg-ico" aria-hidden="true">🎵</span><span>'+T.musicGate+'</span>';
-  b.addEventListener('click',()=>{
-    b.remove();
-    tryUnlock();
-    AUDIO.started=false;
-    setTimeout(()=>{ if(!S.muted) tryUnlock(); },40);
-  });
-  document.body.appendChild(b);
-  AUDIO.gateEl=b;
 }
 
 function toggleMute(){
@@ -1825,7 +1798,6 @@ function toggleMute(){
     AUDIO.started=false;
     tryUnlock();
   }
-  if(AUDIO.gateEl){ AUDIO.gateEl.remove(); AUDIO.gateEl=null; }
   playTone(S.muted?392:784,'sine',0.08,0.04);
 }
 
@@ -2301,7 +2273,6 @@ document.addEventListener('pointerdown',(e)=>{
     showMistDot(e.clientX,e.clientY);
   }
   tryUnlock();
-  if(AUDIO.gateEl) { /* gate handles itself */ }
 },{passive:true});
 
 document.addEventListener('pointerup',()=>{
