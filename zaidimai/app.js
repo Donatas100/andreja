@@ -677,21 +677,56 @@
     else speakWord(String(text));
   }
 
+  const SPA_VIEWS = new Set([
+    'syllables', 'train', 'math', 'race', 'draw', 'music', 'pet',
+    'memory', 'habitat', 'stories', 'robot'
+  ]);
+  const SPA_ALIASES = {
+    skiemenys: 'syllables',
+    skaiciai: 'math',
+    lenktynes: 'race',
+    piesimas: 'draw',
+    muzika: 'music',
+    atmintis: 'memory',
+    kurGyvena: 'habitat',
+    pasakos: 'stories',
+    robotukas: 'robot'
+  };
+
+  function goPlanetMenu() {
+    location.href = '/#meniu';
+  }
+
+  function resolveBootGame() {
+    try {
+      const q = new URLSearchParams(location.search);
+      let g = (q.get('g') || q.get('game') || '').trim();
+      if (!g && location.hash) g = location.hash.replace(/^#/, '').trim();
+      g = SPA_ALIASES[g] || g;
+      if (SPA_VIEWS.has(g)) return g;
+    } catch (_) { /* ignore */ }
+    return '';
+  }
+
   function showView(name) {
+    // Old hub menu is retired — planet pearls are the games menu.
+    if (name === 'hub') {
+      goPlanetMenu();
+      return;
+    }
     state.view = name;
     document.querySelectorAll('.view').forEach((node) => {
       node.classList.toggle('hidden', node.dataset.view !== name);
     });
     el.overlay.classList.add('hidden');
-    // From inside a game: only "← ŽAIDIMAI" (hub). "← DARŽELIS" only on games menu.
-    document.querySelector('header.top .back')?.classList.toggle('hidden', name !== 'hub');
+    // Header "← DARŽELIS" stays available inside SPA games (same as folder games).
+    document.querySelector('header.top .back')?.classList.remove('hidden');
     try {
       window.AndrejaBgm?.tryUnlock?.();
       window.AndrejaBgm?.setPattern(bgmPatternForView(name));
-      // BGM only on main hub page + games menu — nowhere inside a game
-      window.AndrejaBgm?.setSuppressed?.(name !== 'hub');
+      // BGM only on planet menu — suppress inside every SPA game
+      window.AndrejaBgm?.setSuppressed?.(true);
       window.AndrejaBgm?.setHoldDuck?.(false);
-      if (name === 'hub') window.AndrejaBgm?.unduck?.();
     } catch (_) { /* ignore */ }
     if (name !== 'music') stopMusicTimers();
     if (name !== 'pet') stopPetLoop();
@@ -4486,4 +4521,8 @@
   }
 
   saveStars();
+
+  const bootGame = resolveBootGame();
+  if (bootGame) showView(bootGame);
+  else goPlanetMenu();
 })();
