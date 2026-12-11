@@ -96,8 +96,12 @@
   body[data-phase="pick"] #mapScore,
   body[data-phase="pick"] #controls{opacity:0;pointer-events:none;}
   body[data-phase="drive"] #title,
+  body[data-phase="fivepause"] #title,
   body[data-phase="transition"] #title,
   body[data-phase="finish"] #title{opacity:0;}
+  /* Hide task plate while celebrating / changing world */
+  body[data-phase="fivepause"] #goalRow,
+  body[data-phase="transition"] #goalRow,
   body[data-phase="finish"] #goalRow,
   body[data-phase="finish"] #mapScore,
   body[data-phase="finish"] #leftBtn,
