@@ -1,75 +1,2547 @@
 <!DOCTYPE html>
 <html lang="lt">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12082a">
-  <meta name="description" content="Andrėjos darželis 2027 — žaidimai, edukacijos ir augančios klasės-pasauliai.">
-  <title>Andrėja — Darželis 2027</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=32">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12082a">
+<meta name="description" content="Andrėjos darželis 2027 — žaidimai, skiemenys ir augančios klasės-pasauliai.">
+<title>Andrėja — Darželis 2027</title>
+<style>
+:root{
+  --ink:#f4ecff;
+  --muted:rgba(244,236,255,.72);
+  --violet:#c084fc;
+  --deep:#7c3aed;
+  --lav:#d8b4fe;
+  --cyan:#67e8f9;
+  --gold:#fbbf24;
+  --night:#0b0520;
+  --night2:#12082a;
+  --font:ui-rounded,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --ease:cubic-bezier(.22,.9,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{height:100%;-webkit-text-size-adjust:100%}
+body{
+  min-height:100%;
+  font-family:var(--font);
+  color:var(--ink);
+  background:linear-gradient(180deg,#12082a 0%,#0b0520 100%);
+  background-attachment:fixed;
+  overflow:hidden;
+  text-transform:uppercase;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+
+/* ——— scena ——— */
+.scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#0b0520}
+.hero-art{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:12% 68%;
+  transform:none;
+}
+#stars{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;opacity:.75}
+.fairies{position:absolute;inset:0}
+.fairy{
+  position:absolute;width:9px;height:9px;margin:-4px 0 0 -4px;border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,var(--violet) 40%,transparent 72%);
+  box-shadow:0 0 12px 4px rgba(192,132,252,.7);
+  will-change:transform,opacity;
+}
+.veil{
+  position:absolute;inset:0;
+  background:
+    linear-gradient(180deg,rgba(11,5,32,.35) 0%,rgba(11,5,32,.14) 26%,rgba(11,5,32,.28) 70%,rgba(11,5,32,.55) 100%),
+    linear-gradient(90deg,rgba(11,5,32,0) 28%,rgba(11,5,32,.16) 70%,rgba(11,5,32,.30) 100%);
+  transition:opacity .4s ease;
+}
+body.deeper .veil{opacity:1;background:
+  linear-gradient(180deg,rgba(11,5,32,.62) 0%,rgba(11,5,32,.55) 26%,rgba(11,5,32,.62) 68%,rgba(11,5,32,.80) 100%),
+  linear-gradient(90deg,rgba(11,5,32,.2) 28%,rgba(11,5,32,.35) 70%,rgba(11,5,32,.5) 100%)}
+body.thirds .veil{background:
+  linear-gradient(180deg,rgba(11,5,32,.55) 0%,rgba(11,5,32,.38) 30%,rgba(11,5,32,.55) 70%,rgba(11,5,32,.75) 100%),
+  linear-gradient(90deg,rgba(11,5,32,.25) 10%,rgba(11,5,32,.42) 55%,rgba(11,5,32,.55) 100%)}
+
+/* ——— viršutinė juosta ——— */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:60;
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:calc(10px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px));
+  pointer-events:none;
+}
+.top-left,.top-right{display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
+.top-right{align-items:flex-end}
+.stars-pill{
+  pointer-events:auto;display:inline-flex;align-items:center;gap:5px;
+  height:32px;padding:0 12px;border-radius:999px;
+  background:rgba(12,6,36,.72);border:1px solid rgba(251,191,36,.45);
+  backdrop-filter:blur(8px);box-shadow:0 0 16px rgba(251,191,36,.12);
+}
+.star-ico{color:var(--gold);font-size:12px;line-height:1}
+.stars-num{font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;min-width:26px;text-align:left}
+.today-stones{display:flex;gap:6px;pointer-events:auto;max-width:58vw}
+.stone-chip{
+  width:46px;height:46px;border-radius:10px;
+  background:rgba(12,6,36,.78);border:1px solid rgba(192,132,252,.42);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+  transition:transform .18s ease,filter .18s ease;
+}
+.stone-chip .sc-sym{font-size:26px;line-height:1}
+.stone-chip .sc-word{font-size:9px;font-weight:800;letter-spacing:.02em;color:#e9dcff;line-height:1}
+.stone-chip:active{transform:scale(.94)}
+.stone-chip.flash{filter:brightness(1.25)}
+.audio-btn{
+  pointer-events:auto;width:46px;height:46px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.45);
+  background:rgba(12,6,36,.72);backdrop-filter:blur(10px);
+  display:grid;place-content:center;font-size:1.2rem;
+  box-shadow:0 6px 16px rgba(0,0,0,.3);
+  transition:opacity .12s ease;
+}
+.audio-btn.is-muted{opacity:.72}
+.orig-link{pointer-events:auto;font-size:9px;font-weight:800;color:rgba(244,236,255,.62);letter-spacing:.04em;text-align:right}
+.orig-link:hover{color:#fff}
+
+/* ——— ekranai ——— */
+.screen{position:fixed;inset:0;z-index:10;display:none}
+.screen.on{display:block}
+.screen-menu.on,.screen-game.on{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;align-items:center}
+
+/* ——— darželis ——— */
+.hub-field{
+  position:absolute;left:var(--fx,68%);top:var(--fy,42%);
+  width:var(--field,400px);height:var(--field,400px);
+  transform:translate(-50%,-50%);pointer-events:none;
+}
+.orbit-rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:5}
+.orbit-rings ellipse{fill:none;stroke:rgba(216,180,254,.55);stroke-width:.5;stroke-dasharray:1.1 1.5;vector-effect:non-scaling-stroke}
+
+.worlds-back{position:absolute;inset:0;pointer-events:none;z-index:8}
+.worlds-front{position:absolute;inset:0;pointer-events:none;z-index:28}
+
+.hub{
+  position:absolute;left:50%;top:50%;width:var(--hub-size,150px);height:var(--hub-size,150px);
+  transform:translate(-50%,-50%);border-radius:50%;
+  display:grid;place-items:center;z-index:20;pointer-events:auto;padding:0;
+  overflow:visible;
+  background:radial-gradient(circle at 34% 30%,#7ddea8 0%,#2f8f6a 38%,#0d3d2c 72%,#061812 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.45);
+  /* nepermatomas diskas — orbitiniai „meteorai“ už jo nebesimato kiaurai */
+}
+.hub:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:50%}
+.hub-art{position:absolute;left:50%;top:50%;width:156%;height:156%;transform:translate(-50%,-50%);pointer-events:none}
+.hub-art svg{display:block;width:100%;height:100%;overflow:visible}
+.hub-plate{
+  position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;
+  padding:8px 11px;border-radius:14px;background:rgba(255,255,255,.08);
+  font-weight:800;font-size:clamp(.78rem,2.4vw,1.15rem);line-height:1.12;letter-spacing:.01em;
+  color:#f7fee7;
+  text-shadow:0 0 3px #000,0 1px 2px #000,0 2px 8px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.65);
+}
+.hub-line{display:block}
+
+.world{
+  position:absolute;left:0;top:0;width:74px;height:74px;padding:0;
+  pointer-events:auto;will-change:transform,opacity,filter;
+  transition:opacity .55s ease,filter .55s ease;
+}
+.world-ball{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--bsize,34px);height:var(--bsize,34px);transition:filter .18s ease}
+.world-ball svg{display:block;width:100%;height:100%;overflow:visible}
+.world-num{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  z-index:2;font-size:14px;font-weight:800;color:#fff;pointer-events:none;
+  text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 6px rgba(0,0,0,.5);
+}
+.world-name{
+  position:absolute;left:50%;top:calc(50% + var(--bsize,34px)/2 + 3px);transform:translateX(-50%);
+  font-size:9px;font-weight:800;white-space:nowrap;line-height:1.1;
+  color:#f4ecff;padding:1px 5px;border-radius:999px;background:rgba(12,6,36,.72);
+  border:1px solid rgba(216,180,254,.28);transition:filter .2s ease;
+}
+.world:hover .world-ball{filter:brightness(1.14)}
+.world:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:50%}
+.world.wake .world-ball{filter:brightness(1.3)}
+.world.dots .world-num{display:none}
+
+/* ——— meniu ——— */
+.menu-wrap{
+  width:min(720px,92vw);
+  margin:0 auto;padding:calc(64px + env(safe-area-inset-top,0px)) 0 calc(40px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;align-items:center;
+}
+.menu-head{display:flex;width:100%;justify-content:space-between;align-items:center;margin-bottom:10px}
+.back-hub{
+  display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;
+  background:rgba(12,6,36,.72);border:1px solid rgba(192,132,252,.45);
+  backdrop-filter:blur(10px);font-weight:800;font-size:13px;
+}
+.back-hub:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.back-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;opacity:.4;box-shadow:0 0 8px rgba(74,222,128,.5)}
+.menu-title{
+  font-size:clamp(1.35rem,5.2vw,1.9rem);font-weight:800;letter-spacing:.02em;color:#fff;
+  text-align:center;margin:12px 0 10px;text-shadow:0 0 18px rgba(103,232,249,.35);
+}
+.menu-horizon{width:100%;height:1px;background:#c084fc;opacity:.45;margin-bottom:18px}
+
+.rings{width:100%;position:relative;min-height:40vh}
+/* PC: tvarkingas tinklelis */
+.pearl-field{
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(104px,1fr));
+  gap:22px 14px;
+  padding:10px 4px 14px;
+  justify-items:center;
+  align-items:start;
+  min-height:0;
+}
+.mplanet{
+  position:relative;
+  left:auto;top:auto;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  width:100%;max-width:104px;min-height:118px;padding:0;text-decoration:none;color:inherit;
+  transition:transform .2s var(--ease);
+}
+.mplanet:hover,.mplanet:focus-visible{transform:translateY(-4px) scale(1.03)}
+.mplanet:focus-visible .mp-name{outline:2px solid #fff;outline-offset:3px;border-radius:6px}
+@keyframes pearl-float{
+  0%,100%{transform:translate(0,0) scale(1)}
+  35%{transform:translate(1.5px,-3.5px) scale(1.045)}
+  70%{transform:translate(-1.2px,-5px) scale(1.02)}
+}
+.mp-disc{
+  position:relative;width:76px;height:76px;border-radius:50%;
+  overflow:hidden;flex:0 0 auto;
+  border:1.5px solid rgba(255,255,255,.4);
+  box-shadow:0 8px 20px rgba(0,0,0,.4),0 0 16px color-mix(in srgb, var(--pearl, #c084fc) 30%, transparent);
+  transition:filter .2s ease, box-shadow .2s ease;
+  background:#1a1030;
+  animation:pearl-float var(--pearl-dur,4.5s) ease-in-out var(--pearl-delay,0s) infinite;
+  will-change:transform;
+}
+/* Telefonas: išmetyti (absolute + packing JS) */
+@media (max-width:720px), (pointer:coarse){
+  .pearl-field{
+    display:block;
+    position:relative;
+    min-height:640px;
+    padding:8px 4px 16px;
+  }
+  .mplanet{
+    position:absolute;
+    left:0;top:0;
+    width:90px;max-width:none;min-height:0;
+    gap:7px;
+    will-change:transform;
+  }
+  .mplanet:hover,.mplanet:focus-visible{
+    transform:translate(var(--px,0px),calc(var(--py,0px) - 5px)) scale(1.04);
+  }
+  .mp-disc{width:66px;height:66px}
+  .mp-name{max-width:88px}
+}
+.mp-disc img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center;
+  transform:scale(1.06);
+  filter:saturate(1.05) contrast(1.04);
+}
+/* permatoma kategorijos spalva VIRŠ paveikslėlio (skaitymas / skaičiavimas / …) */
+.mp-disc .tint-skill{
+  position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:var(--pearl, #c084fc);
+  opacity:.40;
+}
+.mp-disc .tint-shine{
+  position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(circle at 30% 24%, rgba(255,255,255,.38) 0%, transparent 45%);
+}
+.mp-disc .ico{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:26px;height:26px;color:#fff;opacity:.92;z-index:3;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.75));
+}
+.mp-disc.has-img .ico{opacity:0;pointer-events:none}
+.mplanet:hover .mp-disc,.mplanet:focus-visible .mp-disc{
+  filter:brightness(1.1);
+  animation-duration:calc(var(--pearl-dur,4.5s) * 0.72);
+}
+.mp-name{
+  font-size:10px;font-weight:800;line-height:1.15;text-align:center;color:#fff;
+  background:rgba(12,6,36,.62);border:1px solid rgba(255,255,255,.18);
+  border-radius:6px;padding:3px 5px;max-width:94px;width:max-content;
+  min-height:2.2em;display:flex;align-items:center;justify-content:center;
+}
+.mplanet.recent .mp-disc{box-shadow:0 0 0 2px rgba(192,132,252,.95),0 0 18px rgba(192,132,252,.55)}
+.menu-bottom{width:100%;height:1px;background:#c084fc;opacity:.35;margin-top:26px}
+
+/* ——— žaidimas ——— */
+.game-wrap{
+  width:min(560px,94vw);
+  margin:0 auto;padding:calc(64px + env(safe-area-inset-top,0px)) 0 calc(84px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+}
+.back-games{
+  align-self:flex-start;display:inline-flex;align-items:center;height:46px;padding:0 16px;border-radius:999px;
+  background:rgba(12,6,36,.8);border:1px solid rgba(192,132,252,.5);
+  font-weight:800;font-size:13px;backdrop-filter:blur(10px);
+}
+.back-games:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.game-card{
+  width:100%;border-radius:22px;
+  background:rgba(14,7,34,.72);
+  border:1px solid rgba(192,132,252,.45);
+  box-shadow:0 18px 44px rgba(0,0,0,.45),0 0 36px rgba(124,58,237,.20);
+  backdrop-filter:blur(14px);
+  padding:20px 16px 18px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.g-title{font-size:clamp(1.5rem,5.5vw,2rem);font-weight:800;color:#fff;text-align:center;text-shadow:0 0 16px rgba(192,132,252,.4)}
+.g-sub{font-size:11px;font-weight:700;color:rgba(244,236,255,.62);line-height:1.35;text-align:center;margin-top:-6px}
+.progress-row{display:flex;align-items:center;gap:12px;width:100%}
+.progress-track{flex:1 1 auto;min-width:140px;height:14px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(192,132,252,.35);overflow:hidden}
+.progress-fill{height:100%;width:0%;border-radius:inherit;background:linear-gradient(90deg,#4ade80,#67e8f9);box-shadow:0 0 12px rgba(103,232,249,.5);transition:width .32s linear}
+.progress-label{font-weight:800;font-size:13px;min-width:4.5ch;text-align:right;font-variant-numeric:tabular-nums}
+.arcs{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:100%}
+.arc{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(103,232,249,.35);transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.arc.on{background:#67e8f9;border-color:#67e8f9;box-shadow:0 0 8px rgba(103,232,249,.7);transform:scale(1.15)}
+
+.word-stage{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:2px}
+.word-pic{
+  width:min(42vw,168px);height:min(42vw,168px);border-radius:50%;
+  border:1px solid rgba(192,132,252,.55);
+  display:grid;place-items:center;padding:0;
+  box-shadow:0 0 30px rgba(124,58,237,.28),inset 0 0 0 1px rgba(255,255,255,.06);
+  transition:transform .15s ease;
+}
+.word-pic:active{transform:scale(.97)}
+.word-pic:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:50%}
+.word-sym{font-size:clamp(3.4rem,14vw,5rem);line-height:1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}
+.speak-btn{
+  height:28px;padding:0 14px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.04em;
+  border:2px solid rgba(103,232,249,.55);background:rgba(103,232,249,.12);color:#a5f3fc;
+  transition:filter .2s ease;
+}
+.speak-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.speak-btn.flash{filter:brightness(1.4) saturate(.6)}
+.slow-mark{font-size:9px;font-weight:800;color:#fbbf24;letter-spacing:.04em}
+
+.slots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:72px}
+.slot{
+  min-width:78px;height:72px;border-radius:18px 18px 22px 22px;
+  border:2px dashed rgba(74,222,128,.45);
+  background:rgba(74,222,128,.06);
+  display:grid;place-items:center;padding:0 12px;
+  font-size:clamp(1.5rem,6vw,2rem);font-weight:800;letter-spacing:.06em;color:#bbf7d0;
+  position:relative;transition:border-color .2s ease,background .2s ease,transform .2s ease;
+  box-shadow:inset 0 -2px 0 rgba(255,255,255,.10);
+}
+.slot::after{content:"";position:absolute;left:8px;right:8px;bottom:-2px;height:2px;border-radius:999px;background:rgba(255,255,255,.16)}
+.slot.filled{border-style:solid;border-color:#4ade80;background:rgba(74,222,128,.20);animation:slotIn .28s var(--ease)}
+.slot.good{background:rgba(74,222,128,.9);border-color:#4ade80;color:#0b1f12}
+.slot.bad{background:rgba(251,113,133,.55);border-color:#fb7185;color:#fff;animation:slotBad .25s ease}
+.slot:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes slotIn{0%{transform:translateY(6px) scale(.92);opacity:.4}60%{transform:translateY(-2px) scale(1.03)}100%{transform:translateY(0) scale(1)}}
+@keyframes slotBad{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+
+.bank{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;min-height:60px;margin-top:2px}
+.stone{
+  width:72px;height:60px;border-radius:18px;
+  background:rgba(10,5,26,.88);border:1px solid rgba(192,132,252,.45);
+  display:grid;place-items:center;padding:0;
+  font-size:clamp(1.4rem,5.5vw,1.85rem);font-weight:800;letter-spacing:.04em;color:#f4ecff;
+  border-bottom:4px solid rgba(103,232,249,.6);
+  box-shadow:0 6px 16px rgba(0,0,0,.4),2px -2px 0 rgba(255,255,255,.12) inset;
+  transition:transform .18s var(--ease),opacity .18s ease,filter .18s ease;
+}
+.stone:nth-child(2n){border-radius:19px 17px 18px 20px}
+.stone:nth-child(3n){border-radius:17px 20px 19px 17px}
+.stone:active{transform:scale(.95)}
+.stone.used{opacity:.4;pointer-events:none;transform:scale(.94)}
+.stone:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.stone.herald{filter:brightness(1.2)}
+
+.feedback{min-height:1.5em;font-size:1.1rem;font-weight:800;text-align:center;transition:color .2s ease}
+.feedback.ok{color:#86efac}
+.feedback.bad{color:#fb7185}
+.g-actions{display:flex;gap:10px;justify-content:space-between;width:100%;margin-top:4px}
+.btn{
+  padding:14px 22px;border-radius:16px;font-weight:800;font-size:1.05rem;min-width:130px;
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.btn.primary{background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff;box-shadow:0 6px 0 #14532d,0 0 20px rgba(74,222,128,.35)}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 3px 0 #14532d}
+.btn.primary.pulse{animation:btnPulse .5s ease 3}
+@keyframes btnPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+.btn.ghost{background:rgba(12,6,36,.8);color:#f4ecff;border:1px solid rgba(192,132,252,.45);box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* ——— pabaigos plokštelė ——— */
+.endplate{
+  position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(6,2,18,.78);backdrop-filter:blur(8px);
+}
+.end-card{
+  width:min(460px,92vw);border-radius:24px;background:rgba(16,8,38,.96);
+  border:1px solid rgba(192,132,252,.55);
+  box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 44px rgba(124,58,237,.3);
+  padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.end-stars{display:flex;gap:8px;font-size:2rem;color:#fbbf24}
+.end-stars span{opacity:0;transform:scale(.4);transition:opacity .18s ease,transform .18s var(--ease)}
+.end-stars span.on{opacity:1;transform:scale(1);text-shadow:0 0 18px rgba(251,191,36,.65)}
+.end-arcs{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.end-title{font-size:1.1rem;font-weight:800;letter-spacing:.03em;text-align:center}
+.end-stones{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:100%;justify-items:center}
+.end-stone{
+  width:46px;height:46px;border-radius:10px;background:rgba(12,6,36,.8);
+  border:1px solid rgba(192,132,252,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;padding:0;transition:transform .3s var(--ease),filter .2s ease;
+}
+.end-stone .es-sym{font-size:22px;line-height:1}
+.end-stone .es-word{font-size:8px;font-weight:800;line-height:1;color:#e9dcff}
+.end-stone:active{transform:rotate(4deg) scale(1.08);filter:brightness(1.2)}
+.end-line{font-size:11px;font-weight:800;color:#86efac;text-align:center;letter-spacing:.03em}
+.end-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+
+/* ——— kiti ——— */
+.toast{
+  position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  z-index:90;padding:12px 18px;border-radius:999px;
+  background:rgba(20,8,48,.94);border:1px solid rgba(192,132,252,.55);
+  font-weight:800;font-size:12px;letter-spacing:.02em;text-align:center;max-width:calc(100vw - 24px);
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+}
+.music-gate{
+  position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  z-index:92;height:44px;padding:0 20px;border-radius:999px;
+  background:linear-gradient(160deg,#fff7ed,#fde68a);border:2px solid #f59e0b;color:#7c2d12;
+  font-weight:800;font-size:12px;letter-spacing:.03em;box-shadow:0 12px 30px rgba(0,0,0,.4);
+  display:flex;align-items:center;gap:8px;
+}
+.music-gate .mg-ico{font-size:1.1rem}
+.mist-dot{
+  position:fixed;width:12px;height:12px;border-radius:50%;z-index:95;pointer-events:none;
+  background:radial-gradient(circle,#d8b4fe 0%,rgba(192,132,252,.45) 55%,transparent 78%);
+  box-shadow:0 0 14px 5px rgba(192,132,252,.45);
+  transform:translate(-50%,-50%);transition:opacity .3s ease;
+}
+.plus-one{
+  position:fixed;z-index:95;pointer-events:none;font-weight:800;font-size:13px;color:#fbbf24;
+  text-shadow:0 0 8px rgba(251,191,36,.7);
+}
+.announcer{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nojs-btn{
+  position:fixed;left:68%;top:calc(42% + 120px);transform:translate(-50%,-50%);
+  z-index:40;height:48px;padding:0 22px;border-radius:999px;
+  background:rgba(12,6,36,.9);border:2px solid rgba(74,222,128,.6);color:#f4ecff;
+  font-family:ui-rounded,"Segoe UI",system-ui,sans-serif;font-weight:800;font-size:13px;
+  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  box-shadow:0 0 24px rgba(74,222,128,.35);
+}
+
+/* ——— prisitaikymas ——— */
+@media (max-width:820px){
+  .hero-art{object-position:8% 72%}
+  .mp-name{font-size:9px;padding:2px 4px;max-width:86px}
+}
+@media (max-width:420px){
+  .hero-art{object-position:2% 78%}
+  .mp-disc{width:60px;height:60px}
+  .mplanet{width:84px}
+  .mp-name{font-size:8px;padding:2px 3px;max-width:82px}
+  .pearl-field{min-height:720px}
+  .end-stones{grid-template-columns:repeat(6,40px);gap:4px}
+  .end-stone{width:40px;height:40px}
+  .end-stone .es-sym{font-size:19px}
+}
+@media (max-height:640px){
+  .menu-wrap{padding-top:calc(60px + env(safe-area-inset-top,0px))}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .fairy{display:none}
+  .mp-disc{animation:none!important;will-change:auto}
+}
+@media (prefers-contrast:more){
+  .orbit-rings ellipse,.mp-disc,.world-ball svg circle{stroke-width:2px}
+  .veil{opacity:1}
+}
+</style>
 </head>
 <body>
-  <div class="scene" aria-hidden="true">
-    <picture>
-      <source type="image/webp" srcset="assets/hero.webp?v=24">
-      <img class="hero-art" src="assets/hero.jpg?v=24" alt="" width="4096" height="2304" decoding="async" fetchpriority="high">
-    </picture>
-    <canvas id="stars"></canvas>
-    <div class="fairies" id="fairies"></div>
-    <div class="mist"></div>
+
+<div class="scene" aria-hidden="true">
+  <img class="hero-art" id="heroArt" src="https://www.andreja.online/assets/hero.webp?v=24" alt="" decoding="async">
+  <canvas id="stars"></canvas>
+  <div class="fairies" id="fairies"></div>
+  <div class="veil"></div>
+</div>
+
+<div class="topbar">
+  <div class="top-left">
+    <div class="stars-pill" title="ŽVAIGŽDUTĖS"><span class="star-ico">★</span><span class="stars-num" id="starsNum">0</span></div>
+    <div class="today-stones" id="todayStones"></div>
   </div>
+  <div class="top-right">
+    <button class="audio-btn" id="audioBtn" type="button" aria-label="IŠJUNGTI MUZIKĄ">🔊</button>
+    <a class="orig-link hidden" id="origLink" href="https://www.andreja.online/zaidimai/" target="_blank" rel="noopener">ORIGINALAS ↗</a>
+  </div>
+</div>
 
-  <main class="stage" id="darzelis">
-    <div class="orbit-anchor" id="orbit-anchor">
-      <div class="orbit-field" id="orbit-field">
-        <svg class="orbit-rings" viewBox="0 0 100 100" aria-hidden="true">
-          <ellipse cx="50" cy="50" rx="26" ry="23" />
-          <ellipse cx="50" cy="50" rx="36" ry="31" />
-          <ellipse cx="50" cy="50" rx="46" ry="40" />
-        </svg>
+<section class="screen screen-hub on" id="screen-hub">
+  <div class="hub-field" id="hubField">
+    <svg class="orbit-rings" id="orbitRings" viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="worlds-back" id="worldsBack"></div>
+    <button class="hub" id="hubBtn" type="button" aria-label="ANDRĖJOS DARŽELIS 2027 — PASIRINK ŽAIDIMĄ">
+      <span class="hub-art" id="hubArt"></span>
+      <span class="hub-plate">
+        <span class="hub-line">ANDRĖJOS</span>
+        <span class="hub-line">DARŽELIS</span>
+        <span class="hub-line">2027</span>
+      </span>
+    </button>
+    <div class="worlds-front" id="worldsFront"></div>
+  </div>
+</section>
 
-        <a class="hub" href="zaidimai/" aria-label="Andrėjos darželis 2027 — žaisti">
-          <span class="hub-planet" aria-hidden="true"></span>
-          <span class="hub-text">ANDRĖJOS<br>DARŽELIS<br>2027</span>
-        </a>
+<section class="screen screen-menu" id="screen-menu" aria-hidden="true">
+  <div class="menu-wrap">
+    <div class="menu-head">
+      <button class="back-hub" id="backHub" type="button"><span class="back-dot" aria-hidden="true"></span>← DARŽELIS</button>
+    </div>
+    <h1 class="menu-title">PASIRINK ŽAIDIMĄ</h1>
+    <div class="menu-horizon"></div>
+    <div class="rings" id="rings"></div>
+    <div class="menu-bottom"></div>
+  </div>
+</section>
 
-        <div class="worlds-layer" id="worlds-layer">
-          <button class="world" type="button" data-world="1" aria-label="1 KLASĖ">
-            <span class="world-ball w1"></span>
-            <span class="world-name">1 KLASĖ</span>
-          </button>
-          <button class="world" type="button" data-world="2" aria-label="2 KLASĖ">
-            <span class="world-ball w2"></span>
-            <span class="world-name">2 KLASĖ</span>
-          </button>
-          <button class="world" type="button" data-world="3" aria-label="3 KLASĖ">
-            <span class="world-ball w3"></span>
-            <span class="world-name">3 KLASĖ</span>
-          </button>
-          <button class="world" type="button" data-world="4" aria-label="4 KLASĖ">
-            <span class="world-ball w4"></span>
-            <span class="world-name">4 KLASĖ</span>
-          </button>
-          <button class="world" type="button" data-world="5" aria-label="5 KLASĖ">
-            <span class="world-ball w5"></span>
-            <span class="world-name">5 KLASĖ</span>
-          </button>
-          <button class="world" type="button" data-world="more" aria-label="DAUGIAU KLASIŲ">
-            <span class="world-ball wmore">…</span>
-            <span class="world-name">DAUGIAU</span>
-          </button>
-        </div>
+<section class="screen screen-game" id="screen-game" aria-hidden="true">
+  <div class="game-wrap">
+    <button class="back-games" id="backGames" type="button">← ŽAIDIMAI</button>
+    <div class="game-card">
+      <h2 class="g-title">SURINK ŽODĮ</h2>
+      <p class="g-sub">PAŽIŪRĖK Į PAVEIKSLĖLĮ IR SUDĖK SKIEMENIS</p>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+        <span class="progress-label" id="progLabel">1 / 12</span>
+      </div>
+      <div class="arcs" id="arcs" aria-hidden="true"></div>
+      <div class="word-stage">
+        <button class="word-pic" id="wordPic" type="button" aria-label="KLAUSYK ŽODŽIO"><span class="word-sym" id="wordSym">🍎</span></button>
+        <button class="speak-btn" id="speakBtn" type="button">KLAUSYK</button>
+        <div class="slow-mark hidden" id="slowMark">LĖTAS RĖŽIMAS</div>
+        <div class="slots" id="slots" aria-live="polite"></div>
+      </div>
+      <div class="bank" id="bank"></div>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+      <div class="g-actions">
+        <button class="btn ghost" id="btnNew" type="button">IŠ NAUJO</button>
+        <button class="btn primary" id="btnCheck" type="button">TIKRINTI</button>
       </div>
     </div>
-  </main>
+  </div>
+</section>
 
-  <button class="bgm-toggle" type="button" data-bgm-toggle aria-label="IŠJUNGTI MUZIKĄ">🔊</button>
-  <div class="toast" id="toast" hidden>ŠIS PASAULIS DAR MIEGA. GREITAI ATSIBUS.</div>
+<div class="endplate hidden" id="endPlate" role="dialog" aria-modal="true">
+  <div class="end-card">
+    <div class="end-stars" id="endStars"><span>★</span><span>★</span><span>★</span></div>
+    <div class="end-arcs" id="endArcs" aria-hidden="true"></div>
+    <h3 class="end-title">TAVO DVYLIKA ŽODŽIŲ</h3>
+    <div class="end-stones" id="endStones"></div>
+    <p class="end-line">DVYLIKA IŠ DVYLIKOS. ŽVAIGŽDUTĖS JAU TAVO!</p>
+    <div class="end-actions">
+      <button class="btn ghost" id="endAgain" type="button">DAR KARTĄ</button>
+      <button class="btn primary" id="endGames" type="button">Į ŽAIDIMUS</button>
+    </div>
+  </div>
+</div>
 
-  <script src="bgm.js?v=15"></script>
-  <script src="app.js?v=35"></script>
+<div class="toast hidden" id="toast" aria-live="polite"></div>
+<div class="announcer" id="announcer" aria-live="polite"></div>
+
+<noscript>
+  <style>
+    .nojs-btn{
+      position:fixed;left:68%;top:calc(42% + 110px);transform:translate(-50%,-50%);
+      z-index:40;height:48px;padding:0 22px;border-radius:999px;
+      background:rgba(12,6,36,.92);border:2px solid rgba(74,222,128,.65);color:#f4ecff;
+      font-family:ui-rounded,"Segoe UI",system-ui,sans-serif;font-weight:800;font-size:13px;
+      display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+      box-shadow:0 0 24px rgba(74,222,128,.35);
+    }
+    @media (max-width:820px){ .nojs-btn{left:66%;top:calc(42% + 100px)} }
+    @media (max-width:420px){ .nojs-btn{left:64%;top:calc(44% + 90px)} }
+  </style>
+  <a class="nojs-btn" href="https://www.andreja.online/zaidimai/">PASIRINK ŽAIDIMĄ</a>
+</noscript>
+
+<script>
+(function(){
+"use strict";
+
+/* ═══════════════════════════════════════════════════════════
+   0. PAGALBINĖS
+   ═══════════════════════════════════════════════════════════ */
+const $ = (id) => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const now = ()=>performance.now();
+
+function safeGet(k,f){ try{ const v=localStorage.getItem(k); return v===null?f:v; }catch(_){ return f; } }
+function safeSet(k,v){ try{ localStorage.setItem(k,String(v)); }catch(_){} }
+function sGet(k,f){ try{ const v=sessionStorage.getItem(k); return v===null?f:v; }catch(_){ return f; } }
+function sSet(k,v){ try{ sessionStorage.setItem(k,String(v)); }catch(_){} }
+
+function dayKey(){
+  const d=new Date();
+  const p=(n)=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function shuffle(a){
+  const b=a.slice();
+  for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; }
+  return b;
+}
+function parseHex(h){
+  h=h.replace('#','');
+  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+function mix(hex,target,amt){
+  const a=parseHex(hex), b=parseHex(target);
+  const c=[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*amt));
+  return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+function hueFor(w){
+  let h=0;
+  for(let i=0;i<w.length;i++) h=(h*31+w.charCodeAt(i))%360;
+  return h;
+}
+function ellPt(cx,cy,rx,ry,rot,t){
+  const r=rot*Math.PI/180;
+  const a=t*Math.PI/180;
+  const x=rx*Math.cos(a), y=ry*Math.sin(a);
+  return [
+    +(cx + x*Math.cos(r) - y*Math.sin(r)).toFixed(2),
+    +(cy + x*Math.sin(r) + y*Math.cos(r)).toFixed(2)
+  ];
+}
+function ellArc(cx,cy,rx,ry,rot,t1,t2){
+  const p1=ellPt(cx,cy,rx,ry,rot,t1);
+  const p2=ellPt(cx,cy,rx,ry,rot,t2);
+  const span=Math.abs(t2-t1);
+  const large=span>180?1:0;
+  const sweep=t2>t1?1:0;
+  return 'M '+p1[0]+' '+p1[1]+' A '+rx+' '+ry+' '+rot+' '+large+' '+sweep+' '+p2[0]+' '+p2[1];
+}
+
+/* ═══════════════════════════════════════════════════════════
+   1. DUOMENYS
+   ═══════════════════════════════════════════════════════════ */
+const BASE='https://www.andreja.online';
+const GAMES_ROOT=BASE+'/zaidimai/';
+const TRACK_URL=BASE+'/audio/geles-gitara.mp3?v=4';
+const HERO_URL=BASE+'/assets/hero.webp?v=24';
+
+const T={
+  hubLines:['ANDRĖJOS','DARŽELIS','2027'],
+  menuTitle:'PASIRINK ŽAIDIMĄ',
+  backHub:'← DARŽELIS',
+  backGames:'← ŽAIDIMAI',
+  original:'ORIGINALAS ↗',
+  sleeping:'ŠIS PASAULIS DAR MIEGA. GREITAI ATSIBUS.',
+  retry:'BANDYK DAR KARTĄ',
+  praise:'TEISINGAI!',
+  listen:'KLAUSYK',
+  newRun:'IŠ NAUJO',
+  check:'TIKRINTI',
+  gameTitle:'SURINK ŽODĮ',
+  gameSub:'PAŽIŪRĖK Į PAVEIKSLĖLĮ IR SUDĖK SKIEMENIS',
+  endTitle:'TAVO DVYLIKA ŽODŽIŲ',
+  endLine:'DVYLIKA IŠ DVYLIKOS. ŽVAIGŽDUTĖS JAU TAVO!',
+  endAgain:'DAR KARTĄ',
+  endToGames:'Į ŽAIDIMUS',
+  muted:'IŠJUNGTI MUZIKĄ',
+  unmuted:'ĮJUNGTI MUZIKĄ',
+  musicGate:'BAKSTELĖK — MUZIKA'
+};
+
+const ICONS={
+  knyga:[['path','M3 6h8a3 3 0 0 1 3 3v10H6a3 3 0 0 1 -3 -3z'],['line',14,6,20,6],['circle',17.5,8.5,1.2]],
+  burbulas:[['path','M4 5h16v9H10l-4 4v-4H4z'],['line',8,9,16,9],['line',8,11.5,13,11.5]],
+  raideA:[['rect',4,4,16,16,3],['path','M9 16 12 8l3 8'],['line',10.2,13,13.8,13]],
+  pasaka:[['rect',5,7,14,11,2],['path','M8 18 12 14l4 4'],['path','M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z']],
+  trysTaskai:[['circle',6,12,2.2],['circle',12,12,2.2],['circle',18,12,2.2]],
+  vairas:[['circle',12,12,7],['circle',12,12,2]],
+  laikrodis:[['circle',12,12,7.5],['line',12,7,12,12],['line',12,12,15.5,14]],
+  moneta:[['circle',12,12,8],['path','M9 10.5c0-1.4 1.3-2.5 3-2.5s3 1.1 3 2.5'],['path','M9 13.5c0 1.4 1.3 2.5 3 2.5s3-1.1 3-2.5']],
+  seka3:[['circle',6.5,16,1.8],['circle',12,12,1.8],['circle',17.5,8,1.8],['line',7.2,14.8,11.2,12.9],['line',12.8,11.1,16.7,8.8]],
+  lasas:[['path','M12 4c3 4 5 6.5 5 9a5 5 0 0 1 -10 0c0-2.5 2-5 5-9z']],
+  deimantas:[['path','M12 4 18 12 12 20 6 12z']],
+  duRatai:[['circle',8,12,5],['circle',17,12,2.5]],
+  krepšys:[['path','M5 9h14l-1.5 10h-11z'],['path','M9 9V7a3 3 0 0 1 6 0v2']],
+  veidas:[['circle',12,12,8],['circle',9,10.5,1.1],['circle',15,10.5,1.1],['path','M8.8 14.5c2 2 4.4 2 6.4 0']],
+  kalendorius:[['rect',4,6,16,14,2],['line',4,10,20,10],['line',8,4,8,7],['line',16,4,16,7]],
+  debesuLietus:[['path','M6 13a4 4 0 0 1 8 0 3 3 0 0 1 4 3H6z'],['line',9,18,8,21],['line',13,18,12,21]],
+  sviesoforas:[['rect',8,3,8,18,3],['circle',12,8,1.8],['circle',12,12,1.8],['circle',12,16.5,1.8]],
+  namasLapas:[['path','M4 13 12 5l8 8'],['path','M6.5 13V20h11v-7'],['path','M14 8.5c2-2 4-2 4-2s0 2-2 4']],
+  teptukas:[['path','M7 19 13 7'],['path','M13 7l3-3 2 2-3 3z'],['path','M6 20h3']],
+  bugnas:[['ellipse',12,8,7,3],['ellipse',12,16,7,3],['line',5,8,5,16],['line',19,8,19,16]],
+  dviKorteles:[['rect',4,5,10,14,2],['rect',10,7,10,14,2]],
+  robotas:[['rect',6,8,12,10,2],['circle',9.5,12,1.1],['circle',14.5,12,1.1],['line',12,4,12,8],['line',18,13,21,13]]
+};
+
+function ic(name){
+  const parts=ICONS[name]||ICONS.trysTaskai;
+  let s='';
+  for(const p of parts){
+    const tag=p[0];
+    if(tag==='path') s+='<path d="'+p[1]+'"/>';
+    else if(tag==='line') s+='<line x1="'+p[1]+'" y1="'+p[2]+'" x2="'+p[3]+'" y2="'+p[4]+'"/>';
+    else if(tag==='circle') s+='<circle cx="'+p[1]+'" cy="'+p[2]+'" r="'+p[3]+'"/>';
+    else if(tag==='rect') s+='<rect x="'+p[1]+'" y="'+p[2]+'" width="'+p[3]+'" height="'+p[4]+'" rx="'+(p[5]||0)+'"/>';
+    else if(tag==='ellipse') s+='<ellipse cx="'+p[1]+'" cy="'+p[2]+'" rx="'+p[3]+'" ry="'+p[4]+'"/>';
+  }
+  return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+s+'</svg>';
+}
+
+const RINGS=[
+  { id:'skaitau', name:'SKAITAU', c1:'#67e8f9', c2:'#2563eb', icon:'knyga', melody:[659.25,783.99,987.77],
+    games:[
+      { id:'skiemenys', name:'SKIEMENYS', hint:'SURINK ŽODĮ',  icon:'knyga',    url:'#zaidimas' },
+      { id:'sakiniai',  name:'SAKINIAI',  hint:'SKAITYK IR SUPRASK', icon:'burbulas', url:GAMES_ROOT+'sakiniai/' },
+      { id:'raides',    name:'RAIDĖS',    hint:'ATPAŽINK IR SUDĖK',  icon:'raideA',   url:GAMES_ROOT+'raides/' },
+      { id:'pasakos',   name:'PASAKOS',   hint:'KLAUSYK IR ŽIŪRĖK',  icon:'pasaka',   url:GAMES_ROOT }
+    ]},
+  { id:'skaiciuoju', name:'SKAIČIUOJU', c1:'#fde047', c2:'#f59e0b', icon:'trysTaskai', melody:[523.25,659.25,783.99],
+    games:[
+      { id:'skaiciai',   name:'SKAIČIAI',   hint:'OBUOLIŲ KREPŠYS',       icon:'vairas',    url:GAMES_ROOT },
+      { id:'lenktynes',  name:'LENKTYNĖS',  hint:'VAŽIUOK PRO TEISINGĄ',  icon:'laikrodis', url:GAMES_ROOT },
+      { id:'laikrodis',  name:'LAIKRODIS',  hint:'VALANDOS IR PUSĖ',      icon:'laikrodis', url:GAMES_ROOT+'laikrodis/' },
+      { id:'pinigai',    name:'PINIGAI',    hint:'MOKĖK IR GAUK GRĄŽĄ',   icon:'moneta',    url:GAMES_ROOT+'pinigai/' },
+      { id:'seka',       name:'SEKA',       hint:'KAS TOLIAU?',           icon:'seka3',     url:GAMES_ROOT+'seka/' }
+    ]},
+  { id:'pazistu', name:'PAŽĮSTU', c1:'#86efac', c2:'#16a34a', icon:'deimantas', melody:[587.33,739.99,880.00],
+    games:[
+      { id:'spalvos',  name:'SPALVOS',  hint:'ATPAŽINK SPALVĄ',           icon:'lasas',     url:GAMES_ROOT+'spalvos/' },
+      { id:'formos',   name:'FORMOS',   hint:'APSKRITIMAS IR DRAUGAI',    icon:'deimantas', url:GAMES_ROOT+'formos/' },
+      { id:'dydziai',  name:'DYDŽIAI',  hint:'DIDESNIS AR MAŽESNIS',      icon:'duRatai',   url:GAMES_ROOT+'dydziai/' },
+      { id:'rusiuoti', name:'RŪŠIUOTI', hint:'SUDĖK Į GRUPES',           icon:'krepšys',   url:GAMES_ROOT+'rusiuoti/' }
+    ]},
+  { id:'kasdienybe', name:'KASDIENYBĖ', c1:'#f9a8d4', c2:'#db2777', icon:'debesuLietus', melody:[440.00,523.25,659.25],
+    games:[
+      { id:'emocijos',  name:'EMOCIJOS',  hint:'KAIP JAUTIESI?',          icon:'veidas',    url:GAMES_ROOT+'emocijos/' },
+      { id:'savaite',   name:'SAVAITĖ',   hint:'DIENŲ TVARKA',            icon:'kalendorius', url:GAMES_ROOT+'savaite/' },
+      { id:'oras',      name:'ORAS',      hint:'RENKIS DRABUŽIUS',        icon:'debesuLietus', url:GAMES_ROOT+'oras/' },
+      { id:'sviesoforas', name:'ŠVIESOFORAS', hint:'STOP · LAUK · EIK',   icon:'sviesoforas', url:GAMES_ROOT+'sviesoforas/' },
+      { id:'kurGyvena', name:'KUR GYVENA?', hint:'MIŠKAS, JŪRA, ŪKIS',   icon:'namasLapas', url:GAMES_ROOT }
+    ]},
+  { id:'kuriu', name:'KURIU', c1:'#d8b4fe', c2:'#7c3aed', icon:'teptukas', melody:[659.25,880.00,1046.50],
+    games:[
+      { id:'piesimas',  name:'PIEŠIMAS',  hint:'PIEŠK MAGIŠKĄ PASAULĮ',   icon:'teptukas', url:GAMES_ROOT },
+      { id:'muzika',    name:'MUZIKA',    hint:'GROK IR KARTOK',          icon:'bugnas',   url:GAMES_ROOT },
+      { id:'atmintis',  name:'ATMINTIS',  hint:'RASK PORAS',              icon:'dviKorteles', url:GAMES_ROOT },
+      { id:'robotukas', name:'ROBOTUKAS', hint:'PROGRAMUOK RODYKLĖMIS',   icon:'robotas',  url:GAMES_ROOT }
+    ]}
+];
+
+const CLASSES=[
+  { id:'1', label:'1 KLASĖ', num:'1', from:'#fb923c', to:'#9a3412', size:26, ring:[0.24,0.21], surface:'dykuma' },
+  { id:'2', label:'2 KLASĖ', num:'2', from:'#22d3ee', to:'#0e7490', size:30, ring:[0.30,0.26], surface:'vandenys' },
+  { id:'3', label:'3 KLASĖ', num:'3', from:'#a78bfa', to:'#5b21b6', size:34, ring:[0.36,0.31], surface:'dujos' },
+  { id:'4', label:'4 KLASĖ', num:'4', from:'#f472b6', to:'#9d174d', size:38, ring:[0.42,0.36], surface:'debesys' },
+  { id:'5', label:'5 KLASĖ', num:'5', from:'#4ade80', to:'#166534', size:42, ring:[0.48,0.41], surface:'miskas' },
+  { id:'more', label:'DAUGIAU', num:'', from:'#94a3b8', to:'#334155', size:34, ring:[0.33,0.28], surface:'grija' }
+];
+
+const WORDS=[
+  {word:'mama',syllables:['MA','MA'],symbol:'👩'},
+  {word:'tėtis',syllables:['TĖ','TIS'],symbol:'👨'},
+  {word:'brolis',syllables:['BRO','LIS'],symbol:'👦'},
+  {word:'sesė',syllables:['SE','SĖ'],symbol:'👧'},
+  {word:'senelis',syllables:['SE','NE','LIS'],symbol:'👴'},
+  {word:'senelė',syllables:['SE','NE','LĖ'],symbol:'👵'},
+  {word:'vaikas',syllables:['VAI','KAS'],symbol:'🧒'},
+  {word:'draugas',syllables:['DRAU','GAS'],symbol:'🤝'},
+  {word:'katė',syllables:['KA','TĖ'],symbol:'🐱'},
+  {word:'pelė',syllables:['PE','LĖ'],symbol:'🐭'},
+  {word:'bitė',syllables:['BI','TĖ'],symbol:'🐝'},
+  {word:'žuvis',syllables:['ŽU','VIS'],symbol:'🐟'},
+  {word:'varlė',syllables:['VAR','LĖ'],symbol:'🐸'},
+  {word:'karvė',syllables:['KAR','VĖ'],symbol:'🐄'},
+  {word:'ožka',syllables:['OŽ','KA'],symbol:'🐐'},
+  {word:'avis',syllables:['A','VIS'],symbol:'🐑'},
+  {word:'višta',syllables:['VIŠ','TA'],symbol:'🐔'},
+  {word:'antis',syllables:['AN','TIS'],symbol:'🦆'},
+  {word:'zuikis',syllables:['ZUI','KIS'],symbol:'🐰'},
+  {word:'meška',syllables:['MEŠ','KA'],symbol:'🐻'},
+  {word:'lapė',syllables:['LA','PĖ'],symbol:'🦊'},
+  {word:'vilkas',syllables:['VIL','KAS'],symbol:'🐺'},
+  {word:'ežys',syllables:['E','ŽYS'],symbol:'🦔'},
+  {word:'voras',syllables:['VO','RAS'],symbol:'🕷️'},
+  {word:'drugelis',syllables:['DRU','GE','LIS'],symbol:'🦋'},
+  {word:'arklys',syllables:['AR','KLYS'],symbol:'🐴'},
+  {word:'šuniukas',syllables:['ŠU','NIU','KAS'],symbol:'🐶'},
+  {word:'paukštis',syllables:['PAU','KŠTIS'],symbol:'🐦'},
+  {word:'medus',syllables:['ME','DUS'],symbol:'🍯'},
+  {word:'duona',syllables:['DUO','NA'],symbol:'🍞'},
+  {word:'pienas',syllables:['PIE','NAS'],symbol:'🥛'},
+  {word:'obuolys',syllables:['O','BUO','LYS'],symbol:'🍎'},
+  {word:'sūris',syllables:['SŪ','RIS'],symbol:'🧀'},
+  {word:'sriuba',syllables:['SRIU','BA'],symbol:'🍲'},
+  {word:'uoga',syllables:['UO','GA'],symbol:'🫐'},
+  {word:'kriaušė',syllables:['KRIAU','ŠĖ'],symbol:'🍐'},
+  {word:'bananas',syllables:['BA','NA','NAS'],symbol:'🍌'},
+  {word:'pyragas',syllables:['PY','RA','GAS'],symbol:'🍰'},
+  {word:'ledai',syllables:['LE','DAI'],symbol:'🍦'},
+  {word:'morka',syllables:['MOR','KA'],symbol:'🥕'},
+  {word:'bulvė',syllables:['BUL','VĖ'],symbol:'🥔'},
+  {word:'vyšnia',syllables:['VYŠ','NIA'],symbol:'🍒'},
+  {word:'arbata',syllables:['AR','BA','TA'],symbol:'🍵'},
+  {word:'sultys',syllables:['SUL','TYS'],symbol:'🧃'},
+  {word:'vanduo',syllables:['VAN','DUO'],symbol:'💧'},
+  {word:'saulė',syllables:['SAU','LĖ'],symbol:'☀️'},
+  {word:'gėlė',syllables:['GĖ','LĖ'],symbol:'🌸'},
+  {word:'medis',syllables:['ME','DIS'],symbol:'🌳'},
+  {word:'pieva',syllables:['PIE','VA'],symbol:'🌿'},
+  {word:'mėnulis',syllables:['MĖ','NU','LIS'],symbol:'🌙'},
+  {word:'ežeras',syllables:['E','ŽE','RAS'],symbol:'🏞️'},
+  {word:'upė',syllables:['U','PĖ'],symbol:'🏞️'},
+  {word:'kalnas',syllables:['KAL','NAS'],symbol:'⛰️'},
+  {word:'miškas',syllables:['MIŠ','KAS'],symbol:'🌲'},
+  {word:'debesis',syllables:['DE','BE','SIS'],symbol:'☁️'},
+  {word:'lietus',syllables:['LIE','TUS'],symbol:'🌧️'},
+  {word:'sniegas',syllables:['SNIE','GAS'],symbol:'❄️'},
+  {word:'žolė',syllables:['ŽO','LĖ'],symbol:'🌱'},
+  {word:'lapas',syllables:['LA','PAS'],symbol:'🍃'},
+  {word:'šaka',syllables:['ŠA','KA'],symbol:'🪵'},
+  {word:'dangus',syllables:['DAN','GUS'],symbol:'🌌'},
+  {word:'žemė',syllables:['ŽE','MĖ'],symbol:'🌍'},
+  {word:'ugnis',syllables:['UG','NIS'],symbol:'🔥'},
+  {word:'namas',syllables:['NA','MAS'],symbol:'🏠'},
+  {word:'langas',syllables:['LAN','GAS'],symbol:'🪟'},
+  {word:'durys',syllables:['DU','RYS'],symbol:'🚪'},
+  {word:'stalas',syllables:['STA','LAS'],symbol:'⬜'},
+  {word:'kėdė',syllables:['KĖ','DĖ'],symbol:'🪑'},
+  {word:'lova',syllables:['LO','VA'],symbol:'🛏️'},
+  {word:'lėlė',syllables:['LĖ','LĖ'],symbol:'🪆'},
+  {word:'kamuolys',syllables:['KA','MUO','LYS'],symbol:'⚽'},
+  {word:'traukinys',syllables:['TRAU','KI','NYS'],symbol:'🚂'},
+  {word:'dviratis',syllables:['DVI','RA','TIS'],symbol:'🚲'},
+  {word:'valtis',syllables:['VAL','TIS'],symbol:'🛶'},
+  {word:'laivas',syllables:['LAI','VAS'],symbol:'🚢'},
+  {word:'lėktuvas',syllables:['LĖK','TU','VAS'],symbol:'✈️'},
+  {word:'ratas',syllables:['RA','TAS'],symbol:'🛞'},
+  {word:'batai',syllables:['BA','TAI'],symbol:'👟'},
+  {word:'kepurė',syllables:['KE','PU','RĖ'],symbol:'🧢'},
+  {word:'paltas',syllables:['PAL','TAS'],symbol:'🧥'},
+  {word:'krepšys',syllables:['KREP','ŠYS'],symbol:'👜'},
+  {word:'ranka',syllables:['RAN','KA'],symbol:'✋'},
+  {word:'koja',syllables:['KO','JA'],symbol:'🦵'},
+  {word:'galva',syllables:['GAL','VA'],symbol:'🗣️'},
+  {word:'nosis',syllables:['NO','SIS'],symbol:'👃'},
+  {word:'akis',syllables:['A','KIS'],symbol:'👁️'},
+  {word:'ausis',syllables:['AU','SIS'],symbol:'👂'},
+  {word:'burna',syllables:['BUR','NA'],symbol:'👄'},
+  {word:'dantis',syllables:['DAN','TIS'],symbol:'🦷'},
+  {word:'plaukai',syllables:['PLAU','KAI'],symbol:'💇'},
+  {word:'širdis',syllables:['ŠIR','DIS'],symbol:'❤️'},
+  {word:'mokykla',syllables:['MO','KY','KLA'],symbol:'🏫'},
+  {word:'pieštukas',syllables:['PIEŠ','TU','KAS'],symbol:'✏️'},
+  {word:'sąsiuvinis',syllables:['SĄ','SIU','VI','NIS'],symbol:'📓'},
+  {word:'knyga',syllables:['KNY','GA'],symbol:'📖'},
+  {word:'mokytoja',syllables:['MO','KY','TO','JA'],symbol:'👩‍🏫'},
+  {word:'žaislas',syllables:['ŽAIS','LAS'],symbol:'🧸'},
+  {word:'muilas',syllables:['MUI','LAS'],symbol:'🧼'},
+  {word:'šukos',syllables:['ŠU','KOS'],symbol:'💇'},
+  {word:'šaukštas',syllables:['ŠAUKŠ','TAS'],symbol:'🥄'},
+  {word:'lėkštė',syllables:['LĖKŠ','TĖ'],symbol:'🍽️'},
+  {word:'puodelis',syllables:['PUO','DE','LIS'],symbol:'☕'},
+  {word:'šakutė',syllables:['ŠA','KU','TĖ'],symbol:'🍴'},
+  {word:'peilis',syllables:['PEI','LIS'],symbol:'🔪'},
+  {word:'sviestas',syllables:['SVIES','TAS'],symbol:'🧈'},
+  {word:'kiaušinis',syllables:['KIAU','ŠI','NIS'],symbol:'🥚'},
+  {word:'pomidoras',syllables:['PO','MI','DO','RAS'],symbol:'🍅'},
+  {word:'agurkas',syllables:['A','GUR','KAS'],symbol:'🥒'},
+  {word:'svogūnas',syllables:['SVO','GŪ','NAS'],symbol:'🧅'},
+  {word:'kopūstas',syllables:['KO','PŪS','TAS'],symbol:'🥬'},
+  {word:'grybai',syllables:['GRY','BAI'],symbol:'🍄'},
+  {word:'riešutas',syllables:['RIE','ŠU','TAS'],symbol:'🌰'},
+  {word:'saldainis',syllables:['SAL','DAI','NIS'],symbol:'🍬'},
+  {word:'tortas',syllables:['TOR','TAS'],symbol:'🎂'},
+  {word:'sriubytė',syllables:['SRIU','BY','TĖ'],symbol:'🥣'}
+];
+
+const DECOYS=['LA','LI','LO','LU','BA','BE','BO','BU','DA','DI','DO','DU',
+  'GA','GI','GO','GU','KA','KE','KI','KO','KU','PA','PI','PO','PU',
+  'SA','SE','SI','SO','SU','TA','TE','TI','TO','TU','VA','VE','VI','VO','VU',
+  'MA','ME','MI','MO','MU','NA','NE','NI','NO','NU','RA','RE','RI','RO','RU',
+  'ŽU','ŠA','ŠE','ŠI','ČE','ČI','BRO','KAR','LAN','PIE','SAU','VAR','ZUI'];
+
+const PRAISE=['VALIO!','ŠAUNU!','TEISINGAI!','PUIKU!','SUPER!','NUOSTABU!'];
+
+/* ═══════════════════════════════════════════════════════════
+   2. BŪSENA
+   ═══════════════════════════════════════════════════════════ */
+const S={
+  screen:'darzelis',
+  stars:0,
+  muted:false,
+  visited:false,
+  lastClass:null,
+  lastClassDay:'',
+  todayWords:[],
+  orbitAngle:-Math.PI/2,
+  orbitElapsed:0,
+  rings:[],
+  reduced:false,
+  hold:false,
+  introDone:false,
+  speechVoice:null,
+  menuWaveTimer:0
+};
+
+const AUDIO={
+  el:null, started:false, blocked:false, gateShown:false, gateEl:null,
+  ducked:0, raf:0
+};
+
+const SP={voice:null,ready:false};
+
+const G={
+  queue:[], index:0, item:null,
+  slots:[], bank:[], locked:false, correct:0,
+  phase:'idle', slow:false, slowLeft:2,
+  timers:{advance:0,wrong:0,autoCheck:0,pulse:0},
+  results:[]
+};
+
+/* ═══════════════════════════════════════════════════════════
+   3. PLANETŲ FABRIKAS
+   ═══════════════════════════════════════════════════════════ */
+let uid=0;
+
+function surfDykuma(){
+  return '<ellipse cx="30" cy="44" rx="10" ry="7" fill="rgba(0,0,0,.15)"/>'+
+         '<ellipse cx="30" cy="44" rx="10" ry="7" fill="none" stroke="rgba(255,238,214,.30)" stroke-width="1.4" stroke-dasharray="11 19"/>'+
+         '<ellipse cx="64" cy="62" rx="13" ry="9" fill="rgba(255,206,150,.14)"/>'+
+         '<ellipse cx="22" cy="74" rx="7" ry="5" fill="rgba(0,0,0,.13)"/>'+
+         '<ellipse cx="22" cy="74" rx="7" ry="5" fill="none" stroke="rgba(255,238,214,.22)" stroke-width="1.2" stroke-dasharray="8 14"/>'+
+         '<ellipse cx="78" cy="30" rx="6" ry="4" fill="rgba(0,0,0,.11)"/>'+
+         '<path d="M -12 58 Q 40 52 112 58" stroke="rgba(255,222,180,.12)" stroke-width="5" fill="none"/>'+
+         '<path d="M -12 68 Q 40 64 112 68" stroke="rgba(255,222,180,.09)" stroke-width="3" fill="none"/>';
+}
+function surfVandenys(){
+  return '<ellipse cx="34" cy="46" rx="14" ry="10" fill="rgba(190,255,250,.22)"/>'+
+         '<ellipse cx="68" cy="66" rx="11" ry="8" fill="rgba(190,255,250,.18)"/>'+
+         '<path d="M 8 30 Q 34 22 60 30 Q 80 36 96 30" stroke="rgba(255,255,255,.55)" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+         '<path d="M 14 24 Q 40 16 66 24" stroke="rgba(255,255,255,.30)" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+         '<ellipse cx="50" cy="82" rx="26" ry="8" fill="rgba(6,60,80,.20)"/>';
+}
+function surfDujos(){
+  return '<path d="M -10 32 Q 50 26 110 32" stroke="rgba(255,255,255,.14)" stroke-width="3" fill="none"/>'+
+         '<path d="M -10 46 Q 50 40 110 46" stroke="rgba(255,255,255,.22)" stroke-width="3" fill="none"/>'+
+         '<path d="M -10 62 Q 50 58 110 62" stroke="rgba(0,0,0,.14)" stroke-width="4" fill="none"/>'+
+         '<ellipse cx="76" cy="80" rx="10" ry="7" fill="rgba(0,0,0,.30)"/>'+
+         '<ellipse cx="76" cy="80" rx="10" ry="7" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>';
+}
+function surfDebesys(){
+  return '<path d="M -8 30 Q 30 22 60 32 Q 80 38 108 30" stroke="rgba(255,255,255,.16)" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+         '<path d="M -8 48 Q 34 40 64 50 Q 84 56 108 46" stroke="rgba(255,255,255,.12)" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+         '<path d="M -8 68 Q 34 62 64 70 Q 84 74 108 68" stroke="rgba(0,0,0,.10)" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+         '<ellipse cx="50" cy="14" rx="16" ry="8" fill="rgba(255,255,255,.26)"/>'+
+         '<ellipse cx="30" cy="58" rx="12" ry="6" fill="rgba(255,220,245,.12)"/>';
+}
+function surfMiskas(){
+  return '<path d="M 8 34 Q 26 24 40 34 Q 28 46 8 42 Z" fill="rgba(240,255,235,.16)"/>'+
+         '<path d="M 58 60 Q 74 50 88 60 Q 76 74 56 68 Z" fill="rgba(240,255,235,.13)"/>'+
+         '<path d="M -10 22 Q 40 16 110 22" stroke="rgba(220,255,220,.20)" stroke-width="4" fill="none"/>'+
+         '<ellipse cx="46" cy="78" rx="18" ry="6" fill="rgba(0,0,0,.14)"/>'+
+         '<ellipse cx="70" cy="40" rx="7" ry="5" fill="rgba(0,0,0,.12)"/>';
+}
+function surfGrija(){
+  return '<ellipse cx="34" cy="40" rx="12" ry="8" fill="rgba(255,255,255,.05)"/>'+
+         '<ellipse cx="64" cy="52" rx="10" ry="7" fill="rgba(255,255,255,.04)"/>';
+}
+
+const SURF={dykuma:surfDykuma,vandenys:surfVandenys,dujos:surfDujos,debesys:surfDebesys,miskas:surfMiskas,grija:surfGrija};
+
+function planetSVG(o){
+  const u='p'+(++uid);
+  const c1=o.c1||mix(o.from,'#ffffff',.30);
+  const c2=o.c2||o.from;
+  const c3=o.c3||o.to;
+  const c4=o.c4||mix(o.to,'#000000',.38);
+  const surf=typeof o.surface==='string'?(SURF[o.surface]||function(){return '';}):(o.surface||'');
+  const surfStr=typeof surf==='function'?surf():surf;
+  const gold=o.gold!==false;
+  const horiz=o.horizon!==false;
+  const fade=o.fade?'<rect x="0" y="46" width="100" height="54" fill="url(#'+u+'f)"/>':'';
+  const defs=o.fade?'<linearGradient id="'+u+'f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0520" stop-opacity="0"/><stop offset="1" stop-color="#0b0520" stop-opacity=".85"/></linearGradient>':'';
+  const ring=o.ringArc?'<ellipse cx="50" cy="50" rx="62" ry="16" transform="rotate(-16 50 50)" fill="none" stroke="rgba(148,163,184,.5)" stroke-width="1.4" stroke-dasharray="'+(2*Math.PI*40*0.75).toFixed(1)+' '+(2*Math.PI*40*0.25).toFixed(1)+'" stroke-linecap="round"/>':'';
+  return '<svg class="planet-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
+    '<defs>'+
+      '<radialGradient id="'+u+'b" cx="32%" cy="28%" r="80%">'+
+        '<stop offset="0%" stop-color="'+c1+'"/>'+
+        '<stop offset="36%" stop-color="'+c2+'"/>'+
+        '<stop offset="72%" stop-color="'+c3+'"/>'+
+        '<stop offset="100%" stop-color="'+c4+'"/>'+
+      '</radialGradient>'+
+      '<clipPath id="'+u+'c"><circle cx="50" cy="50" r="49"/></clipPath>'+
+      '<radialGradient id="'+u+'t" cx="86%" cy="88%" r="72%">'+
+        '<stop offset="0%" stop-color="rgba(0,0,0,.45)"/>'+
+        '<stop offset="55%" stop-color="rgba(0,0,0,.16)"/>'+
+        '<stop offset="100%" stop-color="rgba(0,0,0,0)"/>'+
+      '</radialGradient>'+
+      defs+
+    '</defs>'+
+    ring+
+    '<circle cx="50" cy="50" r="49" fill="url(#'+u+'b)"/>'+
+    '<g clip-path="url(#'+u+'c)">'+
+      '<g class="surface-spin" style="transform-box:view-box;transform-origin:50px 50px">'+surfStr+'</g>'+
+      '<circle cx="50" cy="50" r="49" fill="url(#'+u+'t)"/>'+
+      (fade?fade:'')+
+      (horiz?'<path d="M -6 44 Q 50 33 106 44" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1.2"/>':'')+
+    '</g>'+
+    '<circle cx="50" cy="50" r="49" fill="none" stroke="rgba(255,255,255,.20)" stroke-width="1.5"/>'+
+    (gold?'<path d="M 7 39 A 44 44 0 0 1 41 7" fill="none" stroke="#fbbf24" stroke-opacity=".48" stroke-width="1.1" stroke-linecap="round"/>':'')+
+    (o.ageArc?'<path d="M 4 60 A 46 46 0 0 1 26 11" fill="none" stroke="rgba(255,255,255,'+o.ageArc.op+')" stroke-width="'+o.ageArc.w+'" stroke-linecap="round"/>':'')+
+  '</svg>';
+}
+
+function hubSVG(){
+  const cx=100, cy=100, R=64;
+  const back=ellArc(cx,cy,95,24,-14,180,360);
+  const frontA=ellArc(cx,cy,95,24,-14,0,150);
+  const frontB=ellArc(cx,cy,95,24,-14,170,180);
+  const backIn=ellArc(cx,cy,84,20,-14,180,360);
+  const frontIn=ellArc(cx,cy,84,20,-14,0,180);
+  return '<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">'+
+    '<defs>'+
+      '<radialGradient id="hubb" cx="32%" cy="28%" r="82%">'+
+        '<stop offset="0%" stop-color="#b9fbc0"/>'+
+        '<stop offset="30%" stop-color="#86efac"/>'+
+        '<stop offset="62%" stop-color="#22c55e"/>'+
+        '<stop offset="84%" stop-color="#14532d"/>'+
+        '<stop offset="100%" stop-color="#022c16"/>'+
+      '</radialGradient>'+
+      '<clipPath id="hubc"><circle cx="100" cy="100" r="'+(R-1)+'"/></clipPath>'+
+      '<radialGradient id="hubt" cx="88%" cy="88%" r="70%">'+
+        '<stop offset="0%" stop-color="rgba(0,0,0,.46)"/>'+
+        '<stop offset="60%" stop-color="rgba(0,0,0,.12)"/>'+
+        '<stop offset="100%" stop-color="rgba(0,0,0,0)"/>'+
+      '</radialGradient>'+
+      '<radialGradient id="hubm" cx="34%" cy="30%" r="70%">'+
+        '<stop offset="0%" stop-color="#e2e8f0"/>'+
+        '<stop offset="60%" stop-color="#94a3b8"/>'+
+        '<stop offset="100%" stop-color="#1e293b"/>'+
+      '</radialGradient>'+
+    '</defs>'+
+    /* žiedas — galinė dalis */
+    '<path d="'+back+'" fill="none" stroke="rgba(200,140,255,.95)" stroke-width="1.4" stroke-opacity=".45"/>'+
+    '<path d="'+backIn+'" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3" stroke-opacity=".78"/>'+
+    /* kūnas */
+    '<circle id="hubBody" cx="100" cy="100" r="'+R+'" fill="url(#hubb)"/>'+
+    '<g clip-path="url(#hubc)">'+
+      '<g class="surface-spin" style="transform-box:view-box;transform-origin:100px 100px">'+
+        '<path d="M 52 74 Q 74 62 96 74 Q 84 92 58 86 Z" fill="rgba(240,255,235,.20)"/>'+
+        '<path d="M 116 118 Q 136 108 152 118 Q 140 134 116 130 Z" fill="rgba(240,255,235,.16)"/>'+
+        '<path d="M 40 60 Q 100 46 168 60" stroke="rgba(255,255,255,.16)" stroke-width="6" fill="none" stroke-linecap="round"/>'+
+        '<path d="M 40 52 Q 100 40 168 52" stroke="rgba(255,255,255,.10)" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+      '</g>'+
+      '<circle cx="100" cy="100" r="'+(R-1)+'" fill="url(#hubt)"/>'+
+      '<path d="M 42 78 A 58 58 0 0 1 74 46" fill="none" stroke="rgba(192,132,252,.55)" stroke-width="1.6" stroke-linecap="round"/>'+
+      '<path d="M 30 70 Q 100 52 170 70" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1.4"/>'+
+    '</g>'+
+    '<circle cx="100" cy="100" r="'+R+'" fill="none" stroke="rgba(192,132,252,.55)" stroke-width="1.6"/>'+
+    /* žiedas — priekinė dalis (su 6 px tarpu) */
+    '<path d="'+frontA+'" fill="none" stroke="rgba(200,140,255,.95)" stroke-width="1.4" stroke-opacity=".72"/>'+
+    '<path d="'+frontB+'" fill="none" stroke="rgba(200,140,255,.95)" stroke-width="1.4" stroke-opacity=".72"/>'+
+    '<path d="'+frontIn+'" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3" stroke-opacity=".86"/>'+
+    /* dulkių dėmė */
+    '<circle id="hubDust" cx="60" cy="140" r="1.6" fill="#f4ecff" opacity="0"/>'+
+    /* palydovas */
+    '<g id="hubMoonG">'+
+      '<circle id="hubMoon" cx="195" cy="100" r="6" fill="url(#hubm)"/>'+
+      '<circle id="hubMoonDark" cx="199" cy="100" r="6" fill="rgba(8,4,24,.82)"/>'+
+    '</g>'+
+  '</svg>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   4. NAKTINIS DANGUS
+   ═══════════════════════════════════════════════════════════ */
+const canvas=$('stars');
+const ctx=canvas.getContext('2d',{alpha:true});
+let W=0,H=0;
+const starNodes=[];
+const fairyNodes=[];
+const isCoarse=window.matchMedia('(pointer:coarse)').matches;
+
+function resizeStars(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth; H=window.innerHeight;
+  canvas.width=Math.floor(W*dpr);
+  canvas.height=Math.floor(H*dpr);
+  canvas.style.width=W+'px';
+  canvas.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  starNodes.length=0;
+  const density=isCoarse?14000:7500;
+  const count=clamp(Math.floor((W*H)/density),24,240);
+  for(let i=0;i<count;i++){
+    starNodes.push({
+      x:Math.random()*W, y:Math.random()*H,
+      r:Math.random()*1.4+.2,
+      base:Math.random()*.5+.2,
+      speed:.35+Math.random()*1.6,
+      phase:Math.random()*Math.PI*2,
+      violet:Math.random()<.25
+    });
+  }
+}
+
+function drawStars(t){
+  ctx.clearRect(0,0,W,H);
+  for(const s of starNodes){
+    const tw=S.reduced?1:(.4+.6*(.5+.5*Math.sin(t*.001*speedScale(s)*Math.PI*2+s.phase)));
+    ctx.beginPath();
+    ctx.fillStyle=s.violet
+      ? 'rgba(216,180,254,'+(s.base*tw)+')'
+      : 'rgba(255,250,245,'+(s.base*tw)+')';
+    ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+function speedScale(s){ return s.speed*0.001*1000/1000; }
+
+function initFairies(){
+  const root=$('fairies');
+  root.innerHTML='';
+  fairyNodes.length=0;
+  const n=isCoarse?4:7;
+  for(let i=0;i<n;i++){
+    const el=document.createElement('span');
+    el.className='fairy';
+    root.appendChild(el);
+    fairyNodes.push({
+      el,
+      x:Math.random()*W,
+      y:Math.random()*H*.5+40,
+      a:Math.random()*Math.PI*2,
+      dir:Math.random()<.5?-1:1,
+      speed:.25+Math.random()*.25,
+      bob:Math.random()*Math.PI*2,
+      bobSpeed:.7+Math.random(),
+      scale:.75+Math.random()*.55
+    });
+  }
+}
+function stepFairies(dt){
+  if(S.reduced) return;
+  const maxY=H*.72;
+  for(const f of fairyNodes){
+    f.bob+=f.bobSpeed*dt;
+    f.x+=f.dir*f.speed*40*dt*0.9;
+    f.y+=Math.sin(f.bob)*.35;
+    if(f.x<-30) f.x=W+10;
+    if(f.x>W+30) f.x=-10;
+    if(f.y<20) f.y=maxY;
+    if(f.y>maxY) f.y=30;
+    f.el.style.transform='translate3d('+f.x.toFixed(1)+'px,'+f.y.toFixed(1)+'px,0) scale('+f.scale.toFixed(2)+')';
+    f.el.style.opacity=(.45+.45*(.5+.5*Math.sin(f.bob))).toFixed(2);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   5. DARŽELIS
+   ═══════════════════════════════════════════════════════════ */
+const hubField=$('hubField');
+const orbitRings=$('orbitRings');
+const worldsBack=$('worldsBack');
+const worldsFront=$('worldsFront');
+const hubBtn=$('hubBtn');
+
+let worldEls=[];
+let hubSize=150;
+
+function layout(){
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const compact=vw<=820;
+  const hubX=vw>820?.68:(vw>420?.66:.64);
+  const hubY=vw>820?.42:(vw>420?.42:.44);
+  const cx=vw*hubX, cy=vh*hubY;
+  const availR=Math.min(cx-22, vw-cx-14);
+  const availB=Math.min(cy-96, vh-cy-70);
+  const size=Math.max(240, Math.min(vw*.9, 520, availR*2, availB*2));
+  hubField.style.setProperty('--fx',(hubX*100).toFixed(2)+'%');
+  hubField.style.setProperty('--fy',(hubY*100).toFixed(2)+'%');
+  hubField.style.setProperty('--field',size.toFixed(0)+'px');
+  hubSize=Math.max(88, Math.min(size*(compact?.44:.40), 220));
+  hubField.style.setProperty('--hub-size',hubSize.toFixed(0)+'px');
+
+  const maxRx=availR/size;
+  const maxRy=availB/size;
+  const bases=compact
+    ? [[0.28,0.25],[0.34,0.30],[0.40,0.35],[0.46,0.40],[0.52,0.45],[0.37,0.32]]
+    : [[0.24,0.21],[0.30,0.26],[0.36,0.31],[0.42,0.36],[0.48,0.41],[0.33,0.28]];
+  const minR=(hubSize/2+12)/size;
+  S.rings=CLASSES.map((c,i)=>{
+    let rx=Math.min(bases[i][0], maxRx);
+    let ry=Math.min(bases[i][1], maxRy);
+    if(rx<minR) rx=minR;
+    return {rx, ry};
+  });
+  drawOrbitRings();
+}
+
+function drawOrbitRings(){
+  let html='';
+  S.rings.forEach((r)=>{
+    html+='<ellipse cx="50" cy="50" rx="'+(r.rx*100).toFixed(2)+'" ry="'+(r.ry*100).toFixed(2)+'"/>';
+  });
+  orbitRings.innerHTML=html;
+}
+
+function buildWorlds(){
+  worldsBack.innerHTML='';
+  worldsFront.innerHTML='';
+  worldEls=[];
+  CLASSES.forEach((c,i)=>{
+    const gold = c.id==='more' ? false : true;
+    const spec={
+      id:c.id,
+      from:c.from, to:c.to,
+      surface:c.surface,
+      gold:gold,
+      horizon:c.id!=='more',
+      fade:c.id==='more',
+      ringArc:c.id==='more',
+      ageArc: c.id==='more'?null:{w:Math.min(1.5+i*0.2,2.5),op:0.35+i*0.06}
+    };
+    const btn=document.createElement('button');
+    btn.className='world';
+    btn.type='button';
+    btn.dataset.cls=c.id;
+    btn.setAttribute('aria-label',c.label);
+    const bsize=c.size;
+    btn.innerHTML='<span class="world-ball" style="--bsize:'+bsize+'px">'+planetSVG(spec)+'</span>'+
+      (c.id==='more'
+        ? '<span class="world-num dots-only" aria-hidden="true">···</span>'
+        : '<span class="world-num" aria-hidden="true">'+c.num+'</span>')+
+      '<span class="world-name">'+c.label+'</span>';
+    btn.style.setProperty('--bsize',bsize+'px');
+    btn.addEventListener('click',()=>wakeHint(c.id));
+    worldsFront.appendChild(btn);
+    worldEls.push({el:btn, offset:(i/CLASSES.length)*Math.PI*2, phase:Math.random()*Math.PI*2, bob:2.2+Math.random()*1.4, behind:false});
+  });
+  const staticPos=[[50,4],[92,30],[88,72],[50,96],[12,70],[20,34]];
+  worldEls.forEach((w,i)=>{
+    w.el.style.transform='translate3d('+staticPos[i][0]+'%,'+staticPos[i][1]+'%,0)';
+  });
+}
+
+function placeWorlds(){
+  const size=hubField.clientWidth||1;
+  const cx=size/2, cy=size/2;
+  const hubR=(hubSize||120)/2;
+  const t=now();
+  worldEls.forEach((w,i)=>{
+    const r=S.rings[i]||{rx:.3,ry:.26};
+    const a=S.orbitAngle+w.offset;
+    const x=cx+Math.cos(a)*r.rx*size;
+    const y=cy+Math.sin(a)*r.ry*size;
+    const depth=(Math.sin(a)+1)/2; // 0 = užpakalis, 1 = priekis — tolygiai
+    const behind = depth < 0.5;
+    const scale=0.82+depth*0.28;
+    const bob=S.reduced?0:Math.sin(t/1000*(Math.PI*2/w.bob)+w.phase)*2.5;
+    const bsize=parseFloat(w.el.style.getPropertyValue('--bsize'))||34;
+    const dist=Math.hypot(x-cx, y-cy);
+    const planetR=(bsize/2)*scale;
+    // kiek stipriai dengia darželio diskas (0..1)
+    const cover=Math.max(0, Math.min(1, (hubR+planetR*0.9-dist)/(planetR*1.6+8)));
+    // raiškumas keičiasi po truputį pagal depth
+    let op=0.42+depth*0.58;
+    let bright=0.62+depth*0.38;
+    if(behind && cover>0.05){
+      // už planetos — palaipsniui išnyksta (ir maži meteorai)
+      op*=(1-cover*0.98);
+      bright*=(1-cover*0.35);
+    }
+    // sluoksnis su histereze, kad neblinkintų
+    const wantBehind = depth < (w.behind ? 0.56 : 0.44);
+    if(wantBehind !== w.behind){
+      w.behind=wantBehind;
+      (wantBehind?worldsBack:worldsFront).appendChild(w.el);
+    }
+    w.el.style.transform='translate3d('+x.toFixed(1)+'px,'+(y+bob).toFixed(1)+'px,0) translate(-50%,-50%) scale('+scale.toFixed(3)+')';
+    w.el.style.opacity=op.toFixed(3);
+    w.el.style.zIndex=String(wantBehind ? Math.round(depth*8) : Math.round(depth*10));
+    w.el.style.filter='brightness('+bright.toFixed(3)+') drop-shadow(0 0 '+(4+depth*6).toFixed(0)+'px rgba(255,255,255,'+(0.04+depth*0.12).toFixed(2)+'))';
+    w.el.style.pointerEvents = op < 0.08 ? 'none' : 'auto';
+  });
+}
+
+function stepOrbit(dt){
+  if(S.screen!=='darzelis') return;
+  if(!S.reduced){
+    const factor=S.hold?0.08:(S.orbitElapsed<4?0.4:1);
+    S.orbitAngle+= (Math.PI*2/72)*dt*factor;
+    if(S.orbitAngle>Math.PI*2) S.orbitAngle-=Math.PI*2;
+    S.orbitElapsed+=dt;
+  }
+  placeWorlds();
+  moveHubMoon();
+}
+
+let hubMoonEl=null, hubMoonDarkEl=null, hubDustEl=null, hubMoonG=null, hubBodyEl=null;
+function moveHubMoon(){
+  if(!hubMoonEl) return;
+  const t=now();
+  const a=((t/14000)*Math.PI*2)%(Math.PI*2);
+  const rot=-14*Math.PI/180;
+  const rx=95, ry=24;
+  const x=rx*Math.cos(a), y=ry*Math.sin(a);
+  const px=100 + x*Math.cos(rot) - y*Math.sin(rot);
+  const py=100 + x*Math.sin(rot) + y*Math.cos(rot);
+  hubMoonEl.setAttribute('cx',px.toFixed(2));
+  hubMoonEl.setAttribute('cy',py.toFixed(2));
+  // tamsioji pusė visada nuo darželio planetos centro
+  const dx=px-100, dy=py-100;
+  const len=Math.hypot(dx,dy)||1;
+  hubMoonDarkEl.setAttribute('cx',(px+dx/len*3.2).toFixed(2));
+  hubMoonDarkEl.setAttribute('cy',(py+dy/len*3.2).toFixed(2));
+  // maži „meteorai“ (mėnulis + dulkė) dingsta už planetos disko
+  const R=64;
+  const moonBehind = Math.sin(a) < 0.12;
+  const moonDist=Math.hypot(px-100, py-100);
+  const moonCover=Math.max(0, Math.min(1, (R+8-moonDist)/14));
+  if(hubMoonG){
+    const op = (moonBehind && moonCover>0.08) ? Math.max(0, 1-moonCover*1.15) : 1;
+    hubMoonG.setAttribute('opacity', op.toFixed(3));
+    // SVG tvarka: už planetos / priešais
+    const svg=hubMoonG.ownerSVGElement;
+    if(svg && hubBodyEl){
+      if(moonBehind && hubMoonG.nextSibling!==hubBodyEl){
+        svg.insertBefore(hubMoonG, hubBodyEl);
+      } else if(!moonBehind && hubMoonG.parentNode){
+        svg.appendChild(hubMoonG);
+      }
+    }
+  }
+  // dulkių dėmė kas 22 s — irgi dingsta už planetos
+  const cycle=t%22000;
+  if(cycle<400 && hubDustEl){
+    const k=cycle/400;
+    const da=(150+k*20)*Math.PI/180;
+    const ax=95*Math.cos(da), ay=24*Math.sin(da);
+    const dxp=100 + ax*Math.cos(rot) - ay*Math.sin(rot);
+    const dyp=100 + ax*Math.sin(rot) + ay*Math.cos(rot);
+    hubDustEl.setAttribute('cx',dxp.toFixed(2));
+    hubDustEl.setAttribute('cy',dyp.toFixed(2));
+    const dustBehind=Math.sin(da)<0.12;
+    const dustDist=Math.hypot(dxp-100,dyp-100);
+    const dustCover=Math.max(0, Math.min(1,(R+6-dustDist)/12));
+    let dop=Math.sin(k*Math.PI)*0.9;
+    if(dustBehind && dustCover>0.08) dop*=Math.max(0,1-dustCover*1.2);
+    hubDustEl.setAttribute('opacity',dop.toFixed(2));
+  } else if(hubDustEl) {
+    hubDustEl.setAttribute('opacity','0');
+  }
+}
+
+let toastTimer=0;
+function showToast(msg){
+  const el=$('toast');
+  el.textContent=msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ el.classList.add('hidden'); },2000);
+  announce(msg);
+}
+function hideToast(){ clearTimeout(toastTimer); $('toast').classList.add('hidden'); }
+
+function wakeHint(id){
+  const w=worldEls.find(x=>x.el.dataset.cls===id);
+  if(w){
+    w.el.classList.add('wake');
+    setTimeout(()=>w.el.classList.remove('wake'),400);
+    setTimeout(()=>{
+      w.el.style.filter='drop-shadow(0 0 9px rgba(255,255,255,.22))';
+      setTimeout(()=>{ if(S.screen==='darzelis') placeWorlds(); },1500);
+    },1400);
+  }
+  showToast(T.sleeping);
+  setLastClass(id);
+}
+
+function setLastClass(id){
+  S.lastClass=id;
+  S.lastClassDay=dayKey();
+  safeSet('andrejai-last-class', JSON.stringify({id:id,day:S.lastClassDay}));
+  drawOrbitRings();
+}
+
+function hubTap(){
+  hubBtn.disabled=true;
+  hubBtn.style.transition='transform .15s ease';
+  hubBtn.style.transform='translate(-50%,-50%) scale(1.04)';
+  setTimeout(()=>{ hubBtn.style.transform='translate(-50%,-50%) scale(1)'; },250);
+  setTimeout(()=>{
+    hubBtn.disabled=false;
+    goMenu();
+  },420);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   6. ŽVAIGŽDUTĖS IR ŠIANDIENOS ŽODŽIAI
+   ═══════════════════════════════════════════════════════════ */
+function renderStars(){
+  const el=$('starsNum');
+  el.textContent = S.stars>=1000 ? '999+' : String(S.stars);
+}
+function addStars(n){
+  S.stars+=n;
+  safeSet('andrejai-stars',S.stars);
+  renderStars();
+  flyPlus();
+  announce('+'+n+' ★');
+}
+function flyPlus(){
+  const pill=document.querySelector('.stars-pill');
+  const r=pill.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='plus-one';
+  el.textContent='+1';
+  el.style.left=(r.right+6)+'px';
+  el.style.top=(r.top-2)+'px';
+  document.body.appendChild(el);
+  el.animate(
+    [{transform:'translateY(0)',opacity:1},{transform:'translateY(-14px)',opacity:0}],
+    {duration:700,easing:'ease-out'}
+  ).onfinish=()=>el.remove();
+}
+
+function loadTodayWords(){
+  let raw=[];
+  try{ raw=JSON.parse(safeGet('andrejai-today-words','[]')); }catch(_){ raw=[]; }
+  if(!Array.isArray(raw)) raw=[];
+  const d=dayKey();
+  S.todayWords=raw.filter(x=>x&&x.day===d).slice(0,3);
+}
+function pushTodayWord(word,symbol){
+  const d=dayKey();
+  S.todayWords=S.todayWords.filter(w=>w.word!==word);
+  S.todayWords.unshift({word:word.toUpperCase(),symbol:symbol,day:d});
+  S.todayWords=S.todayWords.slice(0,3);
+  safeSet('andrejai-today-words',JSON.stringify(S.todayWords));
+  renderTodayStones();
+}
+function renderTodayStones(){
+  const root=$('todayStones');
+  root.innerHTML='';
+  if(!S.todayWords.length) return;
+  S.todayWords.forEach(w=>{
+    const b=document.createElement('button');
+    b.className='stone-chip';
+    b.type='button';
+    b.innerHTML='<span class="sc-sym" aria-hidden="true">'+w.symbol+'</span><span class="sc-word">'+w.word+'</span>';
+    b.setAttribute('aria-label',w.word);
+    b.addEventListener('click',()=>{
+      b.classList.add('flash');
+      setTimeout(()=>b.classList.remove('flash'),300);
+      speakText(w.word.toLowerCase(),0.88);
+      duckAudio(1600);
+    });
+    root.appendChild(b);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   7. MENIU — spalvoti rutuliukai be eilių / be parašytos reikšmės
+   ═══════════════════════════════════════════════════════════ */
+const ringsRoot=$('rings');
+const MENU_IMG_BASE=BASE+'/assets/menu/';
+const GAME_IMG={
+  skiemenys: MENU_IMG_BASE+'menu-syllables.jpg',
+  sakiniai: MENU_IMG_BASE+'menu-stories.jpg',
+  raides: MENU_IMG_BASE+'menu-syllables.jpg',
+  pasakos: MENU_IMG_BASE+'menu-stories.jpg',
+  skaiciai: MENU_IMG_BASE+'menu-math.jpg',
+  lenktynes: MENU_IMG_BASE+'menu-train.jpg',
+  laikrodis: MENU_IMG_BASE+'menu-math.jpg',
+  pinigai: MENU_IMG_BASE+'menu-math.jpg',
+  seka: MENU_IMG_BASE+'menu-train.jpg',
+  spalvos: MENU_IMG_BASE+'menu-draw.jpg',
+  formos: MENU_IMG_BASE+'menu-draw.jpg',
+  dydziai: MENU_IMG_BASE+'menu-draw.jpg',
+  rusiuoti: MENU_IMG_BASE+'menu-habitat.jpg',
+  emocijos: MENU_IMG_BASE+'menu-pet.jpg',
+  savaite: MENU_IMG_BASE+'menu-memory.jpg',
+  oras: MENU_IMG_BASE+'menu-habitat.jpg',
+  sviesoforas: MENU_IMG_BASE+'menu-train.jpg',
+  kurGyvena: MENU_IMG_BASE+'menu-habitat.jpg',
+  piesimas: MENU_IMG_BASE+'menu-draw.jpg',
+  muzika: MENU_IMG_BASE+'menu-music.jpg',
+  atmintis: MENU_IMG_BASE+'menu-memory.jpg',
+  robotukas: MENU_IMG_BASE+'menu-robot.jpg'
+};
+
+function shuffleInPlace(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=(Math.random()*(i+1))|0;
+    const t=arr[i]; arr[i]=arr[j]; arr[j]=t;
+  }
+  return arr;
+}
+
+function rectsOverlap(a,b,pad){
+  return !(a.x+a.w+pad<=b.x || b.x+b.w+pad<=a.x || a.y+a.h+pad<=b.y || b.y+b.h+pad<=a.y);
+}
+
+function packPearlPositions(n, fieldW, itemW, itemH){
+  // Tikras chaotiškas scatter: random + rejection (be tinklelio / staggered)
+  const gap=14;
+  const margin=10;
+  const xSpan=Math.max(4, fieldW-itemW-margin*2);
+  // Pradinis laukas — pakankamai aukštas, kad random turėtų erdvės
+  const areaPer=(itemW+gap)*(itemH+gap)*1.55;
+  let height=Math.max(560, margin*2 + Math.ceil((n*areaPer)/Math.max(120, fieldW-margin*2)) + itemH);
+  const placed=[];
+  const maxTries=180;
+
+  function overlapsAny(box){
+    return placed.some(p=>rectsOverlap(box,p,gap));
+  }
+
+  function tryRandom(tries){
+    const ySpan=Math.max(4, height-itemH-margin*2);
+    for(let t=0;t<tries;t++){
+      const cand={
+        x:margin+Math.random()*xSpan,
+        y:margin+Math.random()*ySpan,
+        w:itemW, h:itemH
+      };
+      if(cand.y+cand.h<=height-margin+0.5 && !overlapsAny(cand)) return cand;
+    }
+    return null;
+  }
+
+  function placeIrregularFallback(){
+    // Nereguliarus fallback: random X žemiau visko / spiralė — NIEKADA tinklelis
+    const bottom=placed.reduce((m,p)=>Math.max(m,p.y+p.h), margin);
+    let box={
+      x:margin+Math.random()*xSpan,
+      y:bottom+gap+(Math.random()*gap*0.8),
+      w:itemW, h:itemH
+    };
+    // Lengva spiralė aplink, kol tilps
+    let angle=Math.random()*Math.PI*2;
+    let r=0;
+    let guard=0;
+    while(overlapsAny(box) && guard<220){
+      r+=Math.max(8, gap*0.45);
+      angle+=2.4;
+      box.x=margin+Math.min(xSpan, Math.max(0, (xSpan/2)+Math.cos(angle)*r + (Math.random()-0.5)*6));
+      box.x=Math.max(margin, Math.min(fieldW-itemW-margin, box.x));
+      box.y=bottom+gap+Math.abs(Math.sin(angle))*r*0.35+guard*2;
+      guard++;
+    }
+    if(overlapsAny(box)){
+      box.x=margin+Math.random()*xSpan;
+      box.y=bottom+gap+guard*3;
+      while(overlapsAny(box) && guard<320){
+        box.y+=gap*0.7+(Math.random()*4);
+        box.x=margin+Math.random()*xSpan;
+        guard++;
+      }
+    }
+    height=Math.max(height, box.y+itemH+margin+24);
+    return box;
+  }
+
+  for(let i=0;i<n;i++){
+    let box=tryRandom(maxTries);
+    if(!box){
+      // Praplėsti lauką ir bandyti dar kartą (negrid)
+      height+=Math.ceil(itemH*0.55+gap);
+      box=tryRandom(maxTries);
+    }
+    if(!box){
+      height+=Math.ceil(itemH*0.4+gap);
+      box=tryRandom(90);
+    }
+    if(!box) box=placeIrregularFallback();
+    placed.push(box);
+    height=Math.max(height, box.y+itemH+margin+16);
+  }
+  const usedH=placed.reduce((m,p)=>Math.max(m,p.y+p.h),0)+margin+16;
+  return {placed, height:Math.max(height, usedH)};
+}
+
+function wantsScatterMenu(){
+  return window.matchMedia('(max-width:720px), (pointer:coarse)').matches;
+}
+
+function clearPearlAbsolute(field){
+  field.style.height='';
+  field.querySelectorAll('.mplanet').forEach((el)=>{
+    el.style.transform='';
+    el.style.removeProperty('--px');
+    el.style.removeProperty('--py');
+    el.style.zIndex='';
+  });
+}
+
+function measurePearlBox(el){
+  const disc=el.querySelector('.mp-disc');
+  const name=el.querySelector('.mp-name');
+  const discS=disc?Math.max(disc.getBoundingClientRect().width, disc.offsetWidth||0):66;
+  const nameR=name?name.getBoundingClientRect():null;
+  const nameW=nameR?nameR.width:(name?name.offsetWidth:78);
+  const nameH=nameR?Math.max(26, nameR.height):Math.max(26, name?name.offsetHeight:28);
+  const gapY=7;
+  // Visas mygtukas su etikete (kad packing matytų realų plotą)
+  const w=Math.max(el.offsetWidth||0, discS, nameW)+4;
+  const h=discS+gapY+nameH+6;
+  return {w, h};
+}
+
+function layoutPearlField(field){
+  if(!field) return;
+  // PC — CSS grid; telefonas — išmetymas be overlap
+  if(!wantsScatterMenu()){
+    clearPearlAbsolute(field);
+    return;
+  }
+  const nodes=[...field.querySelectorAll('.mplanet')];
+  if(!nodes.length) return;
+  const fieldW=field.clientWidth||Math.min(720, window.innerWidth*0.92);
+  // Matuojam VISUS (ne tik pirmą) — ilgi pavadinimai kitaip „lipa“
+  let itemW=90, itemH=118;
+  nodes.forEach((el)=>{
+    const m=measurePearlBox(el);
+    itemW=Math.max(itemW, m.w);
+    itemH=Math.max(itemH, m.h);
+  });
+  const {placed, height}=packPearlPositions(nodes.length, fieldW, itemW, itemH);
+  field.style.height=height+'px';
+  nodes.forEach((el,i)=>{
+    const p=placed[i];
+    const px=p.x, py=p.y;
+    el.style.setProperty('--px', px.toFixed(1)+'px');
+    el.style.setProperty('--py', py.toFixed(1)+'px');
+    el.style.transform='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px)';
+    el.style.zIndex=String(10+(i%9));
+  });
+}
+
+function buildMenu(){
+  ringsRoot.innerHTML='';
+  const field=document.createElement('div');
+  field.className='pearl-field';
+  ringsRoot.appendChild(field);
+
+  const pearls=[];
+  RINGS.forEach((ring)=>{
+    ring.games.forEach((g)=>{ pearls.push({g, ring}); });
+  });
+  // telefone — sumaišyti; PC — palikti kategorijų tvarką (tvarkingiau)
+  if(wantsScatterMenu()) shuffleInPlace(pearls);
+
+  pearls.forEach(({g, ring})=>{
+    const isInternal = g.url==='#zaidimas';
+    const el = isInternal ? document.createElement('button') : document.createElement('a');
+    el.className='mplanet';
+    if(isInternal){ el.type='button'; }
+    else { el.href=g.url; el.target='_blank'; el.rel='noopener'; }
+    el.style.setProperty('--pearl', ring.c1);
+    el.style.setProperty('--pearl2', ring.c2);
+    // Gyvas judesys: skirtingas ritmas / fazė kiekvienai perlai
+    el.style.setProperty('--pearl-dur', (3.5 + Math.random()*2.8).toFixed(2)+'s');
+    el.style.setProperty('--pearl-delay', (-Math.random()*6).toFixed(2)+'s');
+    el.setAttribute('aria-label',g.name);
+    el.dataset.game=g.id;
+    el.dataset.ring=ring.id;
+
+    const imgUrl=GAME_IMG[g.id]||'';
+    const hasImg=!!imgUrl;
+    el.innerHTML=
+      '<span class="mp-disc'+(hasImg?' has-img':'')+'" style="--pearl:'+ring.c1+';--pearl2:'+ring.c2+'">'+
+        (hasImg?'<img src="'+imgUrl+'" alt="" loading="lazy" decoding="async">':'')+
+        '<span class="tint-skill" aria-hidden="true"></span>'+
+        '<span class="tint-shine" aria-hidden="true"></span>'+
+        ic(g.icon)+
+      '</span>'+
+      '<span class="mp-name">'+g.name+'</span>';
+
+    if(isInternal){
+      el.addEventListener('click',(e)=>{ e.preventDefault(); goGame(); });
+    } else {
+      el.addEventListener('click',()=>{ markRecentGame(g.id); ringMotif(ring.melody); });
+    }
+    el.addEventListener('mouseenter',()=>{ hoverPlanet(); });
+    el.addEventListener('focus',()=>{ hoverPlanet(); });
+    field.appendChild(el);
+  });
+
+  requestAnimationFrame(()=>{
+    layoutPearlField(field);
+    setTimeout(()=>layoutPearlField(field), 140);
+  });
+  if(!buildMenu._boundResize){
+    buildMenu._boundResize=true;
+    let rt=0;
+    window.addEventListener('resize',()=>{
+      clearTimeout(rt);
+      rt=setTimeout(()=>{
+        const f=document.querySelector('.pearl-field');
+        if(!f) return;
+        // jei perjungėm PC↔telefonas — perstatom meniu, kad shuffle/tvarka atitiktų
+        buildMenu();
+      },160);
+    });
+  }
+}
+
+function hoverPlanet(){
+  playTone(1046.5,'triangle',0.09,0.05);
+}
+
+function markRecentGame(id){
+  sSet('andrejai-recent-game',id);
+  document.querySelectorAll('.mplanet').forEach(p=>{
+    p.classList.toggle('recent',p.dataset.game===id);
+  });
+  duckAudio(200);
+}
+
+function ringMotif(notes){
+  notes.forEach((f,i)=>{
+    setTimeout(()=>playTone(f,'triangle',0.18,0.09),i*110);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   8. GARSO
+   ═══════════════════════════════════════════════════════════ */
+function initAudio(){
+  if(AUDIO.el) return;
+  try{
+    const a=new Audio(TRACK_URL);
+    a.loop=true;
+    a.preload='auto';
+    a.volume=0;
+    a.setAttribute('playsinline','');
+    a.addEventListener('error',()=>{ AUDIO.blocked=true; });
+    AUDIO.el=a;
+  }catch(_){ AUDIO.el=null; }
+}
+
+function audioTarget(){
+  if(S.muted || !AUDIO.started) return 0;
+  const base=(S.screen==='zaidimas')?0.20:0.85;
+  if(AUDIO.ducked>0) return Math.min(base,0.10);
+  return base;
+}
+
+function audioTick(dt){
+  if(!AUDIO.el) return;
+  const t=audioTarget();
+  const v=AUDIO.el.volume;
+  if(Math.abs(v-t)<0.01){ if(Math.abs(v-t)>0.001) AUDIO.el.volume=t; return; }
+  const step=Math.max(0.04, dt*1.1);
+  AUDIO.el.volume=clamp(v+(t>v?step:-step),0,1);
+}
+
+function tryUnlock(){
+  if(S.muted) return;
+  initAudio();
+  if(!AUDIO.el || AUDIO.started) return;
+  AUDIO.started=true;
+  const p=AUDIO.el.play();
+  if(p && typeof p.catch==='function'){
+    p.catch(()=>{
+      AUDIO.started=false;
+      AUDIO.el.volume=0;
+      showAudioGate();
+    });
+  }
+}
+
+function duckAudio(ms){
+  AUDIO.ducked=Math.max(AUDIO.ducked,ms||1200);
+}
+function tickDuck(dt){
+  if(AUDIO.ducked>0) AUDIO.ducked=Math.max(0,AUDIO.ducked-dt*1000);
+}
+
+function showAudioGate(){
+  if(S.muted || AUDIO.gateShown) return;
+  AUDIO.gateShown=true;
+  const b=document.createElement('button');
+  b.className='music-gate';
+  b.type='button';
+  b.innerHTML='<span class="mg-ico" aria-hidden="true">🎵</span><span>'+T.musicGate+'</span>';
+  b.addEventListener('click',()=>{
+    b.remove();
+    tryUnlock();
+    AUDIO.started=false;
+    setTimeout(()=>{ if(!S.muted) tryUnlock(); },40);
+  });
+  document.body.appendChild(b);
+  AUDIO.gateEl=b;
+}
+
+function toggleMute(){
+  S.muted=!S.muted;
+  safeSet('andrejai-bgm-muted',S.muted?'1':'0');
+  renderAudioBtn();
+  if(S.muted){
+    if(AUDIO.el){ try{ AUDIO.el.pause(); }catch(_){} }
+  } else {
+    AUDIO.started=false;
+    tryUnlock();
+  }
+  if(AUDIO.gateEl){ AUDIO.gateEl.remove(); AUDIO.gateEl=null; }
+  playTone(S.muted?392:784,'sine',0.08,0.04);
+}
+
+function renderAudioBtn(){
+  const b=$('audioBtn');
+  b.textContent=S.muted?'🔇':'🔊';
+  b.setAttribute('aria-label',S.muted?T.unmuted:T.muted);
+  b.classList.toggle('is-muted',S.muted);
+}
+
+let acx=null;
+function ensureCtx(){
+  if(acx) { if(acx.state==='suspended') acx.resume(); return acx; }
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return null;
+  try{ acx=new AC(); }catch(_){ acx=null; }
+  return acx;
+}
+function playTone(freq,type,dur,gain){
+  const gmul = S.muted?0.5:1;
+  const c=ensureCtx();
+  if(!c) return;
+  try{
+    const o=c.createOscillator();
+    const g=c.createGain();
+    o.type=type||'sine';
+    o.frequency.value=freq;
+    const gn=(gain||0.08)*gmul;
+    g.gain.setValueAtTime(gn,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(c.currentTime);
+    o.stop(c.currentTime+dur+0.02);
+  }catch(_){}
+}
+
+/* ═══════════════════════════════════════════════════════════
+   9. KALBA
+   ═══════════════════════════════════════════════════════════ */
+function initSpeech(){
+  if(!window.speechSynthesis) return;
+  const pick=()=>{
+    const vs=window.speechSynthesis.getVoices()||[];
+    SP.voice=vs.find(v=>/^lt/i.test(v.lang))||null;
+  };
+  pick();
+  window.speechSynthesis.onvoiceschanged=pick;
+  setTimeout(pick,400);
+}
+
+function speakText(text,rate,onend){
+  if(!window.speechSynthesis){ if(onend) onend(); return false; }
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='lt-LT';
+    u.rate=rate||0.88;
+    u.pitch=1;
+    if(SP.voice) u.voice=SP.voice;
+    let done=false;
+    const finish=()=>{ if(done) return; done=true; if(onend) onend(); };
+    u.onend=finish;
+    u.onerror=finish;
+    window.speechSynthesis.speak(u);
+    duckAudio(Math.max(1400,text.length*260));
+    setTimeout(finish,Math.max(1600,text.length*420)+500);
+    return true;
+  }catch(_){ if(onend) onend(); return false; }
+}
+
+function flashSpeakBtn(){
+  const b=$('speakBtn');
+  if(!b) return;
+  b.classList.add('flash');
+  setTimeout(()=>b.classList.remove('flash'),400);
+}
+
+function speakWordItem(item,onend){
+  if(!item) return;
+  const ok=speakText(item.word,0.88,onend);
+  if(!ok) flashSpeakBtn();
+}
+
+function speakSyllables(item,slow){
+  if(!item) return;
+  const rate = slow?0.55:0.72;
+  let i=0;
+  const step=()=>{
+    if(i>=item.syllables.length) return;
+    const s=item.syllables[i];
+    speakText(s.toLowerCase(),rate);
+    highlightSlot(i);
+    i++;
+    setTimeout(step, slow?980:620);
+  };
+  setTimeout(step,60);
+}
+
+function highlightSlot(i){
+  const nodes=$('slots').querySelectorAll('.slot');
+  if(!nodes[i]) return;
+  nodes[i].style.filter='brightness(1.35)';
+  setTimeout(()=>{ if(nodes[i]) nodes[i].style.filter=''; },320);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   10. EKRANŲ VALDYMAS
+   ═══════════════════════════════════════════════════════════ */
+function setScreen(name){
+  S.screen=name;
+  const idFor={darzelis:'hub',meniu:'menu',zaidimas:'game'};
+  document.querySelectorAll('.screen').forEach(s=>{
+    const on = s.id==='screen-'+idFor[name];
+    s.classList.toggle('on',on);
+    s.setAttribute('aria-hidden',on?'false':'true');
+  });
+  document.body.classList.toggle('deeper',name==='zaidimas');
+  document.body.classList.toggle('thirds',name==='meniu');
+  $('origLink').classList.toggle('hidden',name!=='meniu');
+  if(name!=='darzelis') hideToast();
+  if(name!=='darzelis'){
+    if(AUDIO.el && AUDIO.started && !AUDIO.el.paused){
+      try{ AUDIO.el.play(); }catch(_){}
+    }
+  }
+}
+
+function goMenu(){
+  if(S.screen!=='darzelis') return;
+  sSet('andrejai-orbit',S.orbitAngle.toFixed(5));
+  setScreen('meniu');
+  const w=$('origLink');
+  w.classList.remove('hidden');
+  ringsRoot.querySelectorAll('.ring').forEach((r,i)=>{
+    r.animate(
+      [{transform:'translateY(28px)',opacity:0},{transform:'translateY(0)',opacity:1}],
+      {duration:900,delay:i*40,easing:'cubic-bezier(.22,.9,.3,1)',fill:'backwards'}
+    );
+  });
+  duckAudio(300);
+  tryUnlock();
+}
+
+function backToHub(){
+  setScreen('darzelis');
+  hubBtn.style.transition='none';
+  const art=$('hubArt');
+  art.animate(
+    [{transform:'translate(-50%,-50%) rotate(0deg)'}],
+    {duration:1}
+  );
+  const ring=art.querySelector('path');
+  art.animate(
+    [{filter:'brightness(1)'},{filter:'brightness(1.25)'},{filter:'brightness(1)'}],
+    {duration:600,easing:'ease-in-out'}
+  );
+  placeWorlds();
+  tryUnlock();
+}
+
+function goGame(){
+  setScreen('zaidimas');
+  startGame();
+  tryUnlock();
+}
+
+function backToMenu(){
+  setScreen('meniu');
+  markRecentGame('skiemenys');
+  const row=ringsRoot.querySelector('.ring[data-ring="skaitau"]');
+  if(row){
+    row.animate(
+      [{transform:'translateY(0)'},{transform:'translateY(-3px)'},{transform:'translateY(0)'}],
+      {duration:600,easing:'ease-in-out'}
+    );
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   11. ŽAIDIMAS „SKIEMENYS“
+   ═══════════════════════════════════════════════════════════ */
+function pickWordsFresh(n){
+  let recent=[];
+  try{ recent=JSON.parse(safeGet('andrejai-recent-words','[]')); }catch(_){ recent=[]; }
+  if(!Array.isArray(recent)) recent=[];
+  const set=new Set(recent);
+  const fresh=WORDS.filter(w=>!set.has(w.word));
+  const pool=fresh.length>=n?fresh:WORDS;
+  return shuffle(pool).slice(0,n);
+}
+
+function rememberWords(list){
+  let recent=[];
+  try{ recent=JSON.parse(safeGet('andrejai-recent-words','[]')); }catch(_){ recent=[]; }
+  if(!Array.isArray(recent)) recent=[];
+  list.forEach(w=>{ recent=recent.filter(x=>x!==w.word); recent.push(w.word); });
+  while(recent.length>48) recent.shift();
+  safeSet('andrejai-recent-words',JSON.stringify(recent));
+}
+
+function clearGTimers(){
+  Object.keys(G.timers).forEach(k=>{ clearTimeout(G.timers[k]); G.timers[k]=0; });
+}
+
+function startGame(){
+  clearGTimers();
+  G.queue=pickWordsFresh(12);
+  rememberWords(G.queue);
+  G.index=0;
+  G.correct=0;
+  G.results=[];
+  G.locked=false;
+  G.slow=false;
+  G.slowLeft=2;
+  $('endPlate').classList.add('hidden');
+  $('slowMark').classList.add('hidden');
+  buildArcs();
+  loadRound();
+}
+
+function buildArcs(){
+  const root=$('arcs');
+  root.innerHTML='';
+  for(let i=0;i<12;i++){
+    const d=document.createElement('span');
+    d.className='arc';
+    root.appendChild(d);
+  }
+}
+
+function markArc(i){
+  const nodes=$('arcs').querySelectorAll('.arc');
+  if(nodes[i]) nodes[i].classList.add('on');
+}
+
+function loadRound(){
+  clearGTimers();
+  G.locked=false;
+  G.phase='idle';
+  G.item=G.queue[G.index];
+  G.slots=G.item.syllables.map(()=>null);
+  G.bank=buildBank(G.item);
+  $('feedback').textContent='';
+  $('feedback').className='feedback';
+  $('progLabel').textContent=(G.index+1)+' / 12';
+  $('progFill').style.width=((G.index)/12*100).toFixed(1)+'%';
+  const pic=$('wordPic');
+  const h=hueFor(G.item.word);
+  pic.style.background='radial-gradient(circle at 34% 30%, hsl('+h+' 70% 76%), hsl('+h+' 58% 46%) 60%, hsl('+h+' 52% 26%) 100%)';
+  $('wordSym').textContent=G.item.symbol;
+  renderSlots();
+  renderBank();
+  G.timers.advance=setTimeout(()=>{
+    if(S.screen==='zaidimas') speakWordItem(G.item);
+  },220);
+}
+
+function buildBank(item){
+  const needed=item.syllables.map((s,i)=>({id:'n'+i,text:s,used:false}));
+  const decoyCount=Math.max(2, Math.min(3, 6-needed.length));
+  const decoys=shuffle(DECOYS.filter(d=>!needed.some(n=>n.text===d)))
+    .slice(0,decoyCount)
+    .map((s,i)=>({id:'d'+i,text:s,used:false}));
+  return shuffle(needed.concat(decoys));
+}
+
+function renderSlots(){
+  const root=$('slots');
+  root.innerHTML='';
+  G.slots.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='slot'+(s?' filled':'');
+    b.type='button';
+    b.textContent=s?s.text:'·';
+    b.dataset.slot=String(i);
+    b.setAttribute('aria-label',s?('LANGELIS '+s.text):'TUŠČIAS LANGELIS');
+    b.addEventListener('click',()=>tapSlot(i));
+    let press=0;
+    b.addEventListener('pointerdown',()=>{
+      press=setTimeout(()=>{ releaseSlot(i); },600);
+    });
+    const clearPress=()=>{ if(press){ clearTimeout(press); press=0; } };
+    b.addEventListener('pointerup',clearPress);
+    b.addEventListener('pointercancel',clearPress);
+    b.addEventListener('pointerleave',clearPress);
+    root.appendChild(b);
+  });
+}
+
+function renderBank(){
+  const root=$('bank');
+  root.innerHTML='';
+  G.bank.forEach(st=>{
+    const b=document.createElement('button');
+    b.className='stone'+(st.used?' used':'');
+    b.type='button';
+    b.textContent=st.text;
+    b.dataset.stone=st.id;
+    b.setAttribute('aria-label',st.text);
+    b.addEventListener('click',()=>tapStone(st.id));
+    root.appendChild(b);
+  });
+}
+
+function tapStone(id){
+  if(G.locked || G.phase==='correct' || G.phase==='done') return;
+  const st=G.bank.find(s=>s.id===id);
+  if(!st || st.used) return;
+  const free=G.slots.findIndex(s=>s===null);
+  if(free<0) return;
+  G.slots[free]={text:st.text,stoneId:st.id};
+  st.used=true;
+  playTone(440,'triangle',0.06,0.06);
+  renderSlots();
+  renderBank();
+  if(G.slots.every(s=>s!==null)) afterFull();
+}
+
+function tapSlot(i){
+  if(G.slots[i]) {
+    speakSyllables(G.item, false);
+    return;
+  }
+  speakSyllables(G.item, false);
+}
+
+function releaseSlot(i){
+  if(G.locked || !G.slots[i]) return;
+  const st=G.slots[i];
+  const bankItem=G.bank.find(s=>s.id===st.stoneId);
+  if(bankItem) bankItem.used=false;
+  G.slots[i]=null;
+  playTone(330,'triangle',0.06,0.05);
+  renderSlots();
+  renderBank();
+}
+
+function clearAll(){
+  if(G.locked) return;
+  G.slots=G.slots.map(()=>null);
+  G.bank.forEach(s=>{ s.used=false; });
+  $('feedback').textContent='';
+  $('feedback').className='feedback';
+  $('btnCheck').classList.remove('pulse');
+  clearTimeout(G.timers.autoCheck);
+  renderSlots();
+  renderBank();
+  playTone(220,'sine',0.2,0.05);
+}
+
+function afterFull(){
+  if(G.locked) return;
+  G.phase='full';
+  const btn=$('btnCheck');
+  btn.classList.add('pulse');
+  G.timers.pulse=setTimeout(()=>{ btn.classList.remove('pulse'); },1500);
+  clearTimeout(G.timers.autoCheck);
+  G.timers.autoCheck=setTimeout(()=>{ if(!G.locked) checkAnswer(); },6000);
+}
+
+function checkAnswer(){
+  if(G.locked) return;
+  if(G.slots.some(s=>s===null)) {
+    $('feedback').textContent='DAR TRŪKSTA SKIEMENŲ';
+    $('feedback').className='feedback bad';
+    setTimeout(()=>{ if(!G.locked){ $('feedback').textContent=''; $('feedback').className='feedback'; } },1400);
+    return;
+  }
+  clearTimeout(G.timers.autoCheck);
+  $('btnCheck').classList.remove('pulse');
+  const ok=G.slots.every((s,i)=>s.text===G.item.syllables[i]);
+  if(ok) onCorrect(); else onWrong();
+}
+
+function onCorrect(){
+  G.locked=true;
+  G.phase='correct';
+  const root=$('slots');
+  const nodes=root.querySelectorAll('.slot');
+  nodes.forEach(n=>n.classList.add('good'));
+  setTimeout(()=>{
+    nodes.forEach(n=>{ n.classList.remove('good'); n.classList.add('filled'); n.style.background='rgba(74,222,128,.24)'; });
+  },300);
+  const praise=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+  $('feedback').textContent=praise;
+  $('feedback').className='feedback ok';
+  playTone(880,'sine',0.22,0.12);
+  setTimeout(()=>playTone(1175,'sine',0.18,0.08),180);
+  addStars(1);
+  pushTodayWord(G.item.word,G.item.symbol);
+  markArc(G.index);
+  G.correct++;
+  G.results.push(G.item);
+  $('progFill').style.width=((G.index+1)/12*100).toFixed(1)+'%';
+  setTimeout(()=>{
+    speakText(praise,0.95);
+    duckAudio(900);
+  },220);
+  G.timers.advance=setTimeout(()=>{
+    if(S.screen!=='zaidimas') return;
+    if(G.index+1>=12){ finishGame(); }
+    else { G.index++; loadRound(); }
+  },920);
+}
+
+function onWrong(){
+  G.locked=true;
+  G.phase='wrong';
+  const root=$('slots');
+  const nodes=root.querySelectorAll('.slot');
+  nodes.forEach(n=>n.classList.add('bad'));
+  $('feedback').textContent=T.retry;
+  $('feedback').className='feedback bad';
+  playTone(180,'sawtooth',0.25,0.07);
+  speakText('Bandyk dar kartą',0.9);
+  duckAudio(1500);
+  G.timers.wrong=setTimeout(()=>{
+    nodes.forEach(n=>{ n.classList.remove('bad'); n.style.filter=''; });
+    G.slots=G.slots.map(()=>null);
+    G.bank.forEach(s=>{ s.used=false; });
+    renderSlots();
+    renderBank();
+    G.phase='idle';
+    G.locked=false;
+    $('feedback').textContent='';
+    $('feedback').className='feedback';
+  },900);
+}
+
+function finishGame(){
+  G.phase='done';
+  const plate=$('endPlate');
+  plate.classList.remove('hidden');
+  const stars=$('endStars').querySelectorAll('span');
+  stars.forEach(s=>s.classList.remove('on'));
+  stars.forEach((s,i)=>setTimeout(()=>s.classList.add('on'), i*180));
+  const arcs=$('endArcs');
+  arcs.innerHTML='';
+  for(let i=0;i<12;i++){
+    const d=document.createElement('span');
+    d.className='arc on';
+    arcs.appendChild(d);
+  }
+  const st=$('endStones');
+  st.innerHTML='';
+  G.results.slice(0,12).forEach(r=>{
+    const b=document.createElement('button');
+    b.className='end-stone';
+    b.type='button';
+    b.innerHTML='<span class="es-sym" aria-hidden="true">'+r.symbol+'</span><span class="es-word">'+r.word.toUpperCase()+'</span>';
+    b.addEventListener('click',()=>{
+      b.animate([{transform:'rotate(0)'},{transform:'rotate(4deg)'}],{duration:300,easing:'ease-out',fill:'forwards'});
+      speakText(r.word.toLowerCase(),0.88);
+      duckAudio(1500);
+    });
+    st.appendChild(b);
+  });
+  playTone(659.25,'sine',0.2,0.1);
+  setTimeout(()=>playTone(783.99,'sine',0.2,0.1),160);
+  setTimeout(()=>playTone(987.77,'sine',0.28,0.1),320);
+  speakText('Puiku! Dvylika iš dvylikos.',0.9);
+  duckAudio(2200);
+}
+
+function replayGame(){
+  $('endPlate').classList.add('hidden');
+  startGame();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   12. ĮVYKIAI
+   ═══════════════════════════════════════════════════════════ */
+document.addEventListener('pointerdown',(e)=>{
+  if(S.screen==='darzelis'){
+    S.hold=true;
+    showMistDot(e.clientX,e.clientY);
+  }
+  tryUnlock();
+  if(AUDIO.gateEl) { /* gate handles itself */ }
+},{passive:true});
+
+document.addEventListener('pointerup',()=>{
+  if(S.hold){
+    S.hold=false;
+    fadeMistDot();
+  }
+},{passive:true});
+document.addEventListener('pointercancel',()=>{ S.hold=false; fadeMistDot(); },{passive:true});
+
+document.addEventListener('keydown',()=>{ tryUnlock(); },{passive:true});
+
+let dotEl=null;
+function showMistDot(x,y){
+  if(S.reduced) return;
+  if(!dotEl){
+    dotEl=document.createElement('div');
+    dotEl.className='mist-dot';
+    document.body.appendChild(dotEl);
+  }
+  dotEl.style.opacity='1';
+  dotEl.style.left=x+'px';
+  dotEl.style.top=y+'px';
+}
+function fadeMistDot(){
+  if(!dotEl) return;
+  dotEl.style.opacity='0';
+}
+
+hubBtn.addEventListener('click',hubTap);
+$('audioBtn').addEventListener('click',toggleMute);
+$('backHub').addEventListener('click',backToHub);
+$('backGames').addEventListener('click',()=>{ clearGTimers(); backToMenu(); });
+$('btnNew').addEventListener('click',clearAll);
+$('btnCheck').addEventListener('click',checkAnswer);
+$('speakBtn').addEventListener('click',()=>{
+  if(G.item){ speakWordItem(G.item); }
+});
+$('wordPic').addEventListener('click',()=>{
+  if(G.item){ speakWordItem(G.item); }
+});
+$('endAgain').addEventListener('click',replayGame);
+$('endGames').addEventListener('click',()=>{
+  $('endPlate').classList.add('hidden');
+  backToMenu();
+});
+
+/* „KLAUSYK“ ilgas paspaudimas — lėtas režimas */
+(function(){
+  const b=$('speakBtn');
+  let t=0;
+  b.addEventListener('pointerdown',()=>{
+    t=setTimeout(()=>{
+      if(G.slowLeft<=0) return;
+      G.slow=true;
+      G.slowLeft--;
+      $('slowMark').classList.remove('hidden');
+      $('slowMark').textContent='LĖTAS RĖŽIMAS · LIKO '+G.slowLeft;
+      playTone(523.25,'sine',0.12,0.06);
+      setTimeout(()=>$('slowMark').classList.add('hidden'),2600);
+    },800);
+  });
+  const cancel=()=>{ if(t){ clearTimeout(t); t=0; } };
+  b.addEventListener('pointerup',cancel);
+  b.addEventListener('pointercancel',cancel);
+  b.addEventListener('pointerleave',cancel);
+  b.addEventListener('click',()=>{
+    if(G.item && G.slow){ speakSyllables(G.item,true); G.slow=false; }
+    else if(G.solve){}
+  });
+})();
+
+/* hover/focus garso mygtukui */
+$('audioBtn').addEventListener('mouseenter',()=>playTone(1046.5,'triangle',0.09,0.04));
+
+/* matomumo ciklas */
+let rafId=0, lastT=0, paused=false;
+function loop(t){
+  const dt=Math.min(0.06,(t-lastT)/1000||0);
+  lastT=t;
+  if(!paused){
+    drawStars(t);
+    stepFairies(dt);
+    stepOrbit(dt);
+    audioTick(dt);
+    tickDuck(dt);
+  }
+  rafId=requestAnimationFrame(loop);
+}
+
+document.addEventListener('visibilitychange',()=>{
+  paused=document.hidden;
+  if(document.hidden){
+    if(AUDIO.el && !AUDIO.el.paused){ try{ AUDIO.el.pause(); }catch(_){} }
+    clearGTimers();
+    clearTimeout(G.timers.wrong);
+    try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(_){}
+  } else {
+    lastT=now();
+    if(!S.muted && AUDIO.started){
+      try{ AUDIO.el && AUDIO.el.play(); }catch(_){}
+    }
+  }
+});
+
+window.addEventListener('pagehide',()=>{
+  sSet('andrejai-orbit',S.orbitAngle.toFixed(5));
+  safeSet('andrejai-stars',S.stars);
+});
+
+/* resize */
+let rt=0;
+window.addEventListener('resize',()=>{
+  clearTimeout(rt);
+  rt=setTimeout(()=>{
+    resizeStars();
+    initFairies();
+    layout();
+    placeWorlds();
+    if(S.orbitAngle===0) S.orbitAngle=-Math.PI/2;
+  },140);
+});
+
+/* orientacija */
+function checkOrientation(){
+  const land = window.innerWidth>window.innerHeight && window.innerHeight<520;
+  document.body.classList.toggle('landscape',land);
+}
+window.addEventListener('orientationchange',()=>setTimeout(checkOrientation,200));
+
+/* ═══════════════════════════════════════════════════════════
+   13. PALEIDIMAS
+   ═══════════════════════════════════════════════════════════ */
+function readPrefs(){
+  S.stars=parseInt(safeGet('andrejai-stars','0'),10)||0;
+  if(S.stars<0) S.stars=0;
+  S.muted = safeGet('andrejai-bgm-muted','0')==='1';
+  S.visited = safeGet('andrejai-vizitas','0')==='1';
+  try{
+    const lc=JSON.parse(safeGet('andrejai-last-class','null'));
+    if(lc && lc.day===dayKey()){ S.lastClass=lc.id; S.lastClassDay=lc.day; }
+  }catch(_){}
+  loadTodayWords();
+  const saved=sGet('andrejai-orbit','');
+  if(saved!=='' ){
+    const n=parseFloat(saved);
+    if(Number.isFinite(n)) S.orbitAngle=n;
+  }
+  const rg=sGet('andrejai-recent-game','');
+  if(rg) setTimeout(()=>{ document.querySelectorAll('.mplanet').forEach(p=>p.classList.toggle('recent',p.dataset.game===rg)); },300);
+}
+
+function detectEnv(){
+  S.reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(window.matchMedia('(prefers-contrast: more)').matches){
+    document.documentElement.style.setProperty('--contrast','1');
+  }
+}
+
+function boot(){
+  detectEnv();
+  readPrefs();
+  renderStars();
+  renderTodayStones();
+  renderAudioBtn();
+  layout();
+  buildWorlds();
+  buildMenu();
+  placeWorlds();
+  const art=$('hubArt');
+  art.innerHTML=hubSVG();
+  hubMoonEl=$('hubMoon');
+  hubMoonDarkEl=$('hubMoonDark');
+  hubDustEl=$('hubDust');
+  hubMoonG=$('hubMoonG');
+  hubBodyEl=$('hubBody');
+  resizeStars();
+  initFairies();
+  initAudio();
+  initSpeech();
+  setScreen('darzelis');
+  setInterval(()=>{ if(S.screen==='darzelis') placeWorlds(); },120);
+  lastT=now();
+  rafId=requestAnimationFrame(loop);
+  checkOrientation();
+
+  const hero=$('heroArt');
+  hero.addEventListener('error',()=>{ hero.style.display='none'; });
+  if(!hero.complete){ hero.addEventListener('load',()=>{}); }
+
+  if(!S.visited){
+    safeSet('andrejai-vizitas','1');
+    S.visited=true;
+    if(!S.reduced) introPlay();
+  } else {
+    if(!S.reduced){
+      const art2=$('hubArt');
+      art2.animate(
+        [{filter:'brightness(1)'},{filter:'brightness(1.22)'},{filter:'brightness(1)'}],
+        {duration:600,easing:'ease-in-out'}
+      );
+    }
+  }
+}
+
+function introPlay(){
+  if(S.reduced) return;
+  let step=0;
+  const tick=()=>{
+    if(step>=worldEls.length) return;
+    const w=worldEls[step];
+    w.el.animate(
+      [{filter:'brightness(1)'},{filter:'brightness(1.5)'},{filter:'brightness(1)'}],
+      {duration:180,easing:'ease-out'}
+    );
+    classBirth(step);
+    step++;
+    setTimeout(tick,90);
+  };
+  setTimeout(tick,700);
+  setTimeout(()=>{
+    const art=$('hubArt');
+    art.animate(
+      [{transform:'translate(-50%,-50%) rotate(0)'},{transform:'translate(-50%,-50%) rotate(0)'}],
+      {duration:1}
+    );
+    playTone(392,'triangle',0.2,0.06);
+    setTimeout(()=>playTone(523.25,'triangle',0.2,0.06),120);
+  },1300);
+}
+
+function classBirth(i){
+  const pairs=[[392,523.25],[440,587.33],[493.88,659.25],[523.25,698.46],[587.33,783.99],[392,466.16]];
+  const p=pairs[i%pairs.length];
+  playTone(p[0],'triangle',0.16,0.05);
+  setTimeout(()=>playTone(p[1],'triangle',0.16,0.05),90);
+}
+
+function announce(msg){
+  const a=$('announcer');
+  if(!a) return;
+  a.textContent='';
+  setTimeout(()=>{ a.textContent=msg; },60);
+}
+
+/* startas */
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',boot);
+} else {
+  boot();
+}
+
+})();
+</script>
 </body>
 </html>
