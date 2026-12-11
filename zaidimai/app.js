@@ -488,7 +488,43 @@
     current: null,
     token: 0,
     endingTimer: 0,
+    unlocked: false,
+    // If HTMLAudio autoplay is blocked (common on iOS deep-link boot),
+    // replay this clip on the next user gesture — no visible nag.
+    pending: null,
   };
+
+  function flushPendingSpeak() {
+    const job = audio.pending;
+    if (!job) return;
+    audio.pending = null;
+    playUrl(job.url, job.fallbackText, job.onDone, job.maxMs);
+  }
+
+  function unlockMediaFromGesture() {
+    if (!audio.unlocked) {
+      audio.unlocked = true;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          const ctx = new AC();
+          if (ctx.state === 'suspended') ctx.resume();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          g.gain.value = 0.0001;
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start();
+          o.stop(ctx.currentTime + 0.02);
+        }
+      } catch (_) { /* ignore */ }
+    }
+    flushPendingSpeak();
+  }
+
+  ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+    window.addEventListener(ev, unlockMediaFromGesture, { capture: true, passive: true });
+  });
 
   function slugLt(text) {
     return String(text)
@@ -594,8 +630,21 @@
       settled = true;
       clearTimeout(audio.endingTimer);
       audio.endingTimer = 0;
+      audio.pending = null;
       bgmUnduck();
       if (onDone) onDone();
+    };
+    const fallbackOrWait = () => {
+      if (settled || token !== audio.token) return;
+      // Deep-link boot has no user gesture yet — queue clip for the next tap.
+      if (!audio.unlocked) {
+        audio.pending = { url, fallbackText, onDone, maxMs };
+        bgmUnduck();
+        clearTimeout(audio.endingTimer);
+        audio.endingTimer = 0;
+        return;
+      }
+      speakBrowser(fallbackText, finish);
     };
     bgmDuck(maxMs || Math.max(4000, String(fallbackText || '').length * 120));
     try {
@@ -611,20 +660,18 @@
       a.onended = finish;
       a.onerror = () => {
         if (settled || token !== audio.token) return;
+        // Missing file → TTS. Autoplays blocked are handled in play().catch.
         speakBrowser(fallbackText, finish);
       };
       const p = a.play();
       if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          if (settled || token !== audio.token) return;
-          speakBrowser(fallbackText, finish);
-        });
+        p.catch(fallbackOrWait);
       }
       clearTimeout(audio.endingTimer);
       const safety = maxMs || Math.max(4000, String(fallbackText || '').length * 90);
       audio.endingTimer = setTimeout(finish, safety);
     } catch (_) {
-      speakBrowser(fallbackText, finish);
+      fallbackOrWait();
     }
   }
 
