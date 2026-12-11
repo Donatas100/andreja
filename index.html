@@ -201,7 +201,7 @@ body.thirds .veil{background:
 .pearl-field{
   width:100%;
   display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(104px,1fr));
+  grid-template-columns:repeat(auto-fill,minmax(135px,1fr));
   gap:22px 14px;
   padding:10px 4px 14px;
   justify-items:center;
@@ -211,8 +211,8 @@ body.thirds .veil{background:
 .mplanet{
   position:relative;
   left:auto;top:auto;
-  display:flex;flex-direction:column;align-items:center;gap:8px;
-  width:100%;max-width:104px;min-height:118px;padding:0;text-decoration:none;color:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  width:100%;max-width:135px;min-height:153px;padding:0;text-decoration:none;color:inherit;
   transition:transform .2s var(--ease);
 }
 .mplanet:hover,.mplanet:focus-visible{transform:translateY(-4px) scale(1.03)}
@@ -223,7 +223,7 @@ body.thirds .veil{background:
   70%{transform:translate(-1.2px,-5px) scale(1.02)}
 }
 .mp-disc{
-  position:relative;width:76px;height:76px;border-radius:50%;
+  position:relative;width:99px;height:99px;border-radius:50%;
   overflow:hidden;flex:0 0 auto;
   border:1.5px solid rgba(255,255,255,.45);
   /* 3D karoliukas: drop shadow + inset highlight / bottom shade */
@@ -252,26 +252,26 @@ body.thirds .veil{background:
     rgba(0,0,0,.68) 100%
   );
 }
-/* Telefonas: išmetyti (absolute + packing JS); karoliukai/užrašai +~30% */
+/* Telefonas: išmetyti (absolute + packing JS); karoliukai/užrašai +~30% (×1.3) */
 @media (max-width:720px), (pointer:coarse){
   .pearl-field{
     display:block;
     position:relative;
-    min-height:720px;
+    min-height:936px;
     padding:8px 4px 16px;
   }
   .mplanet{
     position:absolute;
     left:0;top:0;
-    width:117px;max-width:none;min-height:0;
-    gap:7px;
+    width:152px;max-width:none;min-height:0;
+    gap:9px;
     will-change:transform;
   }
   .mplanet:hover,.mplanet:focus-visible{
     transform:translate(var(--px,0px),calc(var(--py,0px) - 5px)) scale(1.04);
   }
-  .mp-disc{width:86px;height:86px}
-  .mp-name{max-width:114px}
+  .mp-disc{width:112px;height:112px}
+  .mp-name{max-width:148px}
 }
 .mp-disc img{
   position:absolute;inset:0;width:100%;height:100%;
@@ -291,7 +291,7 @@ body.thirds .veil{background:
 }
 .mp-disc .ico{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:26px;height:26px;color:#fff;opacity:.92;z-index:4;
+  width:34px;height:34px;color:#fff;opacity:.92;z-index:4;
   filter:drop-shadow(0 1px 3px rgba(0,0,0,.75));
 }
 .mp-disc.has-img .ico{opacity:0;pointer-events:none}
@@ -300,9 +300,9 @@ body.thirds .veil{background:
   animation-duration:calc(var(--pearl-dur,4.5s) * 0.72);
 }
 .mp-name{
-  font-size:10px;font-weight:800;line-height:1.15;text-align:center;color:#fff;
+  font-size:13px;font-weight:800;line-height:1.15;text-align:center;color:#fff;
   background:rgba(12,6,36,.62);border:1px solid rgba(255,255,255,.18);
-  border-radius:6px;padding:3px 5px;max-width:94px;width:max-content;
+  border-radius:6px;padding:4px 7px;max-width:122px;width:max-content;
   min-height:2.2em;display:flex;align-items:center;justify-content:center;
 }
 .mplanet.recent .mp-disc{
@@ -476,24 +476,24 @@ body.thirds .veil{background:
 /* ——— prisitaikymas ——— */
 @media (max-width:820px){
   .hero-art{object-position:8% 72%}
-  .mp-name{font-size:9px;padding:2px 4px;max-width:86px}
+  .mp-name{font-size:12px;padding:3px 5px;max-width:112px}
 }
 @media (max-width:420px){
   .hero-art{object-position:2% 78%}
-  .mp-disc{width:78px;height:78px}
-  .mplanet{width:109px}
-  .mp-name{font-size:10.5px;padding:3px 4px;max-width:107px}
-  .pearl-field{min-height:820px}
+  .mp-disc{width:101px;height:101px}
+  .mplanet{width:142px}
+  .mp-name{font-size:13.5px;padding:4px 5px;max-width:139px}
+  .pearl-field{min-height:1066px}
   .end-stones{grid-template-columns:repeat(6,40px);gap:4px}
   .end-stone{width:40px;height:40px}
   .end-stone .es-sym{font-size:19px}
 }
 /* Telefonas: užrašai po 820px taisyklės (kad +30% laimėtų prieš siauro PC shrink) */
 @media (max-width:720px), (pointer:coarse){
-  .mp-name{font-size:12px;padding:3px 5px;max-width:114px}
+  .mp-name{font-size:15.5px;padding:4px 7px;max-width:148px}
 }
 @media (max-width:420px){
-  .mp-name{font-size:10.5px;padding:3px 4px;max-width:107px}
+  .mp-name{font-size:13.5px;padding:4px 5px;max-width:139px}
 }
 @media (max-height:640px){
   .menu-wrap{padding-top:calc(60px + env(safe-area-inset-top,0px))}
@@ -1635,11 +1635,11 @@ function clearPearlAbsolute(field){
 function measurePearlBox(el){
   const disc=el.querySelector('.mp-disc');
   const name=el.querySelector('.mp-name');
-  const discS=disc?Math.max(disc.getBoundingClientRect().width, disc.offsetWidth||0):86;
+  const discS=disc?Math.max(disc.getBoundingClientRect().width, disc.offsetWidth||0):112;
   const nameR=name?name.getBoundingClientRect():null;
-  const nameW=nameR?nameR.width:(name?name.offsetWidth:100);
-  const nameH=nameR?Math.max(30, nameR.height):Math.max(30, name?name.offsetHeight:32);
-  const gapY=7;
+  const nameW=nameR?nameR.width:(name?name.offsetWidth:130);
+  const nameH=nameR?Math.max(39, nameR.height):Math.max(39, name?name.offsetHeight:42);
+  const gapY=9;
   // Visas mygtukas su etikete (kad packing matytų realų plotą)
   const w=Math.max(el.offsetWidth||0, discS, nameW)+4;
   const h=discS+gapY+nameH+6;
@@ -1657,7 +1657,7 @@ function layoutPearlField(field){
   if(!nodes.length) return;
   const fieldW=field.clientWidth||Math.min(720, window.innerWidth*0.92);
   // Matuojam VISUS (ne tik pirmą) — ilgi pavadinimai kitaip „lipa“
-  let itemW=117, itemH=140;
+  let itemW=152, itemH=182;
   nodes.forEach((el)=>{
     const m=measurePearlBox(el);
     itemW=Math.max(itemW, m.w);
