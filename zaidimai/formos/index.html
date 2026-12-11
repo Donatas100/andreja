@@ -700,12 +700,24 @@
       paruostiKorteles(taikinys);
     }
 
+    function uztikrintiPromptStruktura() {
+      // Po finalo promptMain būna perrašytas — atstatome vaikus prieš kitą raundą
+      if (!document.getElementById('promptTarget')) {
+        document.getElementById('promptMain').innerHTML =
+          '<span id="promptTarget"></span><div class="prompt-icon" id="promptIcon"></div>';
+      }
+    }
+
     function rodytiUzduoti() {
+      uztikrintiPromptStruktura();
       const taikinys = FORMOS.find(f => f.id === state.ieskomaId);
       document.getElementById('promptSub').textContent = 'SURASK:';
       document.getElementById('promptSub').style.color = '#c084fc';
       document.getElementById('promptTarget').textContent = taikinys.pavadinimas;
-      document.getElementById('promptIcon').innerHTML = gautiSVG(taikinys.id, false);
+      // Ne spoileriname atsakymo: tik pavadinimas, be formos paveiksliuko
+      const icon = document.getElementById('promptIcon');
+      icon.innerHTML = '';
+      icon.style.display = 'none';
     }
 
     function paruostiKorteles(taikinys) {
@@ -810,10 +822,14 @@
       void cardEl.offsetWidth; // perkrauname CSS animaciją
       cardEl.classList.add('ripple');
 
+      uztikrintiPromptStruktura();
       document.getElementById('promptSub').textContent = 'TAI';
       document.getElementById('promptSub').style.color = '#67e8f9';
       document.getElementById('promptTarget').textContent = forma.pavadinimas;
-      document.getElementById('promptIcon').innerHTML = gautiSVG(forma.id, false);
+      // Po neteisingo pasirinkimo — mokome: parodome tą formą, kurią palietė
+      const icon = document.getElementById('promptIcon');
+      icon.style.display = '';
+      icon.innerHTML = gautiSVG(forma.id, false);
 
       setTimeout(() => {
         rodytiUzduoti();
