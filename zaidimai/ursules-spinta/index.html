@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Uršulės spinta</title>
+<style>
+:root{
+  --pop:#FAF3E7; --pop2:#F2E7D8; --pop3:#EADDCB;
+  --graf:#4B3A33; --grafs:rgba(75,58,51,.28);
+  --raus:#F3A6B8; --rausg:#D9788F;
+  --skruostas:#F3B7A8;
+  --oda:#F8D8C6;
+  --plaukai:#C8A07A;
+  --apat:#F6E3DC;
+  --balta:#FFFFFF;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;}
+body{
+  background:var(--pop);
+  color:var(--graf);
+  font-family:ui-rounded,"Segoe UI Rounded","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-weight:700;font-size:13px;letter-spacing:.3px;
+  -webkit-user-select:none;user-select:none;
+  position:relative;
+  overflow:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 22% 16%, rgba(75,58,51,.045), transparent 55%),
+    radial-gradient(circle at 79% 84%, rgba(75,58,51,.038), transparent 58%),
+    repeating-linear-gradient(101deg, rgba(75,58,51,.025) 0 1px, transparent 1px 9px);
+}
+#app{
+  position:relative;z-index:1;
+  height:100%;height:100dvh;
+  display:flex;flex-direction:column;
+  padding:6px 10px 8px;
+  gap:6px;
+  transition:filter .3s ease;
+}
+#app.dimmed{filter:brightness(.82);}
+
+/* ---------- viršutinė juosta ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;height:50px;gap:8px;}
+.topleft{display:flex;align-items:center;gap:8px;min-width:0;}
+.back-darzelis{
+  flex:0 0 auto;display:inline-flex;align-items:center;
+  padding:7px 12px;border-radius:999px;text-decoration:none;
+  background:rgba(75,58,51,.08);border:1.6px solid rgba(75,58,51,.28);
+  color:var(--graf);font-weight:800;font-size:11px;letter-spacing:.4px;
+  transition:transform .18s cubic-bezier(.2,1.2,.3,1), background .15s;
+}
+.back-darzelis:active{background:var(--pop3);transform:translateY(1px);}
+.vardas-mazas{
+  font-family:Georgia,"Times New Roman",serif;font-style:italic;
+  letter-spacing:.5px;font-size:13px;transform:rotate(-1.5deg);
+  color:var(--graf);
+  text-shadow:0 .7px 0 rgba(75,58,51,.18), 0 -.7px 0 rgba(75,58,51,.18);
+}
+.topright{display:flex;align-items:center;gap:8px;}
+.ikbtn{
+  position:relative;width:56px;height:56px;margin:-3px 0;
+  border:none;background:none;padding:4px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:50%;
+  transition:background .15s, transform .18s cubic-bezier(.2,1.2,.3,1);
+}
+.ikbtn:active{background:var(--pop3);transform:translateY(1px);}
+.ikbtn:focus-visible{outline:3px solid var(--rausg);outline-offset:2px;}
+.ikbtn svg{width:46px;height:46px;display:block;}
+.albcount{
+  position:absolute;right:2px;top:2px;
+  min-width:20px;height:20px;border-radius:9px;
+  font-size:11px;line-height:20px;text-align:center;
+  background:var(--pop);border:1.6px solid var(--graf);
+  padding:0 3px;color:var(--graf);
+  transition:transform .18s cubic-bezier(.2,1.2,.3,1), box-shadow .3s;
+}
+.albcount.tuscia{width:20px;padding:0;color:transparent;}
+.albcount.pop{transform:translateY(-3px);}
+.albcount.glitter{box-shadow:0 0 0 3px rgba(243,166,184,.95);}
+
+/* ---------- pagrindinė dalis ---------- */
+.main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;}
+.panel{flex:0 1 auto;max-height:48dvh;display:flex;flex-direction:column;gap:6px;min-height:0;position:relative;overflow:auto;}
+
+/* ---------- scena ---------- */
+.stage{
+  position:relative;flex:1 1 auto;min-height:min(48dvh, 420px);
+  border-radius:17px 20px 16px 19px / 19px 16px 20px 17px;
+  overflow:hidden;
+  border:1.8px solid rgba(75,58,51,.22);
+}
+.bg-layer{position:absolute;inset:0;opacity:0;transition:opacity .3s ease;pointer-events:none;}
+.bg-layer.on{opacity:1;}
+.bg-layer svg{width:100%;height:100%;display:block;}
+.stage-tools{position:absolute;top:10px;right:10px;display:flex;gap:8px;z-index:6;}
+.tool{
+  width:56px;height:56px;padding:5px;border:none;background:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;
+  transition:background .15s, transform .18s cubic-bezier(.2,1.2,.3,1);
+}
+.tool svg{width:46px;height:46px;display:block;}
+.tool:active{background:rgba(234,221,203,.6);transform:translateY(1px);}
+.tool:focus-visible{outline:3px solid var(--rausg);outline-offset:2px;}
+
+.swatches{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:5;}
+.sw{
+  width:48px;height:48px;padding:2px;border:2px solid transparent;border-radius:11px 13px 10px 12px;
+  background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:border-color .2s, transform .18s cubic-bezier(.2,1.2,.3,1);
+}
+.sw.on{border-color:var(--balta);box-shadow:0 0 0 1.6px rgba(75,58,51,.35);}
+.sw svg{width:42px;height:42px;display:block;border-radius:8px;}
+.sw:active{transform:translateY(-1px);}
+
+.doll-col{
+  position:relative;height:100%;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;
+  padding:6px 0 2px;
+  min-height:0;
+}
+.doll-wrap{
+  flex:1 1 auto;min-height:0;width:100%;
+  display:flex;justify-content:center;align-items:center;
+}
+.doll-wrap svg{
+  /* Visada telpa į sceną — galva nebekarpoma */
+  height:var(--dollH, 100%);
+  width:auto;
+  max-height:100%;
+  max-width:92%;
+  min-height:0;
+  display:block;
+  overflow:visible;
+}
+.doll-name{
+  font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;
+  letter-spacing:.5px;transform:rotate(-1.5deg);
+  font-size:clamp(20px,4.2vh,34px);
+  line-height:1.1;padding:2px 0 3px;cursor:pointer;
+  color:var(--graf);
+  text-shadow:1px .7px 0 rgba(75,58,51,.18), -1px -.7px 0 rgba(75,58,51,.18), .6px -1px 0 rgba(75,58,51,.13);
+  display:flex;gap:1px;
+}
+.doll-name span{transition:color .2s, transform .2s;}
+.doll-name span.svyti{color:var(--rausg);transform:translateY(-3px);}
+.doll-name:focus-visible{outline:3px solid var(--rausg);outline-offset:2px;border-radius:6px;}
+
+.bubble{
+  position:absolute;top:2%;left:50%;transform:translateX(-50%) translateY(4px);
+  background:var(--balta);border:1.8px solid var(--rausg);
+  border-radius:22px 24px 21px 23px / 23px 21px 24px 22px;
+  padding:5px 12px;font-size:12px;letter-spacing:.3px;
+  opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
+  z-index:8;white-space:nowrap;
+}
+.bubble.on{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.undo{
+  position:absolute;top:38%;left:calc(50% + 74px);
+  width:56px;height:56px;padding:8px;border:none;background:none;cursor:pointer;
+  display:none;border-radius:50%;z-index:7;
+}
+.undo.on{display:flex;align-items:center;justify-content:center;}
+.undo svg{width:40px;height:40px;display:block;}
+.undo:active{background:rgba(234,221,203,.6);}
+
+.flying{
+  position:absolute;left:50%;top:45%;width:52px;height:52px;pointer-events:none;
+  transition:transform .45s cubic-bezier(.3,.7,.4,1), opacity .45s;
+  z-index:9;
+}
+.flying svg{width:100%;height:100%;display:block;}
+
+/* ---------- kategorijos ---------- */
+.cats{display:flex;justify-content:space-between;gap:2px;flex:0 0 auto;}
+.cat{
+  flex:1 1 0;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:none;border:none;padding:2px 0 8px;cursor:pointer;border-radius:12px;
+  transition:opacity .3s;
+}
+.cat-ico{
+  width:clamp(42px,9vh,58px);height:clamp(42px,9vh,58px);
+  display:flex;align-items:center;justify-content:center;
+  border:3px solid transparent;border-radius:50%;
+  transition:border-color .2s, transform .18s cubic-bezier(.2,1.2,.3,1), opacity .2s;
+}
+.cat-ico svg{width:100%;height:100%;display:block;}
+.cat:not(.on) .cat-ico{opacity:.7;}
+.cat.on .cat-ico{border-color:var(--raus);transform:translateY(-2px);}
+.cat-lbl{font-size:12px;letter-spacing:.3px;line-height:1;}
+.cat:focus-visible{outline:3px solid var(--rausg);outline-offset:1px;}
+.cat.on::after{
+  content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);
+  width:16px;height:5px;
+  background:radial-gradient(circle 2px at 3px 2.5px, var(--raus) 99%, transparent 100%),
+             radial-gradient(circle 2px at 8px 2.5px, var(--raus) 99%, transparent 100%),
+             radial-gradient(circle 2px at 13px 2.5px, var(--raus) 99%, transparent 100%);
+  opacity:0;
+  animation:dotsIn .3s .6s both;
+}
+@keyframes dotsIn{from{opacity:0}to{opacity:1}}
+
+/* ---------- daiktai ---------- */
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:0 0 auto;}
+.item{
+  height:clamp(54px,10vh,84px);
+  border:1.6px solid rgba(75,58,51,.3);
+  border-radius:14px 16px 13px 15px / 15px 13px 16px 14px;
+  background:var(--pop2);
+  padding:3px;cursor:pointer;position:relative;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color .18s, transform .18s cubic-bezier(.2,1.2,.3,1), background .18s, box-shadow .18s;
+}
+.item svg{width:100%;height:100%;display:block;}
+.item.on{border:3px solid var(--balta);box-shadow:0 0 0 1.7px rgba(75,58,51,.35);transform:scale(1.05);}
+.item.tuscias{background:rgba(242,231,216,.45);border-color:rgba(75,58,51,.12);pointer-events:none;}
+.item:active{background:var(--pop3);}
+.item:focus-visible{outline:3px solid var(--rausg);outline-offset:1px;}
+.item svg ellipse,.item svg path,.item svg circle,.item svg rect{transition:fill .2s;}
+
+/* ---------- spalvos ---------- */
+.colors{display:flex;align-items:center;gap:10px;flex:0 0 auto;min-height:44px;}
+.colprev{width:30px;height:30px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;}
+.colprev svg{width:100%;height:100%;display:block;}
+.dots{display:flex;gap:6px;flex:1 1 auto;justify-content:flex-start;}
+.dot{
+  width:clamp(38px,6.5vh,46px);height:clamp(38px,6.5vh,46px);
+  padding:4px;border:none;background:none;border-radius:50%;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .18s cubic-bezier(.2,1.2,.3,1);
+}
+.dot i{
+  display:block;width:100%;height:100%;border-radius:50%;
+  border:1.6px solid rgba(75,58,51,.32);
+  transition:box-shadow .18s, transform .18s;
+}
+.dot.on i{box-shadow:0 0 0 2px var(--balta), 0 0 0 3.4px rgba(75,58,51,.4);}
+.dot.blink i{transform:scale(.86);}
+.dot:focus-visible{outline:3px solid var(--rausg);outline-offset:0;}
+.dot:active{transform:translateY(-1px);}
+
+/* ---------- apatinė juosta ---------- */
+.bottombar{display:flex;gap:8px;flex:0 0 auto;transition:opacity .3s;}
+.bbtn{
+  flex:1 1 0;height:clamp(56px,9vh,72px);
+  border:2px solid var(--graf);
+  border-radius:16px 18px 15px 17px / 17px 15px 18px 16px;
+  background:var(--pop2);color:var(--graf);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font:inherit;font-size:12px;letter-spacing:.3px;padding:0 8px;
+  transition:background .15s, transform .18s cubic-bezier(.2,1.2,.3,1), opacity .3s;
+  position:relative;
+}
+.bbtn svg{width:30px;height:30px;flex:0 0 auto;display:block;}
+.bbtn:active{background:var(--pop3);transform:translateY(1px);}
+.bbtn:focus-visible{outline:3px solid var(--rausg);outline-offset:2px;}
+.stage.podium ~ .panel .bottombar{opacity:.25;}
+.podium .bottombar{opacity:.25;}
+.podium .stage-tools,.podium .swatches{opacity:.35;}
+
+/* ---------- žymės ---------- */
+.marks{
+  position:fixed;left:0;right:0;bottom:96px;z-index:40;
+  display:none;justify-content:center;gap:10px;padding:6px;
+  background:rgba(250,243,231,.92);
+  border-top:1.5px solid rgba(75,58,51,.18);
+  border-bottom:1.5px solid rgba(75,58,51,.18);
+  transition:transform .25s ease, opacity .25s ease;
+}
+.marks.on{display:flex;}
+.mark{
+  width:44px;height:44px;padding:5px;border:none;background:none;cursor:pointer;
+  border-radius:50%;opacity:1;transition:opacity .2s, transform .2s;
+}
+.mark svg{width:100%;height:100%;display:block;}
+.mark.neon{opacity:.55;}
+.mark.parinkta{opacity:1;transform:scale(1.11);filter:drop-shadow(0 0 5px rgba(243,166,184,.85));}
+.mark:focus-visible{outline:3px solid var(--rausg);outline-offset:1px;}
+
+/* ---------- blyksnis ---------- */
+.flash{
+  position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:60;
+  transition:opacity .06s linear;
+}
+
+/* ---------- albumas ---------- */
+#album{
+  position:fixed;inset:0;z-index:50;display:none;
+  padding:10px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(231,207,203,.5), transparent 60%),
+    radial-gradient(circle at 70% 80%, rgba(231,207,203,.45), transparent 60%),
+    rgba(243,166,184,.30);
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+}
+#album.on{display:block;}
+.album-inner{max-width:1160px;margin:0 auto;padding-bottom:24px;}
+.album-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.album-titles{display:flex;flex-direction:column;gap:2px;}
+.album-titles h1{
+  margin:0;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;
+  font-size:clamp(24px,4vh,36px);letter-spacing:.5px;transform:rotate(-1.5deg);
+  color:var(--graf);
+  text-shadow:1px .7px 0 rgba(75,58,51,.18), -1px -.7px 0 rgba(75,58,51,.18), .6px -1px 0 rgba(75,58,51,.13);
+  line-height:1.1;
+}
+.album-sub{font-size:12px;letter-spacing:.3px;opacity:.85;padding-left:2px;}
+.env{
+  display:flex;align-items:center;gap:6px;
+  border:1.8px solid var(--graf);border-radius:12px 14px 11px 13px / 13px 11px 14px 12px;
+  background:var(--pop);padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;
+  color:var(--graf);height:44px;
+  transition:background .15s, transform .18s cubic-bezier(.2,1.2,.3,1);
+}
+.env svg{width:30px;height:30px;display:block;}
+.env:active{background:var(--pop3);transform:translateY(1px);}
+.env:focus-visible{outline:3px solid var(--rausg);outline-offset:2px;}
+.album-close{
+  width:44px;height:44px;border:none;background:none;cursor:pointer;
+  font-size:22px;line-height:1;color:var(--graf);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+}
+.album-close:active{background:rgba(234,221,203,.7);}
+.album-close:focus-visible{outline:3px solid var(--rausg);outline-offset:2px;}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+@media(min-width:680px){.cards{grid-template-columns:repeat(5,1fr);}}
+.cardwrap{position:relative;aspect-ratio:120/160;}
+.card{
+  position:absolute;inset:0;display:block;border-radius:10px;overflow:hidden;
+  background:#FCFCFA;
+  box-shadow:0 1px 0 rgba(75,58,51,.10);
+  transition:transform .18s cubic-bezier(.2,1.2,.3,1), opacity .3s;
+}
+.card svg{width:100%;height:100%;display:block;}
+.cardwrap.istrinta .card{opacity:0;transform:scale(.92);}
+.cardwrap.spausti .card{transform:scale(1.05);}
+.del{
+  position:absolute;right:2px;bottom:2px;width:34px;height:34px;padding:5px;
+  border:none;background:none;cursor:pointer;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;opacity:.85;
+}
+.del svg{width:100%;height:100%;display:block;}
+.del:active{opacity:1;}
+.del:focus-visible{outline:2.5px solid var(--rausg);outline-offset:1px;}
+.grazinti{
+  position:absolute;left:2px;bottom:2px;width:56px;height:34px;padding:2px;
+  border:none;background:none;cursor:pointer;
+  display:none;align-items:center;justify-content:flex-start;
+}
+.cardwrap.trinama .grazinti{display:flex;}
+.grazinti svg{width:38px;height:26px;display:block;}
+.cardwrap.trinama .card{opacity:.75;filter:saturate(.7);}
+.empty-card{
+  aspect-ratio:120/160;
+  border:1.6px dashed rgba(75,58,51,.3);
+  border-radius:10px;background:rgba(252,252,250,.55);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  color:rgba(75,58,51,.45);font-size:12px;
+}
+.empty-card .q{font-family:Georgia,serif;font-style:italic;font-size:22px;}
+
+/* ---------- podiumas ---------- */
+.stage.podium::after{
+  content:'';position:absolute;inset:0;background:rgba(75,58,51,.55);
+  transition:opacity .5s ease;opacity:0;pointer-events:none;z-index:2;
+}
+.stage.podium::after{opacity:1;}
+.ribbon{
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  width:64%;height:12px;border-radius:50%;
+  background:linear-gradient(180deg,#FFFFFF, rgba(255,255,255,.35));
+  box-shadow:0 0 18px rgba(255,255,255,.85);
+  opacity:0;transition:opacity .3s;z-index:3;pointer-events:none;
+}
+.ribbon.on{opacity:1;}
+
+/* ---------- judesio apribojimai ---------- */
+@media(prefers-reduced-motion:reduce){
+  *{transition-duration:.12s !important;animation-duration:.12s !important;}
+}
+
+/* ---------- kraštiniai dydžiai ---------- */
+@media(max-height:620px){
+  .topbar{height:44px;}
+  .ikbtn{width:50px;height:50px;margin:-2px 0;}
+  .ikbtn svg{width:40px;height:40px;}
+  .item{height:clamp(44px,8vh,58px);}
+  .bbtn{height:clamp(46px,7.5vh,54px);}
+  .doll-name{font-size:22px;}
+  .stage{min-height:min(46dvh, 360px);}
+  .panel{max-height:48dvh;}
+  .doll-wrap svg{max-width:94%;}
+}
+@media(max-height:520px){
+  .cat-lbl{font-size:10.5px;}
+  .item{height:44px;}
+  .bbtn{height:44px;font-size:11px;}
+  .stage{min-height:min(44dvh, 300px);}
+  .panel{max-height:50dvh;}
+  .doll-wrap svg{max-width:96%;}
+}
+@media(max-width:520px) and (orientation:portrait){
+  .stage{min-height:42dvh;}
+  .panel{max-height:50dvh;}
+  .doll-wrap svg{max-width:96%;}
+  .item{height:clamp(48px, 9vh, 68px);}
+}
+@media(orientation:landscape) and (max-height:700px){
+  #app{flex-direction:column;}
+  .main{flex-direction:column;}
+  .stage{flex:1 1 auto;}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:620px){
+  #app{padding:4px 8px 6px;gap:4px;}
+  .topbar{height:40px;}
+  .main{flex-direction:row;gap:8px;}
+  .stage{flex:0 0 55%;min-width:0;}
+  .panel{flex:1 1 0;min-width:0;}
+  .item{height:clamp(44px,14.5vh,60px);}
+  .bbtn{height:clamp(46px,14vh,58px);}
+  .doll-wrap svg{max-width:92%;}
+  .marks{bottom:70px;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <header class="topbar">
+    <div class="topleft">
+      <a class="back-darzelis" href="/#meniu">← DARŽELIS</a>
+      <span class="vardas-mazas">Uršulė</span>
+    </div>
+    <div class="topright">
+      <button class="ikbtn" id="btnAlbumas" aria-label="Mano stiliai">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M8,10 L40,9 L41,41 L7,40 Z" fill="#FAF3E7" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M12,15 L36,14 L36,17 L12,18 Z" fill="rgba(75,58,51,.18)" stroke="none"/>
+          <path d="M12,24 L36,23" stroke="rgba(75,58,51,.28)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12,30 L30,29" stroke="rgba(75,58,51,.28)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M14,34 L20,33" stroke="rgba(75,58,51,.28)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="albcount tuscia" id="albCount"></span>
+      </button>
+      <button class="ikbtn" id="btnGarsas" aria-label="Garsas">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M10,20 L19,20 L28,12 L28,36 L19,28 L10,28 Z" fill="#F2E7D8" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M32,18 C37,22 37,26 32,30" stroke="#4B3A33" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M35,14 C42,20 42,28 35,34" stroke="#4B3A33" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path id="muteLine" d="M9,9 L39,39" stroke="#4B3A33" stroke-width="2" stroke-linecap="round" style="display:none"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="stage" id="stage">
+      <div class="bg-layer" id="bgA"></div>
+      <div class="bg-layer on" id="bgB"></div>
+      <div class="ribbon" id="ribbon"></div>
+
+      <div class="stage-tools">
+        <button class="tool" id="btnNuimti" aria-label="Nuimti viską">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M20,10 L20,24" stroke="#4B3A33" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M14,24 L26,24 L28,38 L12,38 Z" fill="#F2E7D8" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M15,30 L25,30" stroke="rgba(75,58,51,.3)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M31,16 C36,20 36,26 31,30" stroke="#4B3A33" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M34,12 C41,20 41,30 34,34" stroke="rgba(75,58,51,.28)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="tool" id="btnNustebink" aria-label="Nustebink mane">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M12,16 L12,34 L36,34 L36,16 Z" fill="#F2E7D8" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round" stroke-dasharray="0"/>
+            <path d="M12,16 L24,26 L36,16" fill="none" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="24" cy="12" r="3" fill="none" stroke="#4B3A33" stroke-width="1.8"/>
+            <path d="M20,8 L24,4 L28,8" fill="none" stroke="rgba(75,58,51,.3)" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="swatches" id="swatches"></div>
+
+      <div class="doll-col">
+        <div class="doll-wrap" id="dollWrap">
+          <svg id="dollSvg" viewBox="0 0 200 320" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+            <ellipse id="shadow" cx="100" cy="302" rx="58" ry="10" fill="rgba(75,58,51,.10)"/>
+            <ellipse cx="100" cy="302" rx="34" ry="6" fill="rgba(75,58,51,.06)"/>
+            <g id="dollContent"></g>
+            <g id="lids" pointer-events="none">
+              <ellipse id="lidL" cx="86" cy="66" rx="6.5" ry="7.5" fill="#F8D8C6" opacity="0"/>
+              <ellipse id="lidR" cx="114" cy="66" rx="6.5" ry="7.5" fill="#F8D8C6" opacity="0"/>
+            </g>
+            <circle id="hotFace" cx="100" cy="62" r="39" fill="transparent"/>
+            <circle id="hotHandL" cx="56" cy="198" r="17" fill="transparent"/>
+            <circle id="hotHandR" cx="144" cy="198" r="17" fill="transparent"/>
+          </svg>
+        </div>
+        <div class="doll-name" id="dollName"></div>
+      </div>
+
+      <div class="bubble" id="bubble"></div>
+      <button class="undo" id="undoBtn" aria-label="Grąžinti">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M28,10 C14,12 8,22 12,31 C17,38 28,35 30,26" fill="none" stroke="#4B3A33" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M28,10 L22,7 M28,10 L27,16" fill="none" stroke="#4B3A33" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="panel">
+      <div class="cats" id="cats" role="tablist" aria-label="Kategorijos"></div>
+      <div class="items" id="items"></div>
+      <div class="colors" id="colors"></div>
+      <div class="bottombar">
+        <button class="bbtn" id="btnSaugoti">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M8,16 L40,15 L41,38 L7,39 Z" fill="#F2E7D8" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="16" y="19" width="16" height="11" rx="2" fill="#FAF3E7" stroke="#4B3A33" stroke-width="1.8"/>
+            <circle cx="24" cy="24.5" r="3.4" fill="none" stroke="#4B3A33" stroke-width="1.8"/>
+            <circle cx="34" cy="19" r="1.8" fill="#4B3A33"/>
+            <path d="M14,15 L14,13 L22,13 L22,15" fill="none" stroke="#4B3A33" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <span>Išsaugoti stilių</span>
+        </button>
+        <button class="bbtn" id="btnPodiumas">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M12,26 L36,26 L34,40 L14,40 Z" fill="#F2E7D8" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M18,26 L20,13 L28,13 L30,26" fill="#F2E7D8" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M22,8 L24,3 L26,8 L24,6 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="1.2"/>
+            <path d="M6,20 L14,22" stroke="rgba(75,58,51,.35)" stroke-width="2" stroke-linecap="round"/>
+            <path d="M42,20 L34,22" stroke="rgba(75,58,51,.35)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Podiumas</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="album">
+  <div class="album-inner">
+    <div class="album-head">
+      <div class="album-titles">
+        <h1>Mano stiliai</h1>
+        <div class="album-sub" id="albSub"></div>
+      </div>
+      <button class="env" id="btnEksportas" aria-label="Mama, išsaugok">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M5,12 L35,11 L36,32 L4,33 Z" fill="#FAF3E7" stroke="#4B3A33" stroke-width="2"/>
+          <path d="M5,12 L20,22 L35,11" fill="none" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M5,12 L20,6 L35,11 L20,22 Z" fill="rgba(243,166,184,.55)" stroke="#4B3A33" stroke-width="0.8"/>
+        </svg>
+        <span>Mama, išsaugok</span>
+      </button>
+      <button class="album-close" id="btnUzdaryti" aria-label="Uždaryti">✕</button>
+    </div>
+    <div class="cards" id="cards"></div>
+  </div>
+</div>
+
+<div class="marks" id="marks"></div>
+<div class="flash" id="flash"></div>
+<div id="live" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)" aria-live="polite"></div>
+
+<script>localStorage.setItem('ursule.v3', JSON.stringify({
+  v:3, apranga:{vientisas:null,viršutinis:'viršutinis',apačia:'kelnės',svarkas:null},
+  batai:'sportbačiai', plaukai:'trumpi', kepure:null, smulkmenos:[],
+  uzdedimoTvarka:['viršutinis','kelnės','sportbačiai','trumpi'],
+  spalvos:{'viršutinis':0,'kelnės':3,'sportbačiai':5,'trumpi':1},
+  fonas:'lapas', nuotaika:'šypsena', kategorija:'Apranga',
+  spalvosMatomos:true, garsas:false, albumas:[], pirmojiId:null, paskutinisApsilankymas:0
+}));</script><script>
+(function(){
+'use strict';
+
+/* ============================================================
+   KONSTANTOS
+   ============================================================ */
+const GRAF = '#4B3A33';
+const GRAFS = 'rgba(75,58,51,0.28)';
+const ODA = '#F8D8C6';
+const SKRUOSTAS = '#F3B7A8';
+const SKRUOSTAS_R = '#EFA394';
+const APATINIS = '#F6E3DC';
+const RAUSVA = '#F3A6B8';
+const RAUSVA_G = '#D9788F';
+const PLAUKAI_NAT = '#C8A07A';
+const BALTA = '#FFFFFF';
+
+const SPALVOS = [
+  {id:'rausva',   hex:'#F3A6B8'},
+  {id:'raudona',  hex:'#E2585C'},
+  {id:'oranžinė', hex:'#F1A05A'},
+  {id:'geltona',  hex:'#F3CE5E'},
+  {id:'žalia',    hex:'#8FC79B'},
+  {id:'mėlyna',   hex:'#7FB4DC'},
+  {id:'violetinė',hex:'#B49BD0'}
+];
+
+const KATEGORIJOS = ['Apranga','Batai','Plaukai','Kepurės','Smulkmenėlės'];
+
+const SARASAS = {
+  'Apranga':[
+    {id:'suknelė',   slotas:'vientisas'},
+    {id:'sarafanas', slotas:'vientisas'},
+    {id:'viršutinis',slotas:'viršutinis'},
+    {id:'sijonas',   slotas:'apačia'},
+    {id:'kelnės',    slotas:'apačia'},
+    {id:'švarkas',   slotas:'svarkas'}
+  ],
+  'Batai':[
+    {id:'sportbačiai'},{id:'bateliai'},{id:'sandalai'},
+    {id:'klumpės'},{id:'auliniai'},{id:'šlepetės'}
+  ],
+  'Plaukai':[
+    {id:'kasytės'},{id:'ilgi'},{id:'kuodas'},
+    {id:'dukuodukai'},{id:'banguoti'},{id:'trumpi'}
+  ],
+  'Kepurės':[
+    {id:'skrybėlė'},{id:'snapeliu'},{id:'beretė'},
+    {id:'karūna'},{id:'vainikas'},{id:'ausytės'}
+  ],
+  'Smulkmenėlės':[
+    {id:'akiniai'},{id:'vėrinys'},{id:'diržas'},
+    {id:'krepšelis'},{id:'peteliškė'}
+  ]
+};
+
+const SLOT_MAP = {
+  'suknelė':'vientisas','sarafanas':'vientisas','viršutinis':'viršutinis',
+  'sijonas':'apačia','kelnės':'apačia','švarkas':'svarkas'
+};
+
+const KONFLIKTAI = {
+  vientisas:['viršutinis','apačia'],
+  viršutinis:['vientisas'],
+  apačia:['vientisas'],
+  svarkas:[]
+};
+
+const NUEMIMO_EILE = [
+  'suknelė','sarafanas','viršutinis','sijonas','kelnės','švarkas',
+  'batai','kepurė','akiniai','vėrinys','diržas','krepšelis','peteliškė'
+];
+
+const FONAI = [
+  {id:'kambarys',  pav:'Kambarys',  spalva:'#F5E7E0', detale:'#E7CFCB', padai:'#EEDCCB'},
+  {id:'sodas',     pav:'Sodas',     spalva:'#E3EEDC', detale:'#C6D8B8', padai:'#DCE8D0'},
+  {id:'paplūdimys',pav:'Paplūdimys',spalva:'#F2E3CC', detale:'#D9E9F3', padai:'#EDD9BE'},
+  {id:'lapas',     pav:'Lapas',     spalva:'#FCFCFA', detale:'#EDEDE8', padai:'#E8E8E4'}
+];
+
+const ZYMES = ['širdelė','gėlė','drugelis','lapas','lašas','letenėlė'];
+
+const HARAI = ['kasytės','ilgi','kuodas','dukuodukai','banguoti','trumpi'];
+
+const TEKSTAI = {
+  vardas:'Uršulė',
+  albumas:'Mano stiliai',
+  vokelis:'Mama, išsaugok',
+  nuimti:'Nuimti viską',
+  nustebink:'Nustebink mane',
+  saugoti:'Išsaugoti stilių',
+  podiumas:'Podiumas',
+  darVienas:'Dar vienas?'
+};
+
+const GARSAI = {
+  plink:   {tipas:'sine', daznis:660, trukme:0.10, gain:0.08},
+  daiktas: {seka:[[880,0.09],[1175,0.09]], tarpas:0.02, gain:0.09},
+  batas:   {tipas:'sine', daznis:140, trukme:0.12, gain:0.09},
+  kepure:  {tipas:'triuk', filtras:2200, trukme:0.25, gain:0.05},
+  sss:     {tipas:'triuk', filtras:1200, trukme:0.30, gain:0.05},
+  pokst:   {tipas:'sine', nuo:420, iki:90, trukme:0.16, gain:0.08},
+  hm:      {tipas:'triuk', filtras:600, trukme:0.22, gain:0.05},
+  mojis:   {seka:[[1320,0.06],[1480,0.06]], tarpas:0.04, gain:0.06},
+  raide:   {tipas:'sine', nuo:1200, iki:1800, trukme:0.06, gain:0.05},
+  saugoti: {seka:[[523,0.12],[659,0.12],[784,0.12]], tarpas:0.02, gain:0.08},
+  plojimas:{tipas:'triuk', filtras:1500, trukme:0.08, gain:0.04},
+  atidaryti:{tipas:'triuk', filtras:1200, trukme:0.30, gain:0.05},
+  uzdaryti:{tipas:'sine', daznis:220, trukme:0.08, gain:0.05}
+};
+
+/* ============================================================
+   BŪSENA
+   ============================================================ */
+const KEY = 'ursule.v3';
+
+function numatytasis(){
+  return {
+    v:3,
+    apranga:{vientisas:'suknelė', viršutinis:null, apačia:null, svarkas:null},
+    batai:'sportbačiai',
+    plaukai:'kasytės',
+    kepure:null,
+    smulkmenos:['peteliškė'],
+    uzdedimoTvarka:['suknelė','sportbačiai','kasytės','peteliškė'],
+    spalvos:{'suknelė':0,'sportbačiai':0,'kasytės':null,'peteliškė':0},
+    fonas:'kambarys',
+    nuotaika:'šypsena',
+    kategorija:'Apranga',
+    spalvosMatomos:false,
+    garsas:true,
+    albumas:[],
+    pirmojiId:null,
+    paskutinisApsilankymas:0
+  };
+}
+
+let B = numatytasis();
+
+const SES = {
+  atsaukimas:null,
+  podiumas:false,
+  podiumasTimers:[],
+  trynimas:null,
+  pirmasLietimas:true,
+  veidoUzuomina:false,
+  paskutinisGarsas:0,
+  paspaudimai:{},
+  laukiaZyme:null,
+  zemesTimer:null,
+  uzuominosTimer:null
+};
+
+let AC = null;
+
+/* ============================================================
+   PAGALBINĖS
+   ============================================================ */
+const dabar = () => Date.now();
+const klonuoti = o => JSON.parse(JSON.stringify(o));
+const riboti = (x,a,b) => Math.min(b, Math.max(a,x));
+const atsitiktinis = m => m[Math.floor(Math.random()*m.length)];
+const $ = id => document.getElementById(id);
+
+function skaiciausGaline(n){
+  const d = n % 100;
+  const l = n % 10;
+  if(d >= 11 && d <= 19) return n + ' stilių';
+  if(l === 1) return n + ' stilius';
+  if(l >= 2 && l <= 9) return n + ' stiliai';
+  return n + ' stilių';
+}
+
+function sviesinti(hex, k){
+  const n = parseInt(hex.slice(1),16);
+  let r = (n>>16)&255, g = (n>>8)&255, b = n&255;
+  r = Math.min(255, Math.round(r + (255-r)*k));
+  g = Math.min(255, Math.round(g + (255-g)*k));
+  b = Math.min(255, Math.round(b + (255-b)*k));
+  return '#' + ((1<<24) | (r<<16) | (g<<8) | b).toString(16).slice(1);
+}
+
+function spalva(id, s){
+  s = s || B;
+  const map = s.spalvos || {};
+  const idx = map[id];
+  if(idx === null || idx === undefined){
+    if(HARAI.indexOf(id) >= 0) return PLAUKAI_NAT;
+    return SPALVOS[0].hex;
+  }
+  const i = riboti(idx|0, 0, 6);
+  return SPALVOS[i].hex;
+}
+
+function yraUzdeta(id){
+  if(SLOT_MAP[id]){
+    return B.apranga[SLOT_MAP[id]] === id;
+  }
+  if(['sportbačiai','bateliai','sandalai','klumpės','auliniai','šlepetės'].indexOf(id) >= 0) return B.batai === id;
+  if(HARAI.indexOf(id) >= 0) return B.plaukai === id;
+  if(['skrybėlė','snapeliu','beretė','karūna','vainikas','ausytės'].indexOf(id) >= 0) return B.kepure === id;
+  return B.smulkmenos.indexOf(id) >= 0;
+}
+
+function uzdetaKategorijoje(kat, id){
+  if(kat === 'Apranga') return B.apranga[SLOT_MAP[id]] === id;
+  if(kat === 'Batai') return B.batai === id;
+  if(kat === 'Plaukai') return B.plaukai === id;
+  if(kat === 'Kepurės') return B.kepure === id;
+  return B.smulkmenos.indexOf(id) >= 0;
+}
+
+function kategorijosIkona(kat, s){
+  s = s || B;
+  let id = null;
+  if(kat === 'Apranga'){
+    id = s.apranga.vientisas || s.apranga.viršutinis || s.apranga.apačia || s.apranga.svarkas || null;
+  } else if(kat === 'Batai'){
+    id = s.batai || null;
+  } else if(kat === 'Plaukai'){
+    id = s.plaukai || null;
+  } else if(kat === 'Kepurės'){
+    id = s.kepure || null;
+  } else {
+    id = (s.smulkmenos && s.smulkmenos.length) ? s.smulkmenos[0] : null;
+  }
+  return {id, tuscia: !id};
+}
+
+function spalvosTaikinys(){
+  for(let i = B.uzdedimoTvarka.length - 1; i >= 0; i--){
+    const id = B.uzdedimoTvarka[i];
+    if(yraUzdeta(id)) return id;
+  }
+  return null;
+}
+
+function stiliausKopija(){
+  return klonuoti({
+    apranga:B.apranga, batai:B.batai, plaukai:B.plaukai, kepure:B.kepure,
+    smulkmenos:B.smulkmenos.slice(),
+    uzdedimoTvarka:B.uzdedimoTvarka.slice(),
+    spalvos:Object.assign({}, B.spalvos),
+    fonas:B.fonas, nuotaika:B.nuotaika
+  });
+}
+
+function pritaikytiKopija(k){
+  B.apranga = klonuoti(k.apranga);
+  B.batai = k.batai;
+  B.plaukai = k.plaukai;
+  B.kepure = k.kepure;
+  B.smulkmenos = k.smulkmenos.slice();
+  B.uzdedimoTvarka = k.uzdedimoTvarka.slice();
+  B.spalvos = Object.assign({}, k.spalvos);
+  B.fonas = k.fonas;
+  B.nuotaika = k.nuotaika;
+}
+
+function arTasPats(a, b){
+  return JSON.stringify(a.apranga) === JSON.stringify(b.apranga)
+    && a.batai === b.batai
+    && a.plaukai === b.plaukai
+    && a.kepure === b.kepure
+    && JSON.stringify(a.smulkmenos.slice().sort()) === JSON.stringify(b.smulkmenos.slice().sort());
+}
+
+function pridėtiPrieTvarkos(id){
+  const i = B.uzdedimoTvarka.indexOf(id);
+  if(i >= 0) B.uzdedimoTvarka.splice(i,1);
+  B.uzdedimoTvarka.push(id);
+}
+function išimtiIšTvarkos(id){
+  const i = B.uzdedimoTvarka.indexOf(id);
+  if(i >= 0) B.uzdedimoTvarka.splice(i,1);
+}
+
+/* ============================================================
+   SAUGYKLA
+   ============================================================ */
+function ikelti(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){ return null; }
+}
+
+function migruoti(įr){
+  const d = numatytasis();
+  if(!įr || typeof įr !== 'object') return d;
+  const g = {};
+  if(įr.apranga && typeof įr.apranga === 'object'){
+    g.vientisas = (['suknelė','sarafanas'].indexOf(įr.apranga.vientisas) >= 0) ? įr.apranga.vientisas : null;
+    g.viršutinis = (įr.apranga.viršutinis === 'viršutinis') ? 'viršutinis' : null;
+    g.apačia = (['sijonas','kelnės'].indexOf(įr.apranga.apačia) >= 0) ? įr.apranga.apačia : null;
+    g.svarkas = (įr.apranga.svarkas === 'švarkas') ? 'švarkas' : null;
+    if(g.vientisas){ g.viršutinis = null; g.apačia = null; }
+    d.apranga = g;
+  }
+  const bat = ['sportbačiai','bateliai','sandalai','klumpės','auliniai','šlepetės'];
+  d.batai = (bat.indexOf(įr.batai) >= 0) ? įr.batai : null;
+  d.plaukai = (HARAI.indexOf(įr.plaukai) >= 0) ? įr.plaukai : 'ilgi';
+  const kep = ['skrybėlė','snapeliu','beretė','karūna','vainikas','ausytės'];
+  d.kepure = (kep.indexOf(įr.kepure) >= 0) ? įr.kepure : null;
+  const sm = ['akiniai','vėrinys','diržas','krepšelis','peteliškė'];
+  d.smulkmenos = Array.isArray(įr.smulkmenos)
+    ? įr.smulkmenos.map(x => x === 'šalikas' ? 'peteliškė' : x).filter(x => sm.indexOf(x) >= 0).filter((x,i,a)=>a.indexOf(x)===i)
+    : [];
+  if(įr.spalvos && typeof įr.spalvos === 'object'){
+    d.spalvos = {};
+    for(const k in įr.spalvos){
+      const v = įr.spalvos[k];
+      if(v === null){ d.spalvos[k] = null; }
+      else if(typeof v === 'number'){ d.spalvos[k] = riboti(v,0,6); }
+    }
+  }
+  if(Array.isArray(įr.uzdedimoTvarka)){
+    d.uzdedimoTvarka = įr.uzdedimoTvarka.filter(x => typeof x === 'string');
+  }
+  // užtikrinti, kad tvarka atitinka realiai užsidėtus daiktus
+  const realiai = [];
+  if(d.apranga.vientisas) realiai.push(d.apranga.vientisas);
+  if(d.apranga.viršutinis) realiai.push(d.apranga.viršutinis);
+  if(d.apranga.apačia) realiai.push(d.apranga.apačia);
+  if(d.apranga.svarkas) realiai.push(d.apranga.svarkas);
+  if(d.batai) realiai.push(d.batai);
+  realiai.push(d.plaukai);
+  if(d.kepure) realiai.push(d.kepure);
+  d.smulkmenos.forEach(x=>realiai.push(x));
+  const tv = d.uzdedimoTvarka.filter(x => realiai.indexOf(x) >= 0);
+  realiai.forEach(x => { if(tv.indexOf(x) < 0) tv.push(x); });
+  d.uzdedimoTvarka = tv;
+
+  d.fonas = (FONAI.map(f=>f.id).indexOf(įr.fonas) >= 0) ? įr.fonas : 'kambarys';
+  d.nuotaika = (['šypsena','nustebimas','mirktelėjimas'].indexOf(įr.nuotaika) >= 0) ? įr.nuotaika : 'šypsena';
+  d.kategorija = (KATEGORIJOS.indexOf(įr.kategorija) >= 0) ? įr.kategorija : 'Apranga';
+  d.spalvosMatomos = !!įr.spalvosMatomos;
+  d.garsas = įr.garsas !== false;
+  d.albumas = Array.isArray(įr.albumas) ? įr.albumas.filter(k => k && typeof k === 'object' && k.id) : [];
+  d.pirmojiId = d.albumas.length && d.albumas.some(k=>k.id===įr.pirmojiId) ? įr.pirmojiId : (d.albumas.length ? d.albumas[d.albumas.length-1].id : null);
+  d.paskutinisApsilankymas = typeof įr.paskutinisApsilankymas === 'number' ? įr.paskutinisApsilankymas : 0;
+  return d;
+}
+
+let įrašoTimer = null;
+function įrašyti(){
+  try{
+    const out = {
+      v:3,
+      apranga:B.apranga, batai:B.batai, plaukai:B.plaukai, kepure:B.kepure,
+      smulkmenos:B.smulkmenos, uzdedimoTvarka:B.uzdedimoTvarka,
+      spalvos:B.spalvos, fonas:B.fonas, nuotaika:B.nuotaika,
+      kategorija:B.kategorija, spalvosMatomos:B.spalvosMatomos,
+      garsas:B.garsas, albumas:B.albumas, pirmojiId:B.pirmojiId,
+      paskutinisApsilankymas:B.paskutinisApsilankymas
+    };
+    localStorage.setItem(KEY, JSON.stringify(out));
+  }catch(e){ /* tyliai */ }
+}
+function įrašytiPo(ms){
+  if(įrašoTimer) clearTimeout(įrašoTimer);
+  įrašoTimer = setTimeout(įrašyti, ms || 400);
+}
+
+/* ============================================================
+   GARSAI
+   ============================================================ */
+function garsoKontekstas(){
+  if(!AC){
+    try{
+      const C = window.AudioContext || window.webkitAudioContext;
+      if(!C) return null;
+      AC = new C();
+    }catch(e){ AC = null; }
+  }
+  if(AC && AC.state === 'suspended'){
+    try{ AC.resume(); }catch(e){}
+  }
+  return AC;
+}
+
+function tonas(f, dur, type, gain, nuo, iki){
+  const ctx = garsoKontekstas();
+  if(!ctx) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type || 'sine';
+  if(nuo != null && iki != null){
+    o.frequency.setValueAtTime(nuo, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, iki), ctx.currentTime + dur);
+  } else {
+    o.frequency.value = f;
+  }
+  const t0 = ctx.currentTime;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.min(0.10, gain || 0.08), t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+
+function triukmas(dur, filtras, gain){
+  const ctx = garsoKontekstas();
+  if(!ctx) return;
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * 0.55;
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'bandpass'; f.frequency.value = filtras || 1200; f.Q.value = 0.8;
+  const g = ctx.createGain();
+  const t0 = ctx.currentTime;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.min(0.10, gain || 0.05), t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(ctx.destination);
+  src.start(t0); src.stop(t0 + dur + 0.03);
+}
+
+function grok(id){
+  if(!B.garsas) return;
+  const ctx = garsoKontekstas();
+  if(!ctx) return;
+  const t = dabar();
+  if(t - SES.paskutinisGarsas < 55) return;
+  SES.paskutinisGarsas = t;
+  const d = GARSAI[id];
+  if(!d) return;
+  if(d.seka){
+    let off = 0;
+    for(let i=0;i<d.seka.length;i++){
+      const pair = d.seka[i];
+      const delay = off * 1000;
+      setTimeout(()=>{
+        if(B.garsas) tonas(pair[0], pair[1], 'sine', d.gain || 0.08);
+      }, delay);
+      off += pair[1] + (d.tarpas || 0.02);
+    }
+    return;
+  }
+  if(d.tipas === 'triuk'){
+    triukmas(d.trukme, d.filtras, d.gain);
+  } else if(d.tipas === 'sine'){
+    if(d.nuo != null && d.iki != null) tonas(0, d.trukme, 'sine', d.gain, d.nuo, d.iki);
+    else tonas(d.daznis, d.trukme, 'sine', d.gain);
+  }
+}
+
+function perjungtiGarsa(){
+  B.garsas = !B.garsas;
+  $('muteLine').style.display = B.garsas ? 'none' : 'block';
+  if(B.garsas) grok('plink');
+  įrašytiPo(400);
+}
+
+/* ============================================================
+   SVG PIEŠIMAS
+   ============================================================ */
+function lok(d, fill, stroke, w){
+  return `<path d="${d}" fill="${fill}" stroke="${stroke||GRAF}" stroke-width="${w||2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+function lin(d, stroke, w){
+  return `<path d="${d}" fill="none" stroke="${stroke||GRAF}" stroke-width="${w||2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function siule(d){ return `<path d="${d}" fill="none" stroke="${GRAFS}" stroke-width="1.3" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>`; }
+
+/* --- kojos --- */
+function kojos(s){
+  // Su kelnėmis odos blauzdų nepiešiame — kitaip 17px stroke „lenda“ pro kelnes
+  if(s && s.apranga && s.apranga.apačia === 'kelnės'){
+    return '';
+  }
+  return `
+    <path d="M88,190 L88,278" stroke="${ODA}" stroke-width="17" stroke-linecap="round" fill="none"/>
+    <path d="M112,190 L112,278" stroke="${ODA}" stroke-width="17" stroke-linecap="round" fill="none"/>
+  `;
+}
+function pedos(){
+  return `
+    <ellipse cx="87" cy="286" rx="13" ry="8.5" fill="${ODA}" stroke="${GRAF}" stroke-width="1.8"/>
+    <ellipse cx="113" cy="286" rx="13" ry="8.5" fill="${ODA}" stroke="${GRAF}" stroke-width="1.8"/>
+  `;
+}
+
+/* --- apatinis --- */
+function apatinis(){
+  return `<path d="M100,112 C116,112 128,117 132,128 C135,148 134,170 132,190 C126,196 116,198 100,198 C84,198 74,196 68,190 C66,170 65,148 68,128 C72,117 84,112 100,112 Z" fill="${APATINIS}" stroke="${GRAF}" stroke-width="1.4"/>`;
+}
+
+/* --- torsas --- */
+function torsas(){
+  return `<path d="M100,108 C118,108 132,114 136,128 C139,148 138,172 136,192 C130,200 118,202 100,202 C82,202 70,200 64,192 C62,172 61,148 64,128 C68,114 82,108 100,108 Z" fill="${ODA}" stroke="${GRAF}" stroke-width="1.8"/>`;
+}
+
+/* --- rankos --- */
+function rankos(){
+  return `
+    <g id="armL">
+      <path d="M76,120 C68,146 60,176 56,196" stroke="${ODA}" stroke-width="14" stroke-linecap="round" fill="none"/>
+      <circle cx="56" cy="198" r="8" fill="${ODA}" stroke="${GRAF}" stroke-width="1.6"/>
+    </g>
+    <g id="armR">
+      <path d="M124,120 C132,146 140,176 144,196" stroke="${ODA}" stroke-width="14" stroke-linecap="round" fill="none"/>
+      <circle cx="144" cy="198" r="8" fill="${ODA}" stroke="${GRAF}" stroke-width="1.6"/>
+    </g>
+  `;
+}
+
+/* --- galva --- */
+function galva(){
+  return `
+    <path d="M93,96 L107,96 L107,116 L93,116 Z" fill="${ODA}" stroke="${GRAF}" stroke-width="1.4"/>
+    <ellipse cx="100" cy="62" rx="36" ry="40" fill="${ODA}" stroke="${GRAF}" stroke-width="2"/>
+  `;
+}
+
+/* --- veidas --- */
+function veidas(s){
+  const m = s.nuotaika;
+  const openEye = cx => `<ellipse cx="${cx}" cy="66" rx="4.6" ry="6" fill="${GRAF}"/><circle cx="${cx-1.7}" cy="63.5" r="1.7" fill="#FFFFFF"/>`;
+  let eyes;
+  if(m === 'mirktelėjimas'){
+    eyes = lin('M80,66 Q86,72 92,66', GRAF, 2.4) + openEye(114);
+  } else if(m === 'nustebimas'){
+    eyes = `<ellipse cx="86" cy="66" rx="5.6" ry="7" fill="${GRAF}"/><circle cx="84" cy="63" r="2.1" fill="#FFFFFF"/>
+            <ellipse cx="114" cy="66" rx="5.6" ry="7" fill="${GRAF}"/><circle cx="112" cy="63" r="2.1" fill="#FFFFFF"/>`;
+  } else {
+    eyes = openEye(86) + openEye(114);
+  }
+  let mouth;
+  if(m === 'nustebimas'){
+    mouth = `<ellipse cx="100" cy="85" rx="4.6" ry="6.2" fill="${RAUSVA_G}" stroke="${GRAF}" stroke-width="1.6"/>`;
+  } else {
+    mouth = lin('M87,80 Q100,91 113,80', GRAF, 2.4);
+  }
+  const brows = lin('M79,55 Q86,51 93,55', GRAF, 1.8) + lin('M107,55 Q114,51 121,55', GRAF, 1.8);
+  const cheeks = `<ellipse id="cheekL" cx="79" cy="79" rx="7.5" ry="5.5" fill="${SKRUOSTAS}"/>
+                  <ellipse id="cheekR" cx="121" cy="79" rx="7.5" ry="5.5" fill="${SKRUOSTAS}"/>`;
+  return brows + eyes + cheeks + mouth;
+}
+
+/* --- plaukai gale --- */
+function plaukaiGale(id, c){
+  const c2 = sviesinti(c, 0.35);
+  switch(id){
+    case 'trumpi':
+      return lok('M100,18 C74,18 60,34 58,52 C58,66 64,74 74,78 C86,82 114,82 126,78 C136,74 142,66 142,52 C140,34 126,18 100,18 Z', c)
+        + lin('M74,40 C76,52 74,60 72,66', c2, 2);
+    case 'ilgi':
+      return lok('M100,12 C58,12 34,38 36,78 C38,140 40,190 46,220 C70,228 130,228 154,220 C160,190 162,140 164,78 C166,38 142,12 100,12 Z', c)
+        + lin('M70,40 C64,100 66,160 70,210', c2, 2.8)
+        + lin('M130,40 C136,100 134,160 130,210', c2, 2.8);
+    case 'banguoti':
+      return lok('M100,14 C58,14 34,40 36,76 C38,100 32,118 40,136 C34,154 44,168 38,188 C52,204 148,204 162,188 C156,168 166,154 160,136 C168,118 162,100 164,76 C166,40 142,14 100,14 Z', c)
+        + lin('M58,55 C72,90 52,130 66,178', c2, 2.6)
+        + lin('M142,55 C128,90 148,130 134,178', c2, 2.6)
+        + lin('M78,70 C88,100 74,140 84,175', c2, 2);
+    case 'kuodas':
+      return lok('M100,28 C72,28 58,44 56,62 C56,74 62,82 74,86 C88,90 112,90 126,86 C138,82 144,74 144,62 C142,44 128,28 100,28 Z', c)
+        + `<ellipse cx="100" cy="10" rx="20" ry="18" fill="${c}" stroke="${GRAF}" stroke-width="2"/>`
+        + `<circle cx="100" cy="22" r="5" fill="${c}" stroke="${GRAF}" stroke-width="1.6"/>`
+        + lin('M88,6 Q100,16 112,6', c2, 2);
+    case 'dukuodukai':
+      return lok('M100,26 C74,26 60,42 58,60 C58,72 64,80 76,84 C90,88 110,88 124,84 C136,80 142,72 142,60 C140,42 126,26 100,26 Z', c)
+        + `<circle cx="42" cy="28" r="15" fill="${c}" stroke="${GRAF}" stroke-width="2"/>`
+        + `<circle cx="158" cy="28" r="15" fill="${c}" stroke="${GRAF}" stroke-width="2"/>`
+        + `<circle cx="42" cy="28" r="4" fill="${c2}" opacity=".5"/>`
+        + `<circle cx="158" cy="28" r="4" fill="${c2}" opacity=".5"/>`;
+    case 'kasytės':
+    default:
+      return lok('M100,16 C66,16 46,38 48,72 C50,100 52,118 56,128 C76,134 124,134 144,128 C148,118 150,100 152,72 C154,38 134,16 100,16 Z', c)
+        + lin('M78,36 C74,70 76,100 78,120', c2, 2.2);
+  }
+}
+
+/* --- plaukai priekyje --- */
+function plaukaiPriekyje(id, c){
+  const c2 = sviesinti(c, 0.35);
+  function bow(x,y){
+    return `<path d="M${x-7},${y-5} L${x-1},${y} L${x-7},${y+5} Z" fill="${RAUSVA}" stroke="${GRAF}" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M${x+7},${y-5} L${x+1},${y} L${x+7},${y+5} Z" fill="${RAUSVA}" stroke="${GRAF}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  }
+  if(id === 'trumpi'){
+    return lok('M68,56 C70,32 84,24 100,24 C116,24 130,32 132,56 C124,42 112,38 100,38 C88,38 76,42 68,56 Z', c)
+      + lin('M80,34 C92,28 108,28 120,34', c2, 2);
+  }
+  if(id === 'banguoti'){
+    return lok('M62,62 C64,26 78,16 100,16 C122,16 136,26 138,62 C130,38 116,30 100,30 C84,30 70,38 62,62 Z', c)
+      + lin('M72,36 C82,48 78,56 72,64', c2, 2.4)
+      + lin('M128,36 C118,48 122,56 128,64', c2, 2.4)
+      + lin('M88,28 C96,40 92,50 88,58', c2, 2);
+  }
+  if(id === 'ilgi'){
+    return lok('M62,60 C64,24 78,14 100,14 C122,14 136,24 138,60 C128,36 116,28 100,28 C84,28 72,36 62,60 Z', c)
+      + lin('M78,30 C88,24 112,24 122,30', c2, 2.2);
+  }
+  const bangs = lok('M64,60 C64,28 78,18 100,18 C122,18 136,28 136,60 C128,40 116,34 100,34 C84,34 72,40 64,60 Z', c)
+    + lin('M78,32 C88,26 100,26 112,32', c2, 2);
+  let extra = '';
+  if(id === 'kasytės'){
+    extra = `
+      <path d="M50,72 C44,108 46,142 48,170" stroke="${c}" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <path d="M150,72 C156,108 154,142 152,170" stroke="${c}" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <path d="M50,100 C46,110 52,120 48,130" stroke="${c2}" stroke-width="2" fill="none"/>
+      <path d="M150,100 C154,110 148,120 152,130" stroke="${c2}" stroke-width="2" fill="none"/>
+      <ellipse cx="48" cy="178" rx="10" ry="8" fill="${c}" stroke="${GRAF}" stroke-width="1.6"/>
+      <ellipse cx="152" cy="178" rx="10" ry="8" fill="${c}" stroke="${GRAF}" stroke-width="1.6"/>
+      ${bow(48,178)}${bow(152,178)}
+    `;
+  } else if(id === 'kuodas'){
+    extra = `<path d="M84,22 Q100,8 116,22" stroke="${c2}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  } else if(id === 'dukuodukai'){
+    extra = `<path d="M70,40 Q78,34 86,40" stroke="${c2}" stroke-width="1.8" fill="none"/>
+             <path d="M114,40 Q122,34 130,40" stroke="${c2}" stroke-width="1.8" fill="none"/>`;
+  }
+  return bangs + extra;
+}
+
+/* --- kepurės --- */
+function kepure(s){
+  const id = s.kepure;
+  if(!id) return '';
+  const c = spalva(id, s);
+  switch(id){
+    case 'skrybėlė':
+      return `<ellipse cx="100" cy="34" rx="58" ry="11" fill="${c}" stroke="${GRAF}" stroke-width="2"/>
+              <path d="M76,34 L76,16 C76,6 124,6 124,16 L124,34 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+              ${siule('M78,26 Q100,22 122,26')}
+              <path d="M76,28 C86,26 114,26 124,28" stroke="${RAUSVA_G}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    case 'snapeliu':
+      return `<path d="M66,38 C66,14 134,14 134,38 Z" fill="${c}" stroke="${GRAF}" stroke-width="2"/>
+              <path d="M134,34 C146,32 156,36 156,40 C150,44 138,42 134,38 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+              ${siule('M68,30 Q100,24 132,30')}
+              <circle cx="100" cy="16" r="3.4" fill="${GRAF}"/>`;
+    case 'beretė':
+      return `<ellipse cx="100" cy="30" rx="44" ry="20" fill="${c}" stroke="${GRAF}" stroke-width="2"/>
+              <circle cx="100" cy="12" r="5" fill="${c}" stroke="${GRAF}" stroke-width="1.8"/>
+              ${siule('M64,32 Q100,44 136,32')}`;
+    case 'karūna':
+      return `<path d="M66,40 L66,16 L80,28 L100,10 L120,28 L134,16 L134,40 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="66" cy="16" r="3" fill="${RAUSVA_G}" stroke="${GRAF}" stroke-width="1.2"/>
+              <circle cx="100" cy="10" r="3.4" fill="${RAUSVA_G}" stroke="${GRAF}" stroke-width="1.2"/>
+              <circle cx="134" cy="16" r="3" fill="${RAUSVA_G}" stroke="${GRAF}" stroke-width="1.2"/>`;
+    case 'vainikas':
+      let fl = '';
+      const pts = [[66,32],[78,22],[92,16],[108,16],[122,22],[134,32]];
+      for(const p of pts){
+        fl += `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${c}" stroke="${GRAF}" stroke-width="1.6"/>
+               <circle cx="${p[0]}" cy="${p[1]}" r="2" fill="${BALTA}"/>`;
+      }
+      return fl;
+    case 'ausytės':
+      return `<path d="M64,36 C64,12 136,12 136,36" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <path d="M100,20 L82,4 L76,20 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M100,20 L118,4 L124,20 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M84,16 L92,10" stroke="${RAUSVA}" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M116,16 L108,10" stroke="${RAUSVA}" stroke-width="2.4" stroke-linecap="round"/>`;
+  }
+  return '';
+}
+
+/* --- drabužiai --- */
+function vientisasDrabuzis(id, c){
+  if(id === 'suknelė'){
+    return lok('M68,118 C78,112 122,112 132,118 C134,158 140,204 146,246 C120,254 80,254 54,246 C60,204 66,158 68,118 Z', c)
+      + siule('M72,152 Q100,146 128,152')
+      + siule('M62,206 Q100,200 138,206')
+      + `<circle cx="100" cy="136" r="3" fill="${BALTA}" stroke="${GRAF}" stroke-width="1"/>`;
+  }
+  if(id === 'sarafanas'){
+    return `
+      <path d="M76,118 C84,112 116,112 124,118 C126,158 134,204 144,246 C118,254 82,254 56,246 C64,204 72,158 76,118 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M76,118 C74,104 74,96 76,92" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M124,118 C126,104 126,96 124,92" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>
+      ${siule('M66,208 Q100,202 136,208')}
+      <path d="M78,120 C84,116 116,116 122,120" stroke="${BALTA}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    `;
+  }
+  return '';
+}
+
+function virsutinis(c){
+  return `
+    <path d="M66,116 C76,110 124,110 134,116 C136,146 138,172 136,190 C120,196 80,196 64,190 C62,172 64,146 66,116 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M74,120 C68,132 66,142 66,150" stroke="${c}" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <path d="M126,120 C132,132 134,142 134,150" stroke="${c}" stroke-width="11" stroke-linecap="round" fill="none"/>
+    ${siule('M70,170 Q100,164 132,170')}
+    <path d="M76,116 C84,112 116,112 124,116" stroke="${BALTA}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  `;
+}
+
+function sijonas(c){
+  return lok('M62,166 C80,162 120,162 138,166 C140,198 146,226 148,246 C120,254 80,254 52,246 C54,226 60,198 62,166 Z', c)
+    + siule('M58,214 Q100,208 142,214')
+    + `<path d="M62,168 C80,164 120,164 138,168" stroke="${BALTA}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+}
+
+function kelnes(c){
+  // Juosmuo žemiau; klubai platesni; kojos iki pėdų. Odos stroke su kelnėmis išjungtas.
+  return `
+    <path d="M58,168 C84,160 116,160 142,168 L140,198 L100,204 L60,198 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M88,186 L88,288" stroke="${c}" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <path d="M112,186 L112,288" stroke="${c}" stroke-width="26" stroke-linecap="round" fill="none"/>
+    <path d="M75,186 L75,288" stroke="${GRAF}" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".35"/>
+    <path d="M101,186 L101,288" stroke="${GRAF}" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".35"/>
+    <path d="M125,186 L125,288" stroke="${GRAF}" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".35"/>
+    <path d="M58,170 C84,162 116,162 142,170" stroke="${BALTA}" stroke-width="4" fill="none" stroke-linecap="round"/>
+  `;
+}
+
+function svarkas(c){
+  return `
+    <path d="M66,114 C72,110 82,110 88,116 L90,152 L84,204 L60,196 C60,180 62,150 66,114 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M134,114 C128,110 118,110 112,116 L110,152 L116,204 L140,196 C140,180 138,150 134,114 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M88,116 L84,128 L92,140 L100,128" fill="none" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M112,116 L116,128 L108,140 L100,128" fill="none" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="99" cy="160" r="2.6" fill="${BALTA}" stroke="${GRAF}" stroke-width="1"/>
+  `;
+}
+
+function drabuziai(s){
+  const a = s.apranga;
+  let out = '';
+  if(a.vientisas) out += vientisasDrabuzis(a.vientisas, spalva(a.vientisas, s));
+  if(a.viršutinis) out += virsutinis(spalva(a.viršutinis, s));
+  if(a.apačia === 'sijonas') out += sijonas(spalva('sijonas', s));
+  if(a.apačia === 'kelnės') out += kelnes(spalva('kelnės', s));
+  if(a.svarkas) out += svarkas(spalva('švarkas', s));
+  return out;
+}
+
+/* --- batai --- */
+function bataiSVG(s){
+  if(!s.batai) return '';
+  const c = spalva(s.batai, s);
+  function shoe(x, flip){
+    const k = flip ? -1 : 1;
+    switch(s.batai){
+      case 'sportbačiai':
+        return `
+          <path d="M${x-14},${294} C${x-14},${284} ${x-9},${279} ${x-2},${278} L${x+6},${278} C${x+12},${278} ${x+15},${284} ${x+15},${290} L${x+15},${294} C${x+10},${299} ${x-9},${299} ${x-14},${294} Z" fill="${c}" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M${x-14},${292} L${x+15},${292} L${x+15},${295} C${x+10},${300} ${x-9},${300} ${x-14},${295} Z" fill="${BALTA}" stroke="${GRAF}" stroke-width="1.2"/>
+          <path d="M${x-4},${281} L${x+5},${283}" stroke="${BALTA}" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M${x-4},${286} L${x+5},${288}" stroke="${BALTA}" stroke-width="1.8" stroke-linecap="round"/>
+        `;
+      case 'bateliai':
+        return `
+          <path d="M${x-13},${294} C${x-13},${285} ${x-8},${281} ${x-1},${281} L${x+7},${282} C${x+13},${283} ${x+14},${288} ${x+14},${294} C${x+9},${299} ${x-8},${299} ${x-13},${294} Z" fill="${c}" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M${x-13},${293} L${x+14},${293}" stroke="${BALTA}" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M${x-3},${284} C${x},${280} ${x+4},${281} ${x+6},${286}" fill="none" stroke="${BALTA}" stroke-width="1.6" stroke-linecap="round"/>
+        `;
+      case 'sandalai':
+        return `
+          <path d="M${x-13},${294} L${x+14},${294} L${x+14},${296} C${x+9},${300} ${x-8},${300} ${x-13},${296} Z" fill="${c}" stroke="${GRAF}" stroke-width="1.6"/>
+          <path d="M${x-9},${294} L${x-3},${283}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M${x+1},${294} L${x+5},${285}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+        `;
+      case 'klumpės':
+        return `
+          <path d="M${x-14},${294} C${x-14},${284} ${x-8},${280} ${x-1},${280} L${x+6},${282} C${x+12},${284} ${x+15},${288} ${x+15},${294} C${x+10},${299} ${x-9},${299} ${x-14},${294} Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+          ${siule(`M${x-10},${288} Q${x},${284} ${x+10},${288}`)}
+        `;
+      case 'auliniai':
+        return `
+          <path d="M${x-11},${250} L${x+11},${250} L${x+11},${286} C${x+16},${288} ${x+16},${294} ${x+14},${296} C${x+9},${299} ${x-9},${299} ${x-14},${296} C${x-16},${294} ${x-16},${288} ${x-11},${286} Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M${x-11},${256} Q${x},${252} ${x+11},${256}" stroke="${BALTA}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path d="M${x-13},${293} L${x+14},${293}" stroke="${BALTA}" stroke-width="2" stroke-linecap="round"/>
+        `;
+      case 'šlepetės':
+        return `
+          <path d="M${x-14},${294} C${x-14},${287} ${x-8},${284} ${x-1},${285} L${x+7},${286} C${x+13},${287} ${x+15},${290} ${x+15},${294} C${x+10},${298} ${x-9},${298} ${x-14},${294} Z" fill="${c}" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M${x-10},${290} C${x-4},${285} ${x+3},${285} ${x+8},${290}" fill="none" stroke="${BALTA}" stroke-width="2.6" stroke-linecap="round"/>
+        `;
+    }
+    return '';
+  }
+  return shoe(87,false) + shoe(113,true);
+}
+
+/* --- smulkmenos --- */
+function smulkmenosSVG(s){
+  const out = [];
+  const list = s.smulkmenos || [];
+  for(const id of list){
+    const c = spalva(id, s);
+    if(id === 'peteliškė'){
+      out.push(`
+        <path d="M100,112 L78,102 L78,122 Z" fill="${c}" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M100,112 L122,102 L122,122 Z" fill="${c}" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="100" cy="112" r="5" fill="${BALTA}" stroke="${GRAF}" stroke-width="1.6"/>
+        <circle cx="100" cy="112" r="2.2" fill="${c}"/>
+      `);
+    } else if(id === 'vėrinys'){
+      out.push(`
+        <path d="M82,108 Q100,124 118,108" fill="none" stroke="${GRAF}" stroke-width="1.6"/>
+        <circle cx="82" cy="108" r="2.6" fill="${c}" stroke="${GRAF}" stroke-width="1"/>
+        <circle cx="88" cy="114" r="2.6" fill="${c}" stroke="${GRAF}" stroke-width="1"/>
+        <circle cx="93" cy="118" r="2.6" fill="${c}" stroke="${GRAF}" stroke-width="1"/>
+        <circle cx="100" cy="120" r="3.6" fill="${BALTA}" stroke="${GRAF}" stroke-width="1.2"/>
+        <circle cx="107" cy="118" r="2.6" fill="${c}" stroke="${GRAF}" stroke-width="1"/>
+        <circle cx="112" cy="114" r="2.6" fill="${c}" stroke="${GRAF}" stroke-width="1"/>
+        <circle cx="118" cy="108" r="2.6" fill="${c}" stroke="${GRAF}" stroke-width="1"/>
+      `);
+    } else if(id === 'akiniai'){
+      out.push(`
+        <circle cx="86" cy="66" r="11.5" fill="rgba(255,255,255,.35)" stroke="${GRAF}" stroke-width="2"/>
+        <circle cx="114" cy="66" r="11.5" fill="rgba(255,255,255,.35)" stroke="${GRAF}" stroke-width="2"/>
+        <path d="M97.5,66 Q100,63 102.5,66" fill="none" stroke="${GRAF}" stroke-width="2"/>
+        <path d="M74.5,64 L66,60" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M125.5,64 L134,60" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
+      `);
+    } else if(id === 'diržas'){
+      out.push(`
+        <path d="M64,170 C80,166 120,166 136,170 L136,180 C120,184 80,184 64,180 Z" fill="${c}" stroke="${GRAF}" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="94" y="168" width="12" height="13" rx="2" fill="${BALTA}" stroke="${GRAF}" stroke-width="1.6"/>
+        <path d="M100,170 L100,179" stroke="${GRAF}" stroke-width="1.4"/>
+        ${siule('M68,176 L84,176')}
+        ${siule('M116,176 L132,176')}
+      `);
+    } else if(id === 'krepšelis'){
+      out.push(`
+        <path d="M126,150 C137,152 140,162 137,172 L136,196 C133,204 118,204 114,196 L112,168 C110,158 116,148 126,150 Z" fill="${c}" stroke="${GRAF}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M118,152 C122,140 132,138 136,148" fill="none" stroke="${GRAF}" stroke-width="2" stroke-linecap="round"/>
+        ${siule('M118,176 L134,176')}
+        <circle cx="126" cy="184" r="3.4" fill="${BALTA}" stroke="${GRAF}" stroke-width="1.4"/>
+        <path d="M138,20 C150,40 150,150 138,174" fill="none" stroke="rgba(75,58,51,.18)" stroke-width="1.4" stroke-dasharray="3 3"/>
+      `);
+    }
+  }
+  return out.join('');
+}
+
+/* --- visa lėlė --- */
+function lelesSVG(s){
+  const o = [];
+  o.push(plaukaiGale(s.plaukai, spalva(s.plaukai, s)));
+  o.push(kojos(s));
+  o.push(apatinis());
+  o.push(torsas());
+  o.push(rankos());
+  o.push(`<g id="clothes">${drabuziai(s)}</g>`);
+  o.push(pedos());
+  o.push(bataiSVG(s));
+  o.push(`<g id="headG">${galva()}${veidas(s)}${plaukaiPriekyje(s.plaukai, spalva(s.plaukai,s))}${kepure(s)}</g>`);
+  o.push(smulkmenosSVG(s));
+  return o.join('');
+}
+
+/* ============================================================
+   IKONOS
+   ============================================================ */
+function ikona(id, c, tuscia){
+  const st = tuscia ? GRAFS : GRAF;
+  const sw = tuscia ? 1.6 : 2;
+  const fill = tuscia ? 'none' : (c || SPALVOS[0].hex);
+  const P = (d,f,w) => `<path d="${d}" fill="${f}" stroke="${st}" stroke-width="${w||sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const L = (d,w) => `<path d="${d}" fill="none" stroke="${st}" stroke-width="${w||sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const H = (d) => `<path d="${d}" fill="none" stroke="${st}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`;
+
+  switch(id){
+    case 'suknelė':
+      return P('M24,9 L36,9 L36,21 L47,53 Q30,58 13,53 L24,21 Z', fill)
+        + H('M27,20 L20,50') + H('M33,20 L40,50')
+        + `<circle cx="30" cy="26" r="1.8" fill="${BALTA}" stroke="${st}" stroke-width="0.8"/>`;
+    case 'sarafanas':
+      return `<path d="M23,6 L23,22" stroke="${st}" stroke-width="${tuscia?2:5}" stroke-linecap="round"/>
+              <path d="M37,6 L37,22" stroke="${st}" stroke-width="${tuscia?2:5}" stroke-linecap="round"/>
+              ${P('M23,20 L37,20 L46,53 Q30,58 14,53 Z', fill)}
+              ${H('M18,46 Q30,42 42,46')}`;
+    case 'viršutinis':
+      return P('M20,16 L26,8 L34,8 L40,16 L44,27 L38,29 L38,53 L22,53 L22,29 L16,27 Z', fill)
+        + `<path d="M24,10 L36,10" stroke="${BALTA}" stroke-width="2.4" stroke-linecap="round" opacity="${tuscia?0:.9}"/>`;
+    case 'sijonas':
+      return P('M22,11 L38,11 L48,51 Q30,56 12,51 Z', fill)
+        + `<path d="M22,12 L38,12" stroke="${BALTA}" stroke-width="3.6" stroke-linecap="round" opacity="${tuscia?0:.9}"/>`
+        + H('M16,44 Q30,40 44,44');
+    case 'kelnės':
+      return P('M19,9 L41,9 L40,53 L33,53 L30,30 L27,53 L20,53 Z', fill)
+        + `<path d="M19,11 L41,11" stroke="${BALTA}" stroke-width="3.4" stroke-linecap="round" opacity="${tuscia?0:.9}"/>`;
+    case 'švarkas':
+      return P('M16,12 L30,8 L34,24 L30,54 L13,50 Z', fill)
+        + P('M44,12 L30,8 L26,24 L30,54 L47,50 Z', fill)
+        + L('M30,12 L30,54', 1.4);
+    case 'sportbačiai':
+      return P('M8,42 C8,33 14,29 22,29 L34,28 C44,28 50,33 50,40 L50,46 C36,50 20,50 8,46 Z', fill)
+        + P('M8,44.5 L50,44.5 L50,46.5 C36,50.5 20,50.5 8,46.5 Z', BALTA, 1.2)
+        + `<path d="M17,33 L25,35" stroke="${BALTA}" stroke-width="1.8" stroke-linecap="round" opacity="${tuscia?0:1}"/>
+           <path d="M17,37.5 L25,39.5" stroke="${BALTA}" stroke-width="1.8" stroke-linecap="round" opacity="${tuscia?0:1}"/>`;
+    case 'bateliai':
+      return P('M6,45 C6,35 13,30 22,30 L34,30 C44,30 48,37 50,45 Z', fill)
+        + P('M6,44 L50,44 L50,46 C36,50 16,50 6,46 Z', BALTA, 1.2)
+        + `<path d="M20,34 C28,28 34,30 36,36" fill="none" stroke="${BALTA}" stroke-width="1.6" stroke-linecap="round" opacity="${tuscia?0:1}"/>`;
+    case 'sandalai':
+      return P('M7,45 L50,45 L50,47 C36,51 16,51 7,47 Z', fill)
+        + `<path d="M15,45 L22,33" stroke="${tuscia?st:(c||fill)}" stroke-width="${tuscia?1.6:4}" stroke-linecap="round" opacity="${tuscia?0:1}"/>
+           <path d="M15,45 L22,33" stroke="${st}" stroke-width="0.8" stroke-linecap="round"/>
+           <path d="M28,45 L34,35" stroke="${st}" stroke-width="${tuscia?1.6:4}" stroke-linecap="round" opacity="${tuscia?0:1}"/>
+           <path d="M40,45 L43,38" stroke="${st}" stroke-width="${tuscia?1.6:3.4}" stroke-linecap="round" opacity="${tuscia?0:1}"/>`;
+    case 'klumpės':
+      return P('M7,41 C7,31 15,27 25,27 L34,31 C44,33 50,37 50,43 L50,48 C36,52 16,52 7,48 Z', fill)
+        + H('M16,42 Q28,38 40,42');
+    case 'auliniai':
+      return P('M15,8 L35,8 L35,36 C45,36 49,41 50,47 L50,49 C36,53 16,53 7,49 C7,45 10,42 15,42 Z', fill)
+        + `<path d="M15,13 L35,13" stroke="${BALTA}" stroke-width="2.4" stroke-linecap="round" opacity="${tuscia?0:.9}"/>`
+        + H('M12,46 L46,46');
+    case 'šlepetės':
+      return P('M7,48 C7,40 15,37 25,38 L36,39 C46,40 50,43 50,47 L50,49 C36,52 16,52 7,49 Z', fill)
+        + `<path d="M13,42 C19,36 29,36 35,42" fill="none" stroke="${BALTA}" stroke-width="2.6" stroke-linecap="round" opacity="${tuscia?0:1}"/>`;
+
+    case 'kasytės':
+      return P('M30,9 C16,9 10,19 10,31 C10,41 11,47 12,51 L18,55 L42,55 L48,51 C49,47 50,41 50,31 C50,19 44,9 30,9 Z', fill)
+        + `<circle cx="30" cy="33" r="12" fill="${ODA}" stroke="${st}" stroke-width="${sw}"/>`
+        + P('M19,31 C19,18 25,14 30,14 C35,14 41,18 41,31 C37,23 33,21 30,21 C27,21 23,23 19,31 Z', fill)
+        + `<path d="M15,40 C13,46 14,51 15,54" stroke="${fill}" stroke-width="6" stroke-linecap="round"/>
+           <path d="M45,40 C47,46 46,51 45,54" stroke="${fill}" stroke-width="6" stroke-linecap="round"/>`;
+    case 'ilgi':
+      return P('M30,8 C14,8 8,19 8,31 C8,41 9,49 10,56 L22,58 L38,58 L50,56 C51,49 52,41 52,31 C52,19 46,8 30,8 Z', fill)
+        + `<circle cx="30" cy="33" r="12" fill="${ODA}" stroke="${st}" stroke-width="${sw}"/>`
+        + P('M19,31 C19,18 25,14 30,14 C35,14 41,18 41,31 C37,23 33,21 30,21 C27,21 23,23 19,31 Z', fill);
+    case 'kuodas':
+      return P('M30,12 C17,12 12,21 12,32 C12,40 13,45 14,48 L20,51 L40,51 L46,48 C47,45 48,40 48,32 C48,21 43,12 30,12 Z', fill)
+        + `<circle cx="30" cy="33" r="11.5" fill="${ODA}" stroke="${st}" stroke-width="${sw}"/>`
+        + `<circle cx="30" cy="8" r="7" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`
+        + P('M22,31 C22,20 25,17 30,17 C35,17 38,20 38,31 C35,25 32,23 30,23 C28,23 25,25 22,31 Z', fill);
+    case 'dukuodukai':
+      return P('M30,12 C17,12 12,21 12,32 C12,40 13,45 14,48 L20,51 L40,51 L46,48 C47,45 48,40 48,32 C48,21 43,12 30,12 Z', fill)
+        + `<circle cx="30" cy="34" r="11.5" fill="${ODA}" stroke="${st}" stroke-width="${sw}"/>`
+        + `<circle cx="13" cy="20" r="7.5" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`
+        + `<circle cx="47" cy="20" r="7.5" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`
+        + P('M22,32 C22,21 25,18 30,18 C35,18 38,21 38,32 C35,26 32,24 30,24 C28,24 25,26 22,32 Z', fill);
+    case 'banguoti':
+      return P('M30,8 C13,8 7,20 8,33 C9,39 11,41 10,46 C12,49 13,51 12,56 L20,58 L40,58 L48,56 C47,51 48,49 50,46 C49,41 51,39 52,33 C53,20 47,8 30,8 Z', fill)
+        + `<circle cx="30" cy="33" r="12" fill="${ODA}" stroke="${st}" stroke-width="${sw}"/>`
+        + P('M19,31 C19,18 25,14 30,14 C35,14 41,18 41,31 C37,23 33,21 30,21 C27,21 23,23 19,31 Z', fill);
+    case 'trumpi':
+      // Trumpas kirpimas: plati kepurėlė aplink veidą (be pečių masės), gerai matosi 60×60 langelyje
+      return `<circle cx="30" cy="30" r="22" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>`
+        + `<circle cx="30" cy="34" r="13" fill="${ODA}" stroke="${st}" stroke-width="${sw}"/>`
+        + P('M17,34 C17,20 23,16 30,16 C37,16 43,20 43,34 C39,26 34,24 30,24 C26,24 21,26 17,34 Z', fill)
+        + `<path d="M18,28 C24,20 36,20 42,28" fill="none" stroke="${st}" stroke-width="${sw}" stroke-linecap="round"/>`;
+
+    case 'skrybėlė':
+      return `<ellipse cx="30" cy="41" rx="23" ry="6" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>
+              <path d="M19,41 L19,24 C19,15 41,15 41,24 L41,41 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <path d="M19,29 C25,27 35,27 41,29" fill="none" stroke="${st}" stroke-width="1.4" opacity=".6"/>`;
+    case 'snapeliu':
+      return `<path d="M16,40 C16,20 44,20 44,40 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>
+              <path d="M44,36 C50,34 56,38 56,42 C50,46 45,43 44,40 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <circle cx="30" cy="21" r="2.6" fill="${st}"/>`;
+    case 'beretė':
+      return `<ellipse cx="30" cy="33" rx="22" ry="15" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>
+              <circle cx="30" cy="16" r="4" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>
+              <path d="M12,36 C20,42 40,42 48,36" fill="none" stroke="${st}" stroke-width="1.2" opacity=".5"/>`;
+    case 'karūna':
+      return `<path d="M10,42 L10,18 L19,30 L30,12 L41,30 L50,18 L50,42 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <circle cx="10" cy="18" r="2.4" fill="${RAUSVA_G}" stroke="${st}" stroke-width="1"/>
+              <circle cx="30" cy="12" r="2.8" fill="${RAUSVA_G}" stroke="${st}" stroke-width="1"/>
+              <circle cx="50" cy="18" r="2.4" fill="${RAUSVA_G}" stroke="${st}" stroke-width="1"/>`;
+    case 'vainikas':
+      let v = '';
+      const pts = [[11,30],[18,20],[27,15],[35,15],[44,21],[49,30]];
+      for(let i=0;i<pts.length;i++){
+        v += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="5.6" fill="${fill}" stroke="${st}" stroke-width="${sw}"/>
+              <circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="1.9" fill="${BALTA}"/>`;
+      }
+      return v;
+    case 'ausytės':
+      return `<path d="M14,36 C14,16 46,16 46,36" fill="none" stroke="${fill}" stroke-width="${sw*2.4}" stroke-linecap="round"/>
+              <path d="M30,22 L18,2 L12,20 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <path d="M30,22 L42,2 L48,20 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+
+    case 'akiniai':
+      return `<circle cx="22" cy="32" r="10" fill="rgba(255,255,255,.4)" stroke="${st}" stroke-width="${sw}"/>
+              <circle cx="38" cy="32" r="10" fill="rgba(255,255,255,.4)" stroke="${st}" stroke-width="${sw}"/>
+              <path d="M32,32 Q30,29 28,32" fill="none" stroke="${st}" stroke-width="${sw}"/>
+              <path d="M12,30 L6,26" stroke="${fill}" stroke-width="${tuscia?1.6:3}" stroke-linecap="round" opacity="${tuscia?0:1}"/>
+              <path d="M48,30 L54,26" stroke="${fill}" stroke-width="${tuscia?1.6:3}" stroke-linecap="round" opacity="${tuscia?0:1}"/>`;
+    case 'vėrinys':
+      return `<path d="M14,16 Q30,36 46,16" fill="none" stroke="${st}" stroke-width="1.6"/>
+              <circle cx="14" cy="16" r="2.6" fill="${fill}" stroke="${st}" stroke-width="1"/>
+              <circle cx="19" cy="23" r="2.6" fill="${fill}" stroke="${st}" stroke-width="1"/>
+              <circle cx="24" cy="28" r="2.6" fill="${fill}" stroke="${st}" stroke-width="1"/>
+              <circle cx="30" cy="31" r="3.6" fill="${BALTA}" stroke="${st}" stroke-width="1.2"/>
+              <circle cx="36" cy="28" r="2.6" fill="${fill}" stroke="${st}" stroke-width="1"/>
+              <circle cx="41" cy="23" r="2.6" fill="${fill}" stroke="${st}" stroke-width="1"/>
+              <circle cx="46" cy="16" r="2.6" fill="${fill}" stroke="${st}" stroke-width="1"/>`;
+    case 'diržas':
+      return `<path d="M8,24 L52,23 L52,35 L8,36 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <rect x="26" y="24" width="10" height="11" rx="1.6" fill="${BALTA}" stroke="${st}" stroke-width="1.4"/>
+              <path d="M12,30 L22,30" stroke="${st}" stroke-width="1.2" stroke-dasharray="2 2" opacity=".6"/>`;
+    case 'krepšelis':
+      return `<path d="M14,26 C30,22 40,22 46,26 L44,52 C32,55 24,55 16,52 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <path d="M20,24 C22,12 38,12 40,24" fill="none" stroke="${st}" stroke-width="${sw}" stroke-linecap="round"/>
+              <circle cx="30" cy="38" r="3" fill="${BALTA}" stroke="${st}" stroke-width="1"/>`;
+    case 'peteliškė':
+      return `<path d="M30,28 L10,16 L10,40 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <path d="M30,28 L50,16 L50,40 Z" fill="${fill}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"/>
+              <circle cx="30" cy="28" r="6" fill="${BALTA}" stroke="${st}" stroke-width="${sw}"/>
+              <circle cx="30" cy="28" r="2.6" fill="${fill}"/>`;
+
+  }
+  return '';
+}
+
+function ikonaSvg(id, c, tuscia){
+  return `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">${ikona(id, c, tuscia)}</svg>`;
+}
+
+function ikonaKategorijai(kat, s){
+  const info = kategorijosIkona(kat, s);
+  if(info.id) return ikonaSvg(info.id, spalva(info.id, s), false);
+  const atsarginis = {Apranga:'suknelė', Batai:'sportbačiai', Plaukai:'ilgi', Kepurės:'skrybėlė', Smulkmenėlės:'akiniai'}[kat];
+  return ikonaSvg(atsarginis, null, true);
+}
+
+/* --- žymės --- */
+function zyme(id, didelis){
+  const s = didelis ? 1 : 1;
+  switch(id){
+    case 'širdelė':
+      return `<path d="M8,5.5 C4.5,5.5 3,8.5 3,10.5 C3,14 8,18 8,18 C8,18 13,14 13,10.5 C13,8.5 11.5,5.5 8,5.5 Z" fill="rgba(243,166,184,.65)" stroke="${GRAF}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    case 'gėlė':
+      return `<circle cx="8" cy="8" r="2.4" fill="${BALTA}" stroke="${GRAF}" stroke-width="1.3"/>
+              <ellipse cx="8" cy="4" rx="2.2" ry="2.9" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.3"/>
+              <ellipse cx="8" cy="12" rx="2.2" ry="2.9" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.3"/>
+              <ellipse cx="4" cy="8" rx="2.9" ry="2.2" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.3"/>
+              <ellipse cx="12" cy="8" rx="2.9" ry="2.2" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.3"/>`;
+    case 'drugelis':
+      return `<path d="M8,5 C4,1 1,6 3,9 C5,11 8,9 8,8 C8,9 11,11 13,9 C15,6 12,1 8,5 Z" fill="rgba(180,155,208,.6)" stroke="${GRAF}" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M8,8 L8,14" stroke="${GRAF}" stroke-width="1.4" stroke-linecap="round"/>`;
+    case 'lapas':
+      return `<path d="M8,2 C14,5 14,12 8,14 C2,12 2,5 8,2 Z" fill="rgba(143,199,155,.65)" stroke="${GRAF}" stroke-width="1.4" stroke-linejoin="round"/>
+              <path d="M8,3.5 L8,13" stroke="${GRAF}" stroke-width="1.1"/>`;
+    case 'lašas':
+      return `<path d="M8,2 C8,2 13,8 13,11 C13,14 11,15 8,15 C5,15 3,14 3,11 C3,8 8,2 8,2 Z" fill="rgba(127,180,220,.6)" stroke="${GRAF}" stroke-width="1.4" stroke-linejoin="round"/>`;
+    case 'letenėlė':
+      return `<ellipse cx="8" cy="12" rx="3.6" ry="3" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.3"/>
+              <circle cx="3.6" cy="6.5" r="1.9" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.2"/>
+              <circle cx="8" cy="4.6" r="1.9" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.2"/>
+              <circle cx="12.4" cy="6.5" r="1.9" fill="rgba(243,166,184,.6)" stroke="${GRAF}" stroke-width="1.2"/>`;
+  }
+  return '';
+}
+
+function siuksliadeze(){
+  return `<path d="M3,5 L15,4" stroke="${GRAF}" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M5,5 L5,15 C5,16 7,17 9,17 C11,17 13,16 13,15 L13,5 Z" fill="none" stroke="${GRAF}" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M7,8 L7,14 M11,8 L11,14" stroke="${GRAF}" stroke-width="1.2" stroke-linecap="round"/>`;
+}
+
+function daigelis(){
+  return `<path d="M10,18 L10,8" stroke="${GRAF}" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M10,10 C4,8 3,1 8,2 C11,3 11,7 10,10 Z" fill="#8FC79B" stroke="${GRAF}" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M10,12 C16,10 17,3 12,4 C9,5 9,9 10,12 Z" fill="#A3D3AD" stroke="${GRAF}" stroke-width="1.2" stroke-linejoin="round"/>`;
+}
+
+/* ============================================================
+   FONAI
+   ============================================================ */
+function lapukas(x,y,spalva,rot){
+  return `<path d="M${x},${y} C${x+7},${y-5} ${x+13},${y+1} ${x+8},${y+7} C${x+3},${y+11} ${x-2},${y+5} ${x},${y} Z"
+    fill="${spalva}" stroke="rgba(75,58,51,.16)" stroke-width="1.2" transform="rotate(${rot} ${x+5} ${y+4})"/>`;
+}
+
+function fonoSVG(id){
+  const f = FONAI.filter(x=>x.id===id)[0] || FONAI[0];
+  let detalės = '';
+  if(id === 'kambarys'){
+    let pts = [[28,40,18],[86,26,-30],[150,58,12],[212,30,40],[276,52,-18],[330,22,25],[54,120,-12],[132,140,30],[200,116,-25],[268,144,15],[338,120,-35],[24,190,8],[188,196,22],[300,200,-14],[110,214,-6],[358,204,30]];
+    for(let i=0;i<pts.length;i++){
+      const p = pts[i];
+      detalės += lapukas(p[0],p[1],f.detale,p[2]);
+    }
+    detalės += `
+      <rect x="0" y="252" width="400" height="48" fill="${f.padai}"/>
+      <path d="M0,252 L400,252" stroke="rgba(75,58,51,.18)" stroke-width="1.6"/>
+      <g stroke="rgba(75,58,51,.28)" stroke-width="2" stroke-linecap="round" fill="none">
+        <path d="M330,112 L372,111"/>
+        <path d="M330,132 L374,131"/>
+        <path d="M330,152 L368,151"/>
+        <path d="M330,112 L327,109"/>
+        <path d="M330,152 L327,155"/>
+      </g>
+    `;
+  } else if(id === 'sodas'){
+    for(let i=0;i<22;i++){
+      const x = 12 + (i*37) % 380;
+      const y = 30 + (i*53) % 190;
+      detalės += lapukas(x,y,f.detale,(i*47)%90);
+    }
+    detalės += `<rect x="0" y="250" width="400" height="50" fill="${f.padai}"/>
+      <path d="M0,250 C100,244 300,244 400,250" fill="none" stroke="rgba(75,58,51,.14)" stroke-width="1.6"/>`;
+  } else if(id === 'paplūdimys'){
+    detalės += `<rect x="0" y="0" width="400" height="150" fill="${f.detale}"/>
+      <circle cx="320" cy="60" r="34" fill="#F3CE5E" stroke="rgba(75,58,51,.2)" stroke-width="2"/>
+      <circle cx="320" cy="60" r="48" fill="none" stroke="rgba(243,206,94,.5)" stroke-width="3"/>
+      <rect x="0" y="248" width="400" height="52" fill="${f.padai}"/>
+      <path d="M0,232 C110,224 300,224 400,236 L400,250 L0,250 Z" fill="rgba(127,180,220,.35)"/>
+      <path d="M40,262 C80,258 120,266 160,262" fill="none" stroke="rgba(75,58,51,.15)" stroke-width="1.6"/>`;
+  } else {
+    detalės += `
+      <ellipse cx="90" cy="60" rx="52" ry="20" fill="${f.detale}"/>
+      <ellipse cx="150" cy="52" rx="34" ry="15" fill="${f.detale}"/>
+      <ellipse cx="300" cy="86" rx="44" ry="17" fill="${f.detale}"/>
+      <ellipse cx="250" cy="78" rx="28" ry="12" fill="${f.detale}"/>
+      <rect x="0" y="254" width="400" height="46" fill="${f.padai}"/>`;
+  }
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <rect width="400" height="300" fill="${f.spalva}"/>
+    ${detalės}
+  </svg>`;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+const stageEl = $('stage'), itemsEl = $('items'), catsEl = $('cats'),
+      colorsEl = $('colors'), swEl = $('swatches'), dollSvg = $('dollSvg'),
+      dollContent = $('dollContent'), dollName = $('dollName'),
+      bubbleEl = $('bubble'), undoBtn = $('undoBtn'), albEl = $('album'),
+      cardsEl = $('cards'), appEl = $('app'), marksEl = $('marks'),
+      flashEl = $('flash'), ribbonEl = $('ribbon');
+
+function nupiestiLele(){
+  dollContent.innerHTML = lelesSVG(B);
+}
+
+function atnaujintiKategorijas(){
+  const out = [];
+  for(let i=0;i<KATEGORIJOS.length;i++){
+    const k = KATEGORIJOS[i];
+    const on = B.kategorija === k;
+    const ico = ikonaKategorijai(k);
+    out.push(`<button class="cat${on?' on':''}" role="tab" aria-selected="${on}" data-kat="${k}">
+      <span class="cat-ico">${ico}</span><span class="cat-lbl">${k}</span></button>`);
+  }
+  catsEl.innerHTML = out.join('');
+}
+
+function atnaujintiDaiktus(){
+  const kat = B.kategorija;
+  const list = SARASAS[kat];
+  const out = [];
+  for(let i=0;i<6;i++){
+    if(i < list.length){
+      const id = list[i].id;
+      const on = uzdetaKategorijoje(kat, id);
+      const c = spalva(id);
+      out.push(`<button class="item${on?' on':''}" data-id="${id}" data-kat="${kat}" aria-pressed="${on}" aria-label="${id}">${ikonaSvg(id, c, false)}</button>`);
+    } else {
+      out.push(`<div class="item tuscias" aria-hidden="true"></div>`);
+    }
+  }
+  itemsEl.innerHTML = out.join('');
+}
+
+function atnaujintiSpalvas(){
+  let html = '';
+  if(!B.spalvosMatomos){
+    html = `<div class="colprev">${ikonaSvg('peteliškė', null, true)}</div><div class="dots"></div>`;
+  } else {
+    const t = spalvosTaikinys();
+    if(t){
+      html = `<div class="colprev">${ikonaSvg(t, spalva(t))}</div>`;
+    } else {
+      html = `<div class="colprev">${ikonaSvg('peteliškė', null, true)}</div>`;
+    }
+    html += `<div class="dots">`;
+    for(let i=0;i<SPALVOS.length;i++){
+      const on = t && B.spalvos[t] === i;
+      html += `<button class="dot${on?' on':''}" data-c="${i}" aria-label="${SPALVOS[i].id}" aria-pressed="${on}"><i style="background:${SPALVOS[i].hex}"></i></button>`;
+    }
+    html += `</div>`;
+  }
+  colorsEl.innerHTML = html;
+}
+
+function atnaujintiFonus(){
+  const out = [];
+  for(let i=0;i<FONAI.length;i++){
+    const f = FONAI[i];
+    const on = B.fonas === f.id;
+    out.push(`<button class="sw${on?' on':''}" data-f="${f.id}" aria-pressed="${on}" aria-label="${f.pav}">
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <rect width="48" height="48" rx="8" fill="${f.spalva}"/>
+        <rect y="36" width="48" height="12" rx="2" fill="${f.padai}"/>
+        ${f.id==='kambarys' ? `<path d="M30,20 L42,19 M30,25 L43,24" stroke="rgba(75,58,51,.3)" stroke-width="1.6" stroke-linecap="round"/>` : ''}
+        ${f.id==='sodas' ? `<path d="M10,22 C14,16 20,20 16,26 C12,32 8,26 10,22 Z" fill="${f.detale}"/>` : ''}
+        ${f.id==='paplūdimys' ? `<rect y="0" width="48" height="20" fill="${f.detale}"/><circle cx="36" cy="12" r="6" fill="#F3CE5E"/>` : ''}
+        ${f.id==='lapas' ? `<ellipse cx="16" cy="12" rx="10" ry="4" fill="${f.detale}"/><ellipse cx="30" cy="16" rx="7" ry="3" fill="${f.detale}"/>` : ''}
+      </svg></button>`);
+  }
+  swEl.innerHTML = out.join('');
+}
+
+function atnaujintiAlbumoSkaiciu(saugant){
+  const n = B.albumas.length;
+  const el = $('albCount');
+  if(n === 0){
+    el.className = 'albcount tuscia';
+    el.textContent = '';
+  } else {
+    el.className = 'albcount';
+    el.textContent = String(n);
+  }
+  if(saugant){
+    el.classList.add('pop');
+    setTimeout(()=>{ el.classList.remove('pop'); el.classList.add('glitter'); }, 30);
+    setTimeout(()=>{ el.classList.remove('glitter'); }, 330);
+  }
+}
+
+function atnaujintiVisa(){
+  nupiestiLele();
+  atnaujintiKategorijas();
+  atnaujintiDaiktus();
+  atnaujintiSpalvas();
+  atnaujintiFonus();
+  atnaujintiAlbumoSkaiciu(false);
+}
+
+/* fonų perėjimas */
+let bgSwap = false;
+function nustatytiFona(id){
+  if(B.fonas === id) return;
+  const cur = bgSwap ? $('bgA') : $('bgB');
+  const next = bgSwap ? $('bgB') : $('bgA');
+  next.innerHTML = fonoSVG(id);
+  next.classList.add('on');
+  cur.classList.remove('on');
+  bgSwap = !bgSwap;
+  B.fonas = id;
+  grok('sss');
+  setTimeout(()=>{ cur.innerHTML = ''; }, 320);
+  atnaujintiFonus();
+  // šešėlio poslinkis
+  const sh = $('shadow');
+  if(sh){
+    sh.style.transition = 'transform .3s ease';
+    sh.style.transform = 'translateX(' + (id==='paplūdimys' ? 6 : id==='sodas' ? -4 : 0) + 'px)';
+  }
+  įrašytiPo(400);
+}
+
+function nustatytiNuotaika(id){
+  B.nuotaika = id;
+  nupiestiLele();
+}
+
+/* ============================================================
+   JUDESYS
+   ============================================================ */
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function pasokti(px){
+  const w = $('dollWrap');
+  if(!w || SES.podiumas) return;
+  const d = reduce ? 0.12 : 0.28;
+  w.style.transition = 'transform ' + d + 's cubic-bezier(.2,1.2,.3,1)';
+  w.style.transform = 'translateY(-' + (px||2) + 'px)';
+  setTimeout(()=>{ w.style.transform = ''; }, 200);
+}
+
+function mojuoti(puse){
+  const id = puse < 0 ? 'armL' : 'armR';
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.style.transformBox = 'view-box';
+  el.style.transformOrigin = puse < 0 ? '76px 120px' : '124px 120px';
+  el.style.transition = 'transform .22s cubic-bezier(.32,.72,.28,1)';
+  const dir = puse < 0 ? -1 : 1;
+  el.style.transform = 'rotate(' + (dir*58) + 'deg)';
+  setTimeout(()=>{
+    const e2 = document.getElementById(id);
+    if(e2) e2.style.transform = 'rotate(' + (dir*20) + 'deg)';
+  }, 230);
+  setTimeout(()=>{
+    const e3 = document.getElementById(id);
+    if(e3) e3.style.transform = '';
+  }, 470);
+}
+
+function linkteleti(puse, laikas){
+  const g = $('headG');
+  if(!g) return;
+  g.style.transformBox = 'view-box';
+  g.style.transformOrigin = '100px 104px';
+  g.style.transition = 'transform ' + ((laikas||300)/1000) + 's cubic-bezier(.32,.72,.28,1)';
+  g.style.transform = 'rotate(' + (puse*2.6) + 'deg)';
+  setTimeout(()=>{ g.style.transform = ''; }, laikas || 300);
+}
+
+function palinguoti(){
+  const g = $('headG');
+  if(!g) return;
+  g.style.transformBox = 'view-box';
+  g.style.transformOrigin = '100px 104px';
+  g.style.transition = 'transform .3s cubic-bezier(.32,.72,.28,1)';
+  g.style.transform = 'rotate(-6deg)';
+  setTimeout(()=>{ if(g) g.style.transform = 'rotate(6deg)'; }, 320);
+  setTimeout(()=>{ if(g) g.style.transform = ''; }, 640);
+}
+
+function mirkseti(){
+  const l = $('lidL'), r = $('lidR');
+  if(!l || !r) return;
+  l.style.transition = 'opacity .06s'; r.style.transition = 'opacity .06s';
+  l.style.opacity = '1'; r.style.opacity = '1';
+  setTimeout(()=>{ l.style.opacity = '0'; r.style.opacity = '0'; }, 120);
+}
+
+function skruostaiRuzti(){
+  const l = $('cheekL'), r = $('cheekR');
+  if(!l || !r) return;
+  l.style.transition = 'fill .4s'; r.style.transition = 'fill .4s';
+  l.style.fill = SKRUOSTAS_R; r.style.fill = SKRUOSTAS_R;
+  setTimeout(()=>{ l.style.fill = SKRUOSTAS; r.style.fill = SKRUOSTAS; }, 2500);
+}
+
+function iskvepti(){ grok('hm'); }
+
+function pabeldti(){
+  pasokti(2);
+  const sock = document.getElementById('clothes');
+  grok('batas');
+  setTimeout(()=>{
+    const sh = $('shadow');
+    if(sh){ sh.style.transition='transform .2s'; sh.style.transform='translateY(2px)'; setTimeout(()=>{sh.style.transform='';},200); }
+  }, 40);
+}
+
+function nukristiDaiktui(id){
+  const f = document.createElement('div');
+  f.className = 'flying';
+  f.innerHTML = `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">${ikona(id, spalva(id))}</svg>`;
+  stageEl.appendChild(f);
+  requestAnimationFrame(()=>{
+    f.style.transform = 'translate(110px,-50px) rotate(22deg) scale(.75)';
+    f.style.opacity = '0';
+  });
+  setTimeout(()=>{ f.remove(); }, 520);
+}
+
+function pagerbtiVarda(){
+  const spans = dollName.querySelectorAll('span');
+  if(!spans.length) return;
+  for(let i=0;i<spans.length;i++){
+    setTimeout(()=>{
+      spans[i].classList.add('svyti');
+      grok('raide');
+      setTimeout(()=>{ spans[i].classList.remove('svyti'); }, 260);
+    }, i*130);
+  }
+  setTimeout(()=>{ linkteleti(1, 300); }, spans.length*130 + 80);
+}
+
+/* ============================================================
+   BURBULAI / ATŠAUKIMAS
+   ============================================================ */
+let burbulasTimer = null;
+function parodytiBurbula(tekstas, ms){
+  if(burbulasTimer) clearTimeout(burbulasTimer);
+  bubbleEl.textContent = tekintas_saugus(tekstas);
+  bubbleEl.classList.add('on');
+  burbulasTimer = setTimeout(()=>{ bubbleEl.classList.remove('on'); }, ms || 3000);
+}
+function tekintas_saugus(t){ return String(t); }
+
+let atsaukimoTimer = null;
+function parodytiAtsaukimoRodykle(){
+  undoBtn.classList.add('on');
+  if(atsaukimoTimer) clearTimeout(atsaukimoTimer);
+  atsaukimoTimer = setTimeout(()=>{ undoBtn.classList.remove('on'); }, 60000);
+}
+function pasleptiAtsaukimoRodykle(){
+  undoBtn.classList.remove('on');
+  if(atsaukimoTimer){ clearTimeout(atsaukimoTimer); atsaukimoTimer = null; }
+}
+
+function padarytiAtsauga(){
+  SES.atsaukimas = {kopija: stiliausKopija(), galiojaIki: dabar() + 60000};
+}
+
+function atsaukti(){
+  if(!SES.atsaukimas) return;
+  if(dabar() > SES.atsaukimas.galiojaIki) return;
+  const k = SES.atsaukimas.kopija;
+  pritaikytiKopija(k);
+  grok('plink');
+  atnaujintiVisa();
+  // fonas
+  const cur = bgSwap ? $('bgA') : $('bgB');
+  const next = bgSwap ? $('bgB') : $('bgA');
+  next.innerHTML = fonoSVG(B.fonas);
+  next.classList.add('on');
+  cur.classList.remove('on');
+  bgSwap = !bgSwap;
+  setTimeout(()=>{ cur.innerHTML=''; }, 320);
+  pasleptiAtsaukimoRodykle();
+  SES.atsaukimas = null;
+  įrašytiPo(400);
+}
+
+/* ============================================================
+   SĄVEIKA
+   ============================================================ */
+function garsoInit(){ garsoKontekstas(); }
+
+function addSpaudimas(el, fn, parinktys){
+  const opts = parinktys || {};
+  const map = new Map();
+  el.addEventListener('pointerdown', function(e){
+    garsoInit();
+    map.set(e.pointerId, {x:e.clientX, y:e.clientY, moved:false, target:e.target});
+    try{ el.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  el.addEventListener('pointermove', function(e){
+    const p = map.get(e.pointerId);
+    if(p && Math.hypot(e.clientX-p.x, e.clientY-p.y) > 8) p.moved = true;
+  });
+  el.addEventListener('pointerup', function(e){
+    const p = map.get(e.pointerId);
+    map.delete(e.pointerId);
+    if(!p || p.moved) return;
+    if(SES.podiumas){
+      pabaigtiPodiuma(true);
+    }
+    fn(e, p.target);
+  });
+  el.addEventListener('pointercancel', function(e){ map.delete(e.pointerId); });
+}
+
+function dvigubasPaspaudimas(raktas){
+  const t = dabar();
+  const last = SES.paspaudimai[raktas] || 0;
+  if(t - last < 300) { SES.paspaudimai[raktas] = t; return true; }
+  SES.paspaudimai[raktas] = t;
+  return false;
+}
+
+/* --- kategorija --- */
+function pasirinktiKategorija(kat){
+  if(B.kategorija === kat) return;
+  B.kategorija = kat;
+  grok('plink');
+  atnaujintiKategorijas();
+  atnaujintiDaiktus();
+  įrašytiPo(400);
+}
+
+/* --- daiktai --- */
+function isimtiIsVisu(id){
+  if(SLOT_MAP[id]){
+    if(B.apranga[SLOT_MAP[id]] === id) B.apranga[SLOT_MAP[id]] = null;
+  } else if(id === 'batai' || id === B.batai){ B.batai = null; }
+  else if(HARAI.indexOf(id) >= 0){ /* plaukai nekeičiami per šį kelią */ }
+  else if(id === 'kepurė' || id === B.kepure){ B.kepure = null; }
+  else {
+    const i = B.smulkmenos.indexOf(id);
+    if(i >= 0) B.smulkmenos.splice(i,1);
+  }
+  išimtiIšTvarkos(id);
+}
+
+function uzdetiDaikta(kat, id){
+  if(kat === 'Apranga'){
+    const slot = SLOT_MAP[id];
+    const konf = KONFLIKTAI[slot] || [];
+    for(let i=0;i<konf.length;i++){
+      const s = konf[i];
+      const cur = B.apranga[s];
+      if(cur){ B.apranga[s] = null; išimtiIšTvarkos(cur); }
+    }
+    if(B.apranga[slot] && B.apranga[slot] !== id){
+      išimtiIšTvarkos(B.apranga[slot]);
+    }
+    B.apranga[slot] = id;
+  } else if(kat === 'Batai'){
+    if(B.batai && B.batai !== id) išimtiIšTvarkos(B.batai);
+    B.batai = id;
+  } else if(kat === 'Plaukai'){
+    if(B.plaukai && B.plaukai !== id) išimtiIšTvarkos(B.plaukai);
+    B.plaukai = id;
+  } else if(kat === 'Kepurės'){
+    if(B.kepure && B.kepure !== id) išimtiIšTvarkos(B.kepure);
+    B.kepure = id;
+  } else {
+    if(B.smulkmenos.indexOf(id) < 0) B.smulkmenos.push(id);
+  }
+  pridėtiPrieTvarkos(id);
+}
+
+function paspaustiDaikta(kat, id){
+  const uzdeta = uzdetaKategorijoje(kat, id);
+  if(uzdeta){
+    if(kat === 'Plaukai'){
+      // plaukai niekada nenuimami – tik linktelėjimas
+      linkteleti(1, 260);
+      grok('plink');
+      pasokti(2);
+      return;
+    }
+    // nuimti
+    isimtiIsVisu(id);
+    nukristiDaiktui(id);
+    grok('pokst');
+    pasokti(2);
+  } else {
+    uzdetiDaikta(kat, id);
+    if(!B.spalvosMatomos) B.spalvosMatomos = true;
+    if(kat === 'Kepurės'){
+      grok('kepure');
+      palinguoti();
+    } else if(kat === 'Batai'){
+      grok('batas');
+      pabeldti();
+    } else if(kat === 'Apranga' && (id === 'suknelė' || id === 'sarafanas')){
+      grok('daiktas');
+      pasokti(3);
+      linkteleti(1, 260);
+    } else {
+      grok('daiktas');
+      pasokti(2);
+    }
+  }
+  nupiestiLele();
+  if(!uzdeta){
+    if(kat === 'Kepurės') palinguoti();
+    else if(kat === 'Apranga' && (id === 'suknelė' || id === 'sarafanas')) linkteleti(1, 260);
+  }
+  atnaujintiDaiktus();
+  atnaujintiKategorijas();
+  atnaujintiSpalvas();
+  įrašytiPo(400);
+}
+
+/* --- spalva --- */
+function pasirinktiSpalva(i){
+  const t = spalvosTaikinys();
+  if(!t) return;
+  if(B.spalvos[t] === i) return;
+  B.spalvos[t] = i;
+  if(!B.spalvosMatomos) B.spalvosMatomos = true;
+  grok('plink');
+  nupiestiLele();
+  atnaujintiSpalvas();
+  atnaujintiDaiktus();
+  atnaujintiKategorijas();
+  // mirksenėlis
+  const btns = colorsEl.querySelectorAll('.dot');
+  if(btns[i]){ btns[i].classList.add('blink'); setTimeout(()=>{ btns[i].classList.remove('blink'); }, 120); }
+  įrašytiPo(400);
+}
+
+/* --- veidas / ranka / vardas / kitur --- */
+function ciklasNuotaikos(){
+  const seq = ['šypsena','nustebimas','mirktelėjimas'];
+  const i = seq.indexOf(B.nuotaika);
+  const next = seq[(i+1) % seq.length];
+  B.nuotaika = next;
+  nupiestiLele();
+  if(next === 'mirktelėjimas'){
+    setTimeout(()=>{
+      if(B.nuotaika === 'mirktelėjimas'){
+        B.nuotaika = 'šypsena';
+        nupiestiLele();
+      }
+    }, 500);
+  }
+}
+
+function paspaustiVeida(){
+  SES.pirmasLietimas = false;
+  bubbleEl.classList.remove('on');
+  iskvepti();
+  ciklasNuotaikos();
+  skruostaiRuzti();
+  pasokti(2);
+  įrašytiPo(400);
+}
+
+function paspaustiRanka(puse){
+  SES.pirmasLietimas = false;
+  bubbleEl.classList.remove('on');
+  mojuoti(puse);
+  grok('mojis');
+  skruostaiRuzti();
+}
+
+function paspaustiVarda(){
+  SES.pirmasLietimas = false;
+  bubbleEl.classList.remove('on');
+  pagerbtiVarda();
+  skruostaiRuzti();
+}
+
+function paspaustiKitur(){
+  SES.pirmasLietimas = false;
+  bubbleEl.classList.remove('on');
+  pasokti(2);
+  iskvepti();
+  skruostaiRuzti();
+}
+
+/* --- nuimti viską --- */
+function nuimtiViska(){
+  if(SES.podiumas) pabaigtiPodiuma(true);
+  padarytiAtsauga();
+  grok('sss');
+  let i = 0;
+  const eile = NUEMIMO_EILE.slice();
+  function zingsnis(){
+    if(i >= eile.length){
+      B.plaukai = 'ilgi';
+      nustatytiNuotaika('šypsena');
+      atnaujintiVisa();
+      parodytiAtsaukimoRodykle();
+      įrašytiPo(400);
+      return;
+    }
+    const id = eile[i];
+    let buvo = false;
+    if(SLOT_MAP[id]){ buvo = B.apranga[SLOT_MAP[id]] === id; }
+    else if(id === 'batai'){ buvo = !!B.batai; }
+    else if(id === 'kepurė'){ buvo = !!B.kepure; }
+    else { buvo = B.smulkmenos.indexOf(id) >= 0; }
+    if(buvo){
+      isimtiIsVisu(id);
+      nupiestiLele();
+      nukristiDaiktui(id);
+      pasokti(2);
+    }
+    i++;
+    setTimeout(zingsnis, 70);
+  }
+  zingsnis();
+}
+
+/* --- nustebink mane --- */
+function atsitiktinisDerinys(){
+  const r = {
+    apranga:{vientisas:null, viršutinis:null, apačia:null, svarkas:null},
+    batai: B.batai,
+    plaukai: B.plaukai,
+    kepure: B.kepure,
+    smulkmenos: [],
+    spalvos: {},
+    uzdedimoTvarka: []
+  };
+  // vientisas arba viršutinis + apačia
+  if(Math.random() < 0.55){
+    r.apranga.vientisas = atsitiktinis(['suknelė','sarafanas']);
+  } else {
+    r.apranga.viršutinis = 'viršutinis';
+    r.apranga.apačia = atsitiktinis(['sijonas','kelnės']);
+  }
+  if(Math.random() < 0.35) r.apranga.svarkas = 'švarkas';
+  r.batai = atsitiktinis(['sportbačiai','bateliai','sandalai','klumpės','auliniai','šlepetės']);
+  r.plaukai = atsitiktinis(HARAI);
+  if(Math.random() < 0.8) r.kepure = atsitiktinis(['skrybėlė','snapeliu','beretė','karūna','vainikas','ausytės']);
+  const sm = ['akiniai','vėrinys','diržas','krepšelis','peteliškė'];
+  const shuffled = sm.slice().sort(()=>Math.random()-0.5);
+  const kiek = 1 + Math.floor(Math.random()*2);
+  r.smulkmenos = shuffled.slice(0, kiek);
+  // spalvos
+  const visi = [];
+  if(r.apranga.vientisas) visi.push(r.apranga.vientisas);
+  if(r.apranga.viršutinis) visi.push(r.apranga.viršutinis);
+  if(r.apranga.apačia) visi.push(r.apranga.apačia);
+  if(r.apranga.svarkas) visi.push(r.apranga.svarkas);
+  visi.push(r.batai);
+  visi.push(r.plaukai);
+  if(r.kepure) visi.push(r.kepure);
+  r.smulkmenos.forEach(x=>visi.push(x));
+  for(const id of visi){
+    if(HARAI.indexOf(id) >= 0 && Math.random() < 0.5){ r.spalvos[id] = null; }
+    else r.spalvos[id] = Math.floor(Math.random()*7);
+  }
+  // tvarka
+  r.uzdedimoTvarka = visi.slice();
+  return r;
+}
+
+function nustebinti(){
+  if(SES.podiumas) pabaigtiPodiuma(true);
+  padarytiAtsauga();
+  let bandymai = 0;
+  let derinys;
+  do{
+    derinys = atsitiktinisDerinys();
+    bandymai++;
+  } while(bandymai < 4 && arTasPats(derinys, {
+    apranga:B.apranga, batai:B.batai, plaukai:B.plaukai,
+    kepure:B.kepure, smulkmenos:B.smulkmenos
+  }));
+
+  // sudėti po vieną
+  B.smulkmenos = [];
+  const seka = [];
+  if(derinys.apranga.vientisas) seka.push({k:derinys.apranga.vientisas, t:'vientisas'});
+  else {
+    if(derinys.apranga.viršutinis) seka.push({k:'viršutinis', t:'viršutinis'});
+    if(derinys.apranga.apačia) seka.push({k:derinys.apranga.apačia, t:'apačia'});
+  }
+  if(derinys.apranga.svarkas) seka.push({k:'švarkas', t:'svarkas'});
+  seka.push({k:derinys.batai, t:'batai'});
+  seka.push({k:derinys.plaukai, t:'plaukai'});
+  if(derinys.kepure) seka.push({k:derinys.kepure, t:'kepure'});
+  derinys.smulkmenos.forEach(x=>seka.push({k:x, t:'smulkmena'}));
+
+  // pritaikyti spalvas
+  B.spalvos = Object.assign({}, B.spalvos, derinys.spalvos);
+  B.spalvosMatomos = true;
+  if(SES.atsaukimas){
+    // kopija jau padaryta prieš keičiant
+  }
+
+  let i = 0;
+  function zingsnis(){
+    if(i >= seka.length){
+      // palenkimas
+      setTimeout(()=>{ linkteleti(1, 500); }, 100);
+      atnaujintiVisa();
+      parodytiAtsaukimoRodykle();
+      įrašytiPo(400);
+      return;
+    }
+    const it = seka[i];
+    if(it.t === 'vientisas'){ uzdetiDaikta('Apranga', it.k); }
+    else if(it.t === 'viršutinis'){ uzdetiDaikta('Apranga','viršutinis'); }
+    else if(it.t === 'apačia'){ uzdetiDaikta('Apranga', it.k); }
+    else if(it.t === 'svarkas'){ uzdetiDaikta('Apranga','švarkas'); }
+    else if(it.t === 'batai'){ uzdetiDaikta('Batai', it.k); }
+    else if(it.t === 'plaukai'){ uzdetiDaikta('Plaukai', it.k); }
+    else if(it.t === 'kepure'){ uzdetiDaikta('Kepurės', it.k); }
+    else { uzdetiDaikta('Smulkmenėlės', it.k); }
+    nupiestiLele();
+    if(i === 0 || i === seka.length-1) grok('daiktas');
+    pasokti(2);
+    i++;
+    setTimeout(zingsnis, 150);
+  }
+  zingsnis();
+}
+
+/* ============================================================
+   IŠSAUGOJIMAS
+   ============================================================ */
+function kortelesModelis(){
+  return {
+    id: 'k' + dabar() + Math.floor(Math.random()*1000),
+    apranga: klonuoti(B.apranga),
+    batai: B.batai,
+    plaukai: B.plaukai,
+    kepure: B.kepure,
+    smulkmenos: B.smulkmenos.slice(),
+    spalvos: Object.assign({}, B.spalvos),
+    fonas: B.fonas,
+    nuotaika: B.nuotaika,
+    zyme: 'širdelė',
+    pirmoji: false
+  };
+}
+
+function pridetiKortele(m){
+  B.albumas.unshift(m);
+  if(B.albumas.length === 1){
+    B.pirmojiId = m.id;
+  }
+  m.pirmoji = (m.id === B.pirmojiId);
+}
+
+function baltasBlyksnis(){
+  flashEl.style.opacity = '0.55';
+  setTimeout(()=>{ flashEl.style.opacity = '0'; }, 120);
+}
+
+function skrietiKortelei(){
+  const btn = $('btnAlbumas');
+  const r = btn.getBoundingClientRect();
+  const m = B.albumas[0];
+  const f = document.createElement('div');
+  f.className = 'flying';
+  f.style.width = '46px';
+  f.style.height = '62px';
+  f.style.left = '50%';
+  f.style.top = '48%';
+  f.style.transform = 'translate(-50%,-50%) scale(1)';
+  f.innerHTML = `<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block">${korteleSVG(m)}</svg>`;
+  stageEl.appendChild(f);
+
+  // pėdsakas
+  const trail = document.createElement('div');
+  trail.style.position = 'absolute';
+  trail.style.width = '46px';
+  trail.style.height = '62px';
+  trail.style.left = '50%';
+  trail.style.top = '48%';
+  trail.style.transform = 'translate(-50%,-50%)';
+  trail.style.background = 'rgba(255,255,255,.75)';
+  trail.style.borderRadius = '8px';
+  trail.style.pointerEvents = 'none';
+  trail.style.transition = 'opacity .3s';
+  trail.style.zIndex = '8';
+  stageEl.appendChild(trail);
+
+  requestAnimationFrame(()=>{
+    const cr = stageEl.getBoundingClientRect();
+    const tx = (r.left + r.width/2) - (cr.left + cr.width/2);
+    const ty = (r.top + r.height/2) - (cr.top + cr.height/2);
+    f.style.transition = 'transform .4s cubic-bezier(.3,.7,.4,1), opacity .4s';
+    f.style.transform = 'translate(-50%,-50%) translate(' + tx + 'px,' + ty + 'px) scale(.45)';
+    f.style.opacity = '0.15';
+    trail.style.opacity = '0.9';
+  });
+  setTimeout(()=>{ trail.style.opacity = '0'; }, 400);
+  setTimeout(()=>{ f.remove(); trail.remove(); }, 800);
+  setTimeout(()=>{ f.remove(); trail.remove(); }, 1200);
+}
+
+function pasiulytiZymes(){
+  const m = B.albumas[0];
+  if(!m) return;
+  SES.laukiaZyme = m;
+  marksEl.innerHTML = ZYMES.map(z=>`<button class="mark" data-z="${z}" aria-label="${z}"><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">${zyme(z)}</svg></button>`).join('');
+  marksEl.classList.add('on');
+  // nieko nepasirinkus
+  if(SES.zymesTimer) clearTimeout(SES.zymesTimer);
+  SES.zymesTimer = setTimeout(()=>{
+    if(SES.laukiaZyme){
+      const mm = SES.laukiaZyme;
+      if(mm.zyme === 'širdelė' && !mm.pasirinkta){
+        mm.zyme = 'širdelė';
+        nupiestiLentynaJeiAtidaryta();
+      }
+    }
+    pasleptiZymes();
+  }, 4000);
+}
+
+function pasleptiZymes(){
+  marksEl.classList.remove('on');
+  if(SES.zymesTimer) clearTimeout(SES.zymesTimer);
+  SES.laukiaZyme = null;
+  marksEl.innerHTML = '';
+  įrašytiPo(400);
+}
+
+function pasirinktiZyme(z){
+  if(!SES.laukiaZyme) return;
+  const m = SES.laukiaZyme;
+  m.zyme = z;
+  m.pasirinkta = true;
+  grok('plink');
+  const btns = marksEl.querySelectorAll('.mark');
+  for(let i=0;i<btns.length;i++){
+    if(btns[i].dataset.z === z){
+      btns[i].classList.add('parinkta');
+    } else {
+      btns[i].classList.add('neon');
+    }
+  }
+  setTimeout(()=>{ pasleptiZymes(); }, 700);
+}
+
+function issaugotiStiliu(){
+  if(SES.podiumas) pabaigtiPodiuma(true);
+  const m = kortelesModelis();
+  const pirma = B.albumas.length === 0;
+  pridetiKortele(m);
+  baltasBlyksnis();
+  pasokti(3);
+  linkteleti(1, 300);
+  mojuoti(1);
+  setTimeout(()=>{ mojuoti(-1); }, 320);
+  if(pirma) setTimeout(()=>{ mojuoti(1); }, 700);
+  skrietiKortelei();
+  atnaujintiAlbumoSkaiciu(true);
+  grok('saugoti');
+  setTimeout(()=>{ pasiulytiZymes(); }, 420);
+  įrašytiPo(400);
+}
+
+/* ============================================================
+   ALBUMAS
+   ============================================================ */
+function escapeOrd(x){ return String(x).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function korteleSVG(k){
+  const body = lelesSVG(k).replace(/ id="[^"]*"/g,'');
+  const tape = `<g transform="rotate(4 13 11)"><rect x="4" y="8" width="18" height="6" rx="1" fill="rgba(75,58,51,.22)"/></g>`;
+  const doll = `<g transform="translate(20,18) scale(0.40)">${body}</g>`;
+  const mark = `<g transform="translate(6,140)">${zyme(k.zyme||'širdelė')}</g>`;
+  const sprout = (k.id === B.pirmojiId) ? `<g transform="translate(94,4) scale(0.9)">${daigelis()}</g>` : '';
+  return `<rect width="120" height="160" fill="#FCFCFA"/>
+    ${doll}
+    ${tape}
+    ${mark}
+    ${sprout}`;
+}
+
+function nupiesiLentyna(){
+  const n = B.albumas.length;
+  $('albSub').textContent = n === 0 ? 'Tuščia lentyna' : skaiciausGaline(n);
+  if(n === 0){
+    cardsEl.innerHTML = `<div class="empty-card"><span class="q">?</span></div>`;
+    return;
+  }
+  let html = '';
+  for(let i=0;i<B.albumas.length;i++){
+    const k = B.albumas[i];
+    html += `<div class="cardwrap" data-id="${escapeOrd(k.id)}">
+      <div class="card"><svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">${korteleSVG(k)}</svg></div>
+      <button class="del" data-act="trash" aria-label="Ištrinti"><svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">${siuksliadeze()}</svg></button>
+      <button class="grazinti" data-act="grazinti" aria-label="Grąžinti">
+        <svg viewBox="0 0 40 26" xmlns="http://www.w3.org/2000/svg">
+          <path d="M28,4 C14,6 8,14 12,21 C17,27 28,24 30,16" fill="none" stroke="#4B3A33" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M28,4 L22,1 M28,4 L27,10" fill="none" stroke="#4B3A33" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>`;
+  }
+  html += `<div class="empty-card"><span class="q">?</span><span>${TEKSTAI.darVienas}</span></div>`;
+  cardsEl.innerHTML = html;
+}
+
+function nupiestiLentynaJeiAtidaryta(){
+  if(albEl.classList.contains('on')) nupiesiLentyna();
+}
+
+function atidarytiAlbuma(){
+  albEl.classList.add('on');
+  appEl.classList.add('dimmed');
+  nupiesiLentyna();
+  grok('atidaryti');
+}
+
+function uzdarytiAlbuma(){
+  if(!albEl.classList.contains('on')) return;
+  albEl.classList.remove('on');
+  appEl.classList.remove('dimmed');
+  grok('uzdaryti');
+  // Undo langas baigiasi uždarius — stilius jau ištrintas
+  if(SES.trynimas){
+    clearTimeout(SES.trynimas.timer);
+    SES.trynimas = null;
+  }
+}
+
+function pritaikytiKortele(k){
+  B.apranga = klonuoti(k.apranga);
+  B.batai = k.batai;
+  B.plaukai = k.plaukai;
+  B.kepure = k.kepure;
+  B.smulkmenos = k.smulkmenos.slice();
+  B.spalvos = Object.assign({}, k.spalvos);
+  // uždedimo tvarka
+  const tv = [];
+  if(B.apranga.vientisas) tv.push(B.apranga.vientisas);
+  if(B.apranga.viršutinis) tv.push(B.apranga.viršutinis);
+  if(B.apranga.apačia) tv.push(B.apranga.apačia);
+  if(B.apranga.svarkas) tv.push(B.apranga.svarkas);
+  if(B.batai) tv.push(B.batai);
+  tv.push(B.plaukai);
+  if(B.kepure) tv.push(B.kepure);
+  B.smulkmenos.forEach(x=>tv.push(x));
+  B.uzdedimoTvarka = tv;
+  B.spalvosMatomos = true;
+  B.nuotaika = k.nuotaika || 'šypsena';
+  // fonas
+  const cur = bgSwap ? $('bgA') : $('bgB');
+  const next = bgSwap ? $('bgB') : $('bgA');
+  next.innerHTML = fonoSVG(k.fonas);
+  next.classList.add('on');
+  cur.classList.remove('on');
+  bgSwap = !bgSwap;
+  B.fonas = k.fonas;
+  setTimeout(()=>{ cur.innerHTML=''; }, 320);
+  atnaujintiVisa();
+  śoktiPasokti();
+}
+
+function śoktiPasokti(){ pasokti(3); }
+
+/* trynimas — iškart ištrina; ~5 s galima grąžinti */
+function kortelesWrap(id){
+  try{ return cardsEl.querySelector('.cardwrap[data-id="'+CSS.escape(id)+'"]'); }
+  catch(_){ return cardsEl.querySelector('.cardwrap[data-id="'+id+'"]'); }
+}
+
+function pradetiTrynima(id){
+  if(SES.trynimas){ clearTimeout(SES.trynimas.timer); SES.trynimas = null; }
+  const i = B.albumas.findIndex(x=>x.id===id);
+  if(i < 0) return;
+  const k = B.albumas[i];
+  B.albumas.splice(i,1);
+  if(B.pirmojiId === id) B.pirmojiId = B.albumas.length ? B.albumas[0].id : null;
+  const w = kortelesWrap(id);
+  if(w) w.classList.add('trinama','istrinta');
+  const timer = setTimeout(()=>{
+    SES.trynimas = null;
+    nupiesiLentyna();
+    atnaujintiAlbumoSkaiciu(false);
+  }, 5000);
+  SES.trynimas = {id, timer, buves:k, eile:i};
+  atnaujintiAlbumoSkaiciu(false);
+  įrašytiPo(200);
+  grok('plink');
+}
+
+function grazintiKortele(id){
+  if(!SES.trynimas || SES.trynimas.id !== id) return;
+  clearTimeout(SES.trynimas.timer);
+  const {buves, eile} = SES.trynimas;
+  B.albumas.splice(Math.min(eile, B.albumas.length), 0, buves);
+  if(!B.pirmojiId) B.pirmojiId = buves.id;
+  SES.trynimas = null;
+  nupiesiLentyna();
+  atnaujintiAlbumoSkaiciu(false);
+  įrašytiPo(200);
+  grok('plink');
+}
+
+/* eksportas */
+function loadSvgImg(svg){
+  return new Promise((resolve, reject)=>{
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('img'));
+    img.src = url;
+  });
+}
+
+function eksportuoti(){
+  try{
+    if(!B.albumas.length) return;
+    const n = B.albumas.length;
+    const cols = 8;
+    const rows = Math.ceil(n / cols);
+    const W = 1400;
+    const m = 24, gap = 12;
+    const cardW = (W - 2*m - (cols-1)*gap) / cols;
+    const cardH = cardW * 160 / 120;
+    const header = 64;
+    const H = header + rows*cardH + (rows-1)*gap + m;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    if(!ctx) return;
+    ctx.fillStyle = '#FAF3E7';
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#4B3A33';
+    ctx.font = 'italic 400 ' + Math.round(header*0.72) + 'px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(TEKSTAI.albumas, W/2, header*0.52 + 4);
+
+    const jobs = B.albumas.map(k => loadSvgImg(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" width="' + Math.round(cardW) + '" height="' + Math.round(cardH) + '">' + korteleSVG(k) + '</svg>'
+    ));
+    Promise.all(jobs).then(imgs=>{
+      for(let i=0;i<imgs.length;i++){
+        const r = Math.floor(i/cols), c = i % cols;
+        const x = m + c*(cardW+gap);
+        const y = header + r*(cardH+gap);
+        ctx.drawImage(imgs[i], x, y, cardW, cardH);
+      }
+      cv.toBlob(function(blob){
+        if(!blob) return;
+        try{
+          const a = document.createElement('a');
+          const url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = 'mano-stiliai.png';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 3000);
+        }catch(e){}
+      }, 'image/png');
+    }).catch(()=>{});
+  }catch(e){ /* tyliai */ }
+}
+
+/* ============================================================
+   PODIUMAS
+   ============================================================ */
+function podiumLater(fn, ms){
+  const t = setTimeout(fn, ms);
+  SES.podiumasTimers.push(t);
+  return t;
+}
+
+function pradetiPodiuma(){
+  if(SES.podiumas) pabaigtiPodiuma(true);
+  SES.podiumasTimers.forEach(clearTimeout);
+  SES.podiumasTimers = [];
+  SES.podiumas = true;
+  stageEl.classList.add('podium');
+  ribbonEl.classList.add('on');
+  if(ribbonEl) ribbonEl.style.opacity = '1';
+
+  const w = $('dollWrap');
+  const sh = $('shadow');
+  if(!w){ podiumLater(()=>pabaigtiPodiuma(false), 800); return; }
+
+  function posukis(kryptis, iki){
+    if(!SES.podiumas) return;
+    if(reduce){
+      if(ribbonEl){
+        ribbonEl.style.opacity = '1';
+        podiumLater(()=>{ if(ribbonEl) ribbonEl.style.opacity = '0.55'; }, 120);
+        podiumLater(()=>{ if(ribbonEl) ribbonEl.style.opacity = '1'; }, 260);
+      }
+      return;
+    }
+    w.style.transition = 'transform .28s cubic-bezier(.32,.72,.28,1)';
+    w.style.transform = 'scaleX(0.08)';
+    if(sh){
+      sh.style.transition = 'transform .28s cubic-bezier(.32,.72,.28,1), opacity .28s';
+      sh.style.transform = 'translateX(' + (kryptis * 14) + 'px) scaleX(0.55)';
+      sh.style.opacity = '0.55';
+    }
+    podiumLater(()=>{
+      if(!SES.podiumas) return;
+      w.style.transition = 'transform .32s cubic-bezier(.32,.72,.28,1)';
+      w.style.transform = iki || 'scaleX(1)';
+      if(sh){
+        sh.style.transform = 'translateX(' + (kryptis * 6) + 'px)';
+        sh.style.opacity = '1';
+      }
+      const cl = document.getElementById('clothes');
+      if(cl){
+        cl.style.transition = 'filter .35s';
+        cl.style.filter = 'brightness(1.2)';
+        podiumLater(()=>{ if(cl) cl.style.filter = ''; }, 380);
+      }
+    }, 280);
+  }
+
+  podiumLater(()=> posukis(-1, 'scaleX(-1)'), 350);
+  podiumLater(()=> posukis(1, 'scaleX(1)'), 1100);
+  podiumLater(()=> posukis(-1, 'scaleX(-1)'), 1900);
+  podiumLater(()=> posukis(1, 'scaleX(1)'), 2700);
+
+  podiumLater(()=>{
+    if(!SES.podiumas) return;
+    w.style.transition = 'transform .35s cubic-bezier(.2,1.2,.3,1)';
+    w.style.transform = 'translateY(-10px) scale(1.04)';
+    podiumLater(()=>{ if(SES.podiumas && w) w.style.transform = 'scaleX(1)'; }, 280);
+    grok('plojimas');
+    podiumLater(()=> grok('plojimas'), 280);
+    podiumLater(()=> grok('plojimas'), 560);
+    if(ribbonEl){
+      podiumLater(()=>{
+        ribbonEl.style.transition = 'opacity .2s';
+        ribbonEl.style.opacity = '1';
+        podiumLater(()=>{ if(ribbonEl) ribbonEl.style.opacity = '0.35'; }, 240);
+        podiumLater(()=>{ if(ribbonEl) ribbonEl.style.opacity = '1'; }, 480);
+      }, 200);
+    }
+  }, 3400);
+
+  podiumLater(()=> pabaigtiPodiuma(false), 4800);
+}
+
+function pabaigtiPodiuma(greitai){
+  if(!SES.podiumas && !SES.podiumasTimers.length) return;
+  SES.podiumas = false;
+  SES.podiumasTimers.forEach(clearTimeout);
+  SES.podiumasTimers = [];
+  const ms = greitai ? 200 : 450;
+  const w = $('dollWrap');
+  const sh = $('shadow');
+  if(w){ w.style.transition = 'transform ' + (ms/1000) + 's ease'; w.style.transform = ''; }
+  if(sh){
+    sh.style.transition = 'transform ' + (ms/1000) + 's ease, opacity ' + (ms/1000) + 's ease';
+    sh.style.transform = 'translateX(0)';
+    sh.style.opacity = '';
+  }
+  setTimeout(()=>{
+    stageEl.classList.remove('podium');
+    ribbonEl.classList.remove('on');
+    ribbonEl.style.opacity = '';
+  }, ms);
+}
+
+/* ============================================================
+   IŠDĖSTYMAS
+   ============================================================ */
+function isdestyti(){
+  const stage = document.getElementById('stage');
+  const name = document.getElementById('dollName');
+  let dollH = Math.round((window.innerHeight || 640) * 0.42);
+  if(stage){
+    const r = stage.getBoundingClientRect();
+    const nameH = name ? Math.ceil(name.getBoundingClientRect().height) : 28;
+    // Telpa į sceną su vardu — kad galva nebūtų nukirpta overflow:hidden
+    dollH = Math.round(Math.max(150, r.height - nameH - 14));
+  }
+  document.documentElement.style.setProperty('--dollH', dollH + 'px');
+}
+
+function stebetiDydi(){
+  let t = null;
+  const fn = ()=>{ if(t) clearTimeout(t); t = setTimeout(isdestyti, 120); };
+  window.addEventListener('resize', fn);
+  window.addEventListener('orientationchange', fn);
+}
+
+/* ============================================================
+   KLAVIATŪRA
+   ============================================================ */
+function ijungtiKlaviatura(){
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){
+      uzdarytiAlbuma();
+    }
+  });
+  // Enter/Space jau veikia natūraliai per <button>
+  dollName.setAttribute('tabindex','0');
+  dollName.setAttribute('role','button');
+  dollName.setAttribute('aria-label','Uršulė');
+  dollName.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      paspaustiVarda();
+    }
+  });
+}
+
+/* ============================================================
+   PROGRAMA
+   ============================================================ */
+function pirmaSekundes(arGrizimas){
+  setTimeout(()=>{
+    parodytiBurbula(arGrizimas ? 'Vėl tu!' : 'Labas!', 3000);
+    B.paskutinisApsilankymas = dabar();
+    įrašytiPo(400);
+  }, 400);
+
+  setTimeout(()=>{ mirkseti(); }, 1800);
+
+  setTimeout(()=>{
+    if(SES.pirmasLietimas && !SES.veidoUzuomina){
+      SES.veidoUzuomina = true;
+      parrotVeido();
+    }
+  }, 6000);
+}
+
+function parrotVeido(){
+  if(SES.pirmasLietimas){
+    parodytiBurbula('Paliesk veidą', 3000);
+  }
+}
+
+function paleistiAmzinus(){
+  setInterval(()=>{
+    if(document.hidden) return;
+    if(SES.podiumas) return;
+    const w = $('dollWrap');
+    if(!w) return;
+    if(reduce) return;
+    w.style.transition = 'transform .8s ease';
+    w.style.transform = 'translateX(2px)';
+    setTimeout(()=>{ w.style.transform = 'translateX(-2px)'; }, 800);
+    setTimeout(()=>{ w.style.transform = ''; }, 1600);
+  }, 4000);
+
+  setInterval(()=>{
+    if(document.hidden) return;
+    if(SES.podiumas) return;
+    const sh = $('shadow');
+    if(sh){
+      sh.style.transition = 'opacity .5s';
+      sh.style.opacity = '1.9';
+      setTimeout(()=>{ sh.style.opacity = '1'; }, 500);
+    }
+  }, 2500);
+}
+
+function tikrintiGrizima(arBuvoIrasas){
+  if(arBuvoIrasas && (dabar() - B.paskutinisApsilankymas) > 1800000){
+    pirmaSekundes(true);
+  } else {
+    pirmaSekundes(false);
+  }
+}
+
+/* ---------- klausytojai ---------- */
+function rištiSąsają(){
+
+  // kategorijos
+  addSpaudimas(catsEl, function(e, target){
+    const btn = target && target.closest ? target.closest('.cat') : null;
+    if(!btn) return;
+    const kat = btn.dataset.kat;
+    if(!kat) return;
+    pasleptiAtsaukimoRodykle();
+    pasirinktiKategorija(kat);
+  });
+
+  // daiktai
+  addSpaudimas(itemsEl, function(e, target){
+    const btn = target && target.closest ? target.closest('.item') : null;
+    if(!btn || !btn.dataset.id) return;
+    pasleptiAtsaukimoRodykle();
+    const kat = btn.dataset.kat;
+    const id = btn.dataset.id;
+    const key = kat + ':' + id;
+    if(dvigubasPaspaudimas(key)) return;
+    paspaustiDaikta(kat, id);
+  });
+
+  // spalvos
+  addSpaudimas(colorsEl, function(e, target){
+    const btn = target && target.closest ? target.closest('.dot') : null;
+    if(!btn) return;
+    pasleptiAtsaukimoRodykle();
+    const i = parseInt(btn.dataset.c, 10);
+    if(isNaN(i)) return;
+    pasirinktiSpalva(i);
+  });
+
+  // fonai
+  addSpaudimas(swEl, function(e, target){
+    const btn = target && target.closest ? target.closest('.sw') : null;
+    if(!btn) return;
+    pasleptiAtsaukimoRodykle();
+    const f = btn.dataset.f;
+    if(f && f !== B.fonas) nustatytiFona(f);
+  });
+
+  // lėlė
+  let svgPtr = null;
+  dollSvg.addEventListener('pointerdown', function(e){
+    garsoInit();
+    svgPtr = {id:e.pointerId, x:e.clientX, y:e.clientY, moved:false, target:e.target};
+    try{ dollSvg.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  dollSvg.addEventListener('pointermove', function(e){
+    if(svgPtr && e.pointerId === svgPtr.id){
+      if(Math.hypot(e.clientX-svgPtr.x, e.clientY-svgPtr.y) > 8) svgPtr.moved = true;
+    }
+  });
+  dollSvg.addEventListener('pointerup', function(e){
+    const p = svgPtr; svgPtr = null;
+    if(!p || p.id !== e.pointerId || p.moved) return;
+    if(SES.podiumas) pabaigtiPodiuma(true);
+    pasleptiAtsaukimoRodykle();
+    const t = p.target;
+    const id = t && t.id;
+    if(id === 'hotFace') paspaustiVeida();
+    else if(id === 'hotHandL') paspaustiRanka(-1);
+    else if(id === 'hotHandR') paspaustiRanka(1);
+    else paspaustiKitur();
+  });
+  dollSvg.addEventListener('pointercancel', function(){ svgPtr = null; });
+
+  // vardas
+  addSpaudimas(dollName, function(){
+    if(SES.podiumas) pabaigtiPodiuma(true);
+    pasleptiAtsaukimoRodykle();
+    paspaustiVarda();
+  });
+
+  // šluotelė
+  addSpaudimas($('btnNuimti'), function(){
+    pasleptiAtsaukimoRodykle();
+    nuimtiViska();
+  });
+
+  // maišelis
+  addSpaudimas($('btnNustebink'), function(){
+    pasleptiAtsaukimoRodykle();
+    nustebinti();
+  });
+
+  // atšaukimas
+  addSpaudimas(undoBtn, function(){
+    atsaukti();
+  });
+
+  // išsaugoti
+  addSpaudimas($('btnSaugoti'), function(){
+    pasleptiAtsaukimoRodykle();
+    issaugotiStiliu();
+  });
+
+  // podiumas
+  addSpaudimas($('btnPodiumas'), function(){
+    pasleptiAtsaukimoRodykle();
+    pradetiPodiuma();
+  });
+
+  // albumas
+  addSpaudimas($('btnAlbumas'), function(){
+    if(SES.podiumas) pabaigtiPodiuma(true);
+    atidarytiAlbuma();
+  });
+
+  // garsas
+  addSpaudimas($('btnGarsas'), function(){
+    if(SES.podiumas) pabaigtiPodiuma(true);
+    perjungtiGarsa();
+  });
+
+  // albumo uždarymas
+  addSpaudimas($('btnUzdaryti'), function(){ uzdarytiAlbuma(); });
+  albEl.addEventListener('pointerdown', function(e){
+    if(e.target === albEl) uzdarytiAlbuma();
+  });
+
+  // eksportas
+  addSpaudimas($('btnEksportas'), function(){ eksportuoti(); });
+
+  // kortelės
+  addSpaudimas(cardsEl, function(e, target){
+    const delBtn = target && target.closest ? target.closest('[data-act="trash"]') : null;
+    const grBtn = target && target.closest ? target.closest('[data-act="grazinti"]') : null;
+    const wrap = target && target.closest ? target.closest('.cardwrap') : null;
+    if(!wrap) return;
+    const id = wrap.dataset.id;
+    if(delBtn){ pradetiTrynima(id); return; }
+    if(grBtn){ grazintiKortele(id); return; }
+    if(SES.trynimas && SES.trynimas.id === id) return;
+    const k = B.albumas.filter(x=>x.id===id)[0];
+    if(!k) return;
+    wrap.classList.add('spausti');
+    setTimeout(()=>{ wrap.classList.remove('spausti'); }, 200);
+    pritaikytiKortele(k);
+    setTimeout(()=>{ uzdarytiAlbuma(); }, 180);
+  });
+
+  // žymės
+  addSpaudimas(marksEl, function(e, target){
+    const btn = target && target.closest ? target.closest('.mark') : null;
+    if(!btn) return;
+    pasirinktiZyme(btn.dataset.z);
+  });
+
+  // garsas
+  document.addEventListener('pointerdown', garsoInit, {once:true});
+
+  // matomumas
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){
+      įrašyti();
+    }
+  });
+  window.addEventListener('pagehide', function(){ įrašyti(); });
+  window.addEventListener('beforeunload', function(){ įrašyti(); });
+}
+
+/* ---------- paleidimas ---------- */
+function inicijuoti(){
+  const įr = ikelti();
+  const buvoIrasas = !!įr;
+  B = migruoti(įr);
+
+  $('muteLine').style.display = B.garsas ? 'none' : 'block';
+
+  // vardas
+  const vardas = TEKSTAI.vardas;
+  dollName.innerHTML = vardas.split('').map(c=>`<span>${c}</span>`).join('');
+
+  // pradinis fonas
+  $('bgB').innerHTML = fonoSVG(B.fonas);
+  $('bgB').classList.add('on');
+  bgSwap = true;
+
+  // piešimas
+  atnaujintiVisa();
+
+  // sąsaja
+  rištiSąsają();
+  ijungtiKlaviatura();
+  stebetiDydi();
+  isdestyti();
+  requestAnimationFrame(function(){ requestAnimationFrame(isdestyti); });
+
+  // amžini judesiai
+  paleistiAmzinus();
+
+  // grįžimas
+  tikrintiGrizima(buvoIrasas);
+
+  // pirmoji būsena įrašoma
+  if(!buvoIrasas){
+    B.paskutinisApsilankymas = dabar();
+    įrašyti();
+  }
+}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', inicijuoti);
+} else {
+  inicijuoti();
+}
+
+})();
+</script>
+</body>
+</html>
