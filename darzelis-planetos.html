@@ -804,7 +804,6 @@ const WORDS=[
   {word:'sriuba',syllables:['SRIU','BA'],symbol:'🍲'},
   {word:'uoga',syllables:['UO','GA'],symbol:'🫐'},
   {word:'kriaušė',syllables:['KRIAU','ŠĖ'],symbol:'🍐'},
-  {word:'bananas',syllables:['BA','NA','NAS'],symbol:'🍌'},
   {word:'pyragas',syllables:['PY','RA','GAS'],symbol:'🍰'},
   {word:'ledai',syllables:['LE','DAI'],symbol:'🍦'},
   {word:'morka',syllables:['MOR','KA'],symbol:'🥕'},
@@ -834,8 +833,6 @@ const WORDS=[
   {word:'namas',syllables:['NA','MAS'],symbol:'🏠'},
   {word:'langas',syllables:['LAN','GAS'],symbol:'🪟'},
   {word:'durys',syllables:['DU','RYS'],symbol:'🚪'},
-  {word:'stalas',syllables:['STA','LAS'],symbol:'⬜'},
-  {word:'kėdė',syllables:['KĖ','DĖ'],symbol:'🪑'},
   {word:'lova',syllables:['LO','VA'],symbol:'🛏️'},
   {word:'lėlė',syllables:['LĖ','LĖ'],symbol:'🪆'},
   {word:'kamuolys',syllables:['KA','MUO','LYS'],symbol:'⚽'},
@@ -1440,7 +1437,8 @@ function loadTodayWords(){
   try{ raw=JSON.parse(safeGet('andrejai-today-words','[]')); }catch(_){ raw=[]; }
   if(!Array.isArray(raw)) raw=[];
   const d=dayKey();
-  S.todayWords=raw.filter(x=>x&&x.day===d).slice(0,3);
+  const JUNK_WORDS=new Set(['BANANAS','STALAS','KĖDĖ','KEDE']);
+  S.todayWords=raw.filter(x=>x&&x.day===d&&!JUNK_WORDS.has(String(x.word||'').toUpperCase())).slice(0,3);
 }
 function pushTodayWord(word,symbol){
   const d=dayKey();
