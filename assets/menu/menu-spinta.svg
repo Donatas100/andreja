@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="1024" height="1024">
+  <!-- Uraul cover  cropped from game doll geometry (kasyts + suknel + peteliak) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8E8E2"/>
+      <stop offset="55%" stop-color="#F5E7E0"/>
+      <stop offset="100%" stop-color="#EED3CE"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bg)"/>
+  <g transform="translate(0,-18) scale(1)">
+    <!-- hair back (kasyts) -->
+    <path d="M100,16 C66,16 46,38 48,72 C50,100 52,118 56,128 C76,134 124,134 144,128 C148,118 150,100 152,72 C154,38 134,16 100,16 Z" fill="#C8A07A" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M78,36 C74,70 76,100 78,120" fill="none" stroke="#E0C4A0" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- legs hint -->
+    <path d="M88,190 L88,210" stroke="#F8D8C6" stroke-width="17" stroke-linecap="round" fill="none"/>
+    <path d="M112,190 L112,210" stroke="#F8D8C6" stroke-width="17" stroke-linecap="round" fill="none"/>
+    <!-- underlayer + torso -->
+    <path d="M100,112 C116,112 128,117 132,128 C135,148 134,170 132,190 C126,196 116,198 100,198 C84,198 74,196 68,190 C66,170 65,148 68,128 C72,117 84,112 100,112 Z" fill="#F6E3DC" stroke="#4B3A33" stroke-width="1.4"/>
+    <path d="M100,108 C118,108 132,114 136,128 C139,148 138,172 136,192 C130,200 118,202 100,202 C82,202 70,200 64,192 C62,172 61,148 64,128 C68,114 82,108 100,108 Z" fill="#F8D8C6" stroke="#4B3A33" stroke-width="1.8"/>
+    <!-- arms -->
+    <path d="M76,120 C68,146 60,176 56,196" stroke="#F8D8C6" stroke-width="14" stroke-linecap="round" fill="none"/>
+    <circle cx="56" cy="198" r="8" fill="#F8D8C6" stroke="#4B3A33" stroke-width="1.6"/>
+    <path d="M124,120 C132,146 140,176 144,196" stroke="#F8D8C6" stroke-width="14" stroke-linecap="round" fill="none"/>
+    <circle cx="144" cy="198" r="8" fill="#F8D8C6" stroke="#4B3A33" stroke-width="1.6"/>
+    <!-- pink dress -->
+    <path d="M68,118 C78,112 122,112 132,118 C134,158 140,204 146,246 C120,254 80,254 54,246 C60,204 66,158 68,118 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M72,152 Q100,146 128,152" fill="none" stroke="rgba(75,58,51,0.28)" stroke-width="1.3" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>
+    <circle cx="100" cy="136" r="3" fill="#FFFFFF" stroke="#4B3A33" stroke-width="1"/>
+    <!-- head -->
+    <path d="M93,96 L107,96 L107,116 L93,116 Z" fill="#F8D8C6" stroke="#4B3A33" stroke-width="1.4"/>
+    <ellipse cx="100" cy="62" rx="36" ry="40" fill="#F8D8C6" stroke="#4B3A33" stroke-width="2"/>
+    <!-- face -->
+    <path d="M79,55 Q86,51 93,55" fill="none" stroke="#4B3A33" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M107,55 Q114,51 121,55" fill="none" stroke="#4B3A33" stroke-width="1.8" stroke-linecap="round"/>
+    <ellipse cx="86" cy="66" rx="4.6" ry="6" fill="#4B3A33"/><circle cx="84.3" cy="63.5" r="1.7" fill="#FFFFFF"/>
+    <ellipse cx="114" cy="66" rx="4.6" ry="6" fill="#4B3A33"/><circle cx="112.3" cy="63.5" r="1.7" fill="#FFFFFF"/>
+    <ellipse cx="79" cy="79" rx="7.5" ry="5.5" fill="#F3B7A8"/>
+    <ellipse cx="121" cy="79" rx="7.5" ry="5.5" fill="#F3B7A8"/>
+    <path d="M87,80 Q100,91 113,80" fill="none" stroke="#4B3A33" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- bangs + braids -->
+    <path d="M64,60 C64,28 78,18 100,18 C122,18 136,28 136,60 C128,40 116,34 100,34 C84,34 72,40 64,60 Z" fill="#C8A07A" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M78,32 C88,26 100,26 112,32" fill="none" stroke="#E0C4A0" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50,72 C44,108 46,142 48,170" stroke="#C8A07A" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <path d="M150,72 C156,108 154,142 152,170" stroke="#C8A07A" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <path d="M50,100 C46,110 52,120 48,130" stroke="#E0C4A0" stroke-width="2" fill="none"/>
+    <path d="M150,100 C154,110 148,120 152,130" stroke="#E0C4A0" stroke-width="2" fill="none"/>
+    <ellipse cx="48" cy="178" rx="10" ry="8" fill="#C8A07A" stroke="#4B3A33" stroke-width="1.6"/>
+    <ellipse cx="152" cy="178" rx="10" ry="8" fill="#C8A07A" stroke="#4B3A33" stroke-width="1.6"/>
+    <path d="M41,173 L47,178 L41,183 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M55,173 L49,178 L55,183 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M145,173 L151,178 L145,183 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M159,173 L153,178 L159,183 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="1.2" stroke-linejoin="round"/>
+    <!-- neck bow -->
+    <path d="M100,112 L78,102 L78,122 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M100,112 L122,102 L122,122 Z" fill="#F3A6B8" stroke="#4B3A33" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="100" cy="112" r="5" fill="#FFFFFF" stroke="#4B3A33" stroke-width="1.6"/>
+    <circle cx="100" cy="112" r="2.2" fill="#F3A6B8"/>
+  </g>
+</svg>
