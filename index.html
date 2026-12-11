@@ -285,9 +285,33 @@ body.thirds .veil{background:
   background:var(--pearl, #c084fc);
   opacity:.40;
 }
+/* Classic bead gloss — bright specular on top-left (~30% 25%) */
 .mp-disc .tint-shine{
   position:absolute;inset:0;pointer-events:none;z-index:3;
-  background:radial-gradient(circle at 30% 22%, rgba(255,255,255,.32) 0%, rgba(255,255,255,.08) 22%, transparent 42%);
+  background:
+    radial-gradient(ellipse 46% 32% at 30% 25%,
+      rgba(255,255,255,.95) 0%,
+      rgba(255,255,255,.62) 28%,
+      rgba(255,255,255,.22) 48%,
+      transparent 68%),
+    radial-gradient(circle at 22% 16%,
+      rgba(255,255,255,.9) 0%,
+      rgba(255,255,255,.35) 35%,
+      transparent 58%);
+}
+/* Extra crisp highlight arc (above image + rim shade) */
+.mp-disc::before{
+  content:"";
+  position:absolute;
+  left:12%;top:8%;
+  width:42%;height:30%;
+  border-radius:50%;
+  pointer-events:none;z-index:4;
+  background:radial-gradient(ellipse at 45% 40%,
+    rgba(255,255,255,.92) 0%,
+    rgba(255,255,255,.45) 42%,
+    transparent 72%);
+  filter:blur(.6px);
 }
 .mp-disc .ico{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
