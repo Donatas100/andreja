@@ -104,9 +104,6 @@ body.thirds .veil{background:
   transition:opacity .12s ease;
 }
 .audio-btn.is-muted{opacity:.72}
-.orig-link{pointer-events:auto;font-size:9px;font-weight:800;color:rgba(244,236,255,.62);letter-spacing:.04em;text-align:right}
-.orig-link:hover{color:#fff}
-
 /* ——— ekranai ——— */
 .screen{position:fixed;inset:0;z-index:10;display:none}
 .screen.on{display:block}
@@ -224,26 +221,26 @@ body.thirds .veil{background:
   animation:pearl-float var(--pearl-dur,4.5s) ease-in-out var(--pearl-delay,0s) infinite;
   will-change:transform;
 }
-/* Telefonas: išmetyti (absolute + packing JS) */
+/* Telefonas: išmetyti (absolute + packing JS); karoliukai/užrašai +~30% */
 @media (max-width:720px), (pointer:coarse){
   .pearl-field{
     display:block;
     position:relative;
-    min-height:640px;
+    min-height:720px;
     padding:8px 4px 16px;
   }
   .mplanet{
     position:absolute;
     left:0;top:0;
-    width:90px;max-width:none;min-height:0;
+    width:117px;max-width:none;min-height:0;
     gap:7px;
     will-change:transform;
   }
   .mplanet:hover,.mplanet:focus-visible{
     transform:translate(var(--px,0px),calc(var(--py,0px) - 5px)) scale(1.04);
   }
-  .mp-disc{width:66px;height:66px}
-  .mp-name{max-width:88px}
+  .mp-disc{width:86px;height:86px}
+  .mp-name{max-width:114px}
 }
 .mp-disc img{
   position:absolute;inset:0;width:100%;height:100%;
@@ -452,13 +449,20 @@ body.thirds .veil{background:
 }
 @media (max-width:420px){
   .hero-art{object-position:2% 78%}
-  .mp-disc{width:60px;height:60px}
-  .mplanet{width:84px}
-  .mp-name{font-size:8px;padding:2px 3px;max-width:82px}
-  .pearl-field{min-height:720px}
+  .mp-disc{width:78px;height:78px}
+  .mplanet{width:109px}
+  .mp-name{font-size:10.5px;padding:3px 4px;max-width:107px}
+  .pearl-field{min-height:820px}
   .end-stones{grid-template-columns:repeat(6,40px);gap:4px}
   .end-stone{width:40px;height:40px}
   .end-stone .es-sym{font-size:19px}
+}
+/* Telefonas: užrašai po 820px taisyklės (kad +30% laimėtų prieš siauro PC shrink) */
+@media (max-width:720px), (pointer:coarse){
+  .mp-name{font-size:12px;padding:3px 5px;max-width:114px}
+}
+@media (max-width:420px){
+  .mp-name{font-size:10.5px;padding:3px 4px;max-width:107px}
 }
 @media (max-height:640px){
   .menu-wrap{padding-top:calc(60px + env(safe-area-inset-top,0px))}
@@ -490,7 +494,6 @@ body.thirds .veil{background:
   </div>
   <div class="top-right">
     <button class="audio-btn" id="audioBtn" type="button" aria-label="IŠJUNGTI MUZIKĄ">🔊</button>
-    <a class="orig-link hidden" id="origLink" href="https://www.andreja.online/zaidimai/" target="_blank" rel="noopener">ORIGINALAS ↗</a>
   </div>
 </div>
 
@@ -654,7 +657,6 @@ const T={
   menuTitle:'PASIRINK ŽAIDIMĄ',
   backHub:'← DARŽELIS',
   backGames:'← ŽAIDIMAI',
-  original:'ORIGINALAS ↗',
   sleeping:'ŠIS PASAULIS DAR MIEGA. GREITAI ATSIBUS.',
   retry:'BANDYK DAR KARTĄ',
   praise:'TEISINGAI!',
@@ -1602,10 +1604,10 @@ function clearPearlAbsolute(field){
 function measurePearlBox(el){
   const disc=el.querySelector('.mp-disc');
   const name=el.querySelector('.mp-name');
-  const discS=disc?Math.max(disc.getBoundingClientRect().width, disc.offsetWidth||0):66;
+  const discS=disc?Math.max(disc.getBoundingClientRect().width, disc.offsetWidth||0):86;
   const nameR=name?name.getBoundingClientRect():null;
-  const nameW=nameR?nameR.width:(name?name.offsetWidth:78);
-  const nameH=nameR?Math.max(26, nameR.height):Math.max(26, name?name.offsetHeight:28);
+  const nameW=nameR?nameR.width:(name?name.offsetWidth:100);
+  const nameH=nameR?Math.max(30, nameR.height):Math.max(30, name?name.offsetHeight:32);
   const gapY=7;
   // Visas mygtukas su etikete (kad packing matytų realų plotą)
   const w=Math.max(el.offsetWidth||0, discS, nameW)+4;
@@ -1624,7 +1626,7 @@ function layoutPearlField(field){
   if(!nodes.length) return;
   const fieldW=field.clientWidth||Math.min(720, window.innerWidth*0.92);
   // Matuojam VISUS (ne tik pirmą) — ilgi pavadinimai kitaip „lipa“
-  let itemW=90, itemH=118;
+  let itemW=117, itemH=140;
   nodes.forEach((el)=>{
     const m=measurePearlBox(el);
     itemW=Math.max(itemW, m.w);
@@ -1928,7 +1930,6 @@ function setScreen(name){
   });
   document.body.classList.toggle('deeper',name==='zaidimas');
   document.body.classList.toggle('thirds',name==='meniu');
-  $('origLink').classList.toggle('hidden',name!=='meniu');
   if(name!=='darzelis') hideToast();
   if(name!=='darzelis'){
     if(AUDIO.el && AUDIO.started && !AUDIO.el.paused){
@@ -1941,8 +1942,6 @@ function goMenu(){
   if(S.screen!=='darzelis') return;
   sSet('andrejai-orbit',S.orbitAngle.toFixed(5));
   setScreen('meniu');
-  const w=$('origLink');
-  w.classList.remove('hidden');
   ringsRoot.querySelectorAll('.ring').forEach((r,i)=>{
     r.animate(
       [{transform:'translateY(28px)',opacity:0},{transform:'translateY(0)',opacity:1}],
