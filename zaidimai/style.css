@@ -102,6 +102,13 @@ button {
 
 .nav-home { margin-bottom: 10px; }
 
+/* Header "← DARŽELIS" is the one exit to /#meniu. Hide in-view duplicates
+   that also target hub. Keep .nav-home visible when it is a nested back
+   (stories/robot strip data-go while reading / playing a level). */
+.nav-home[data-go="hub"] {
+  display: none !important;
+}
+
 .top-actions {
   display: inline-flex;
   align-items: center;
