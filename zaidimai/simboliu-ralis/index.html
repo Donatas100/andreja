@@ -848,11 +848,12 @@ function makeShapeCornersTarget(used, first){
   };
 }
 function makeCountTarget(used, first){
-  const maxCount=first?5:9;
+  // Classic die dots only: 1–6 in two rows of three.
+  const maxCount=6;
   const pool=Array.from({length:maxCount},(_,i)=>i+1).filter(n=>!used.has('count:'+n));
   const n=pool.length?pick(pool):pick(Array.from({length:maxCount},(_,i)=>i+1));
   used.add('count:'+n);
-  const dots=GCount(n,n<=6?'die':'row');
+  const dots=GCount(n,'die');
   const g=GNumber(String(n));
   return {
     kind:'number',value:String(n),cardGlyph:dots,glyph:g,
@@ -904,9 +905,8 @@ function pickWrongGlyphs(target){
       const pool=(first?NUM_FIRST:DIGITS).filter(d=>d!==String(target.value));
       g=GNumber(pick(pool.length?pool:DIGITS.filter(d=>d!==String(target.value))));
     }else if(target.kind==='count'){
-      const max=first?5:9;
-      const pool=Array.from({length:max},(_,i)=>i+1).filter(n=>n!==target.value);
-      g=GCount(pick(pool), Math.random()<0.5?'die':'row');
+      const pool=Array.from({length:6},(_,i)=>i+1).filter(n=>n!==target.value);
+      g=GCount(pick(pool),'die');
     }else{
       const pool=SHAPE_LIST.filter(s=>s!==target.value);
       g=GShape(pick(pool));
