@@ -229,10 +229,32 @@ body.thirds .veil{background:
   justify-items:center;
   align-items:start;
   min-height:0;
+  position:relative;
+}
+/* Šviesus ažūrinis nėrinio / voretinio siūlas tarp karoliukų */
+.pearl-thread{
+  position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;overflow:visible;
+}
+.pearl-thread path.thread-core{
+  fill:none;
+  stroke:#f3e7d4;
+  stroke-width:1.35;
+  stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:2.2 5.5;
+  opacity:.72;
+}
+.pearl-thread path.thread-halo{
+  fill:none;
+  stroke:rgba(255,248,236,.35);
+  stroke-width:4.5;
+  stroke-linecap:round;stroke-linejoin:round;
+  opacity:.55;
 }
 .mplanet{
   position:relative;
   left:auto;top:auto;
+  z-index:1;
   display:flex;flex-direction:column;align-items:center;gap:10px;
   width:100%;max-width:135px;min-height:153px;padding:0;text-decoration:none;color:inherit;
   transition:transform .2s var(--ease);
@@ -1706,6 +1728,7 @@ function layoutPearlField(field){
   // PC — CSS grid; telefonas — išmetymas be overlap
   if(!wantsScatterMenu()){
     clearPearlAbsolute(field);
+    drawPearlThread(field);
     return;
   }
   const nodes=[...field.querySelectorAll('.mplanet')];
@@ -1728,6 +1751,84 @@ function layoutPearlField(field){
     el.style.transform='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px)';
     el.style.zIndex=String(10+(i%9));
   });
+  drawPearlThread(field);
+}
+
+/** Šviesus voretinis siūlas tarp karoliukų (ažūrinis brūkšniuotas nėrinys) */
+function drawPearlThread(field){
+  if(!field) return;
+  let svg=field.querySelector('svg.pearl-thread');
+  if(!svg){
+    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.classList.add('pearl-thread');
+    svg.setAttribute('aria-hidden','true');
+    field.insertBefore(svg, field.firstChild);
+  }
+  const nodes=[...field.querySelectorAll('.mplanet')];
+  if(nodes.length<2){
+    svg.innerHTML='';
+    return;
+  }
+  const fr=field.getBoundingClientRect();
+  const fw=Math.max(field.scrollWidth, field.clientWidth, 1);
+  const fh=Math.max(field.scrollHeight, field.clientHeight, 1);
+  svg.setAttribute('viewBox','0 0 '+fw+' '+fh);
+  svg.setAttribute('width', String(fw));
+  svg.setAttribute('height', String(fh));
+
+  // Karoliuko disko centrai lauko koordinatėse
+  const pts=nodes.map((el)=>{
+    const disc=el.querySelector('.mp-disc')||el;
+    const r=disc.getBoundingClientRect();
+    return {
+      x:(r.left+r.right)/2 - fr.left + field.scrollLeft,
+      y:(r.top+r.bottom)/2 - fr.top + field.scrollTop
+    };
+  });
+
+  // „Vėrinys“: rūšiuojam pagal Y, tada X — siūlas eina pro visus
+  const order=pts.map((p,i)=>({p,i})).sort((a,b)=>{
+    const dy=a.p.y-b.p.y;
+    if(Math.abs(dy)>28) return dy;
+    return a.p.x-b.p.x;
+  });
+
+  function curvePath(a,b,wiggle){
+    const mx=(a.x+b.x)/2 + wiggle;
+    const my=(a.y+b.y)/2 - Math.min(28, Math.hypot(b.x-a.x,b.y-a.y)*0.18);
+    return 'M'+a.x.toFixed(1)+','+a.y.toFixed(1)+
+      ' Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+b.x.toFixed(1)+','+b.y.toFixed(1);
+  }
+
+  let d='';
+  for(let i=0;i<order.length-1;i++){
+    const a=order[i].p, b=order[i+1].p;
+    const wig=((i%2)?1:-1)*(10+((i*7)%9));
+    d+=curvePath(a,b,wig)+' ';
+  }
+  // keli papildomi „ažūriniai“ tilteliai tarp artimų kaimynų (ne tik eilės)
+  const used=new Set();
+  for(let i=0;i<pts.length;i++){
+    let best=-1, bestD=72;
+    for(let j=i+1;j<pts.length;j++){
+      const key=i+','+j;
+      if(used.has(key)) continue;
+      // ar jau sujungti eilėje?
+      const oi=order.findIndex(o=>o.i===i);
+      const oj=order.findIndex(o=>o.i===j);
+      if(Math.abs(oi-oj)===1) continue;
+      const dist=Math.hypot(pts[i].x-pts[j].x, pts[i].y-pts[j].y);
+      if(dist<bestD){ bestD=dist; best=j; }
+    }
+    if(best>=0){
+      used.add(i+','+best);
+      d+=curvePath(pts[i], pts[best], ((i%2)?-8:8))+' ';
+    }
+  }
+
+  svg.innerHTML=
+    '<path class="thread-halo" d="'+d.trim()+'"/>'+
+    '<path class="thread-core" d="'+d.trim()+'"/>';
 }
 
 function buildMenu(){
@@ -1781,7 +1882,8 @@ function buildMenu(){
 
   requestAnimationFrame(()=>{
     layoutPearlField(field);
-    setTimeout(()=>layoutPearlField(field), 140);
+    setTimeout(()=>{ layoutPearlField(field); drawPearlThread(field); }, 140);
+    setTimeout(()=>drawPearlThread(field), 420);
   });
   if(!buildMenu._boundResize){
     buildMenu._boundResize=true;
