@@ -1864,20 +1864,22 @@ function drawPearlThread(field){
     // pirmyn–atgal ciklas (abi kryptys)
     const dur=(10 + (i*2.1)%6).toFixed(1);
     const delay=(i*1.1).toFixed(1);
-    // ~30% didesni
+    // ~30% didesni (scale vidiniame g, kad animateMotion neužmintų)
     return (
-      '<g class="lane-ship" opacity=".95" transform="scale(1.3)">'+
+      '<g class="lane-ship" opacity=".95">'+
         '<animateMotion dur="'+dur+'s" begin="'+delay+'s" repeatCount="indefinite" rotate="auto"'+
           ' keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear">'+
           '<mpath href="#'+pathId+'" xlink:href="#'+pathId+'"/>'+
         '</animateMotion>'+
-        '<ellipse class="glow" cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
-        '<path class="wing" d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
-        '<path class="hull" d="M-4,-2.2 L7,0 L-4,2.2 Z" fill="'+c.hull+'" stroke="rgba(255,255,255,.55)" stroke-width=".45"/>'+
-        '<circle cx="4.2" cy="0" r="1.1" fill="#fff" opacity=".9"/>'+
-        '<path class="flame" d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="'+c.flame+'" opacity=".75">'+
-          '<animate attributeName="opacity" values=".35;.85;.35" dur="0.45s" repeatCount="indefinite"/>'+
-        '</path>'+
+        '<g transform="scale(1.3)">'+
+          '<ellipse class="glow" cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
+          '<path class="wing" d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
+          '<path class="hull" d="M-4,-2.2 L7,0 L-4,2.2 Z" fill="'+c.hull+'" stroke="rgba(255,255,255,.55)" stroke-width=".45"/>'+
+          '<circle cx="4.2" cy="0" r="1.1" fill="#fff" opacity=".9"/>'+
+          '<path class="flame" d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="'+c.flame+'" opacity=".75">'+
+            '<animate attributeName="opacity" values=".35;.85;.35" dur="0.45s" repeatCount="indefinite"/>'+
+          '</path>'+
+        '</g>'+
       '</g>'
     );
   }
