@@ -162,12 +162,12 @@
   "use strict";
 
   /* ============ PRIVALOMA LOGIKA ============ */
-  // STOVĖTI — raudona / važiuojanti mašina
-  // APSIDAIRYK — geltona / prieš einant žalia
+  // STOVĖTI — raudona / geltona / važiuojanti mašina
+  // APSIDAIRYK — tik prieš einant žalia
   // EIK — žalia ir kelias saugus (po apsidairymo; mašina stovi arba jos nėra)
   window.SVIESOFORAS_RULES = {
     "RAUDONA": "STOVĖTI",
-    "GELTONA": "APSIDAIRYK",
+    "GELTONA": "STOVĖTI",
     "ZALIA": "EIK",
     "MASINA_VAZIUOJA": "STOVĖTI"
   };
@@ -200,7 +200,7 @@
   function hintFor(sit){
     if(sit.car === "moving") return "MAŠINA VAŽIUOJA — STOVĖK";
     if(sit.sig === "RAUDONA") return "RAUDONA — STOVĖK";
-    if(sit.sig === "GELTONA") return "GELTONA — APSIDAIRYK";
+    if(sit.sig === "GELTONA") return "GELTONA — STOVĖK";
     if(sit.sig === "ZALIA" && !S.looked) return "ŽALIA — PIRMIAUSIA APSIDAIRYK";
     if(sit.car === "stopped") return "MAŠINA STOVI — GALIMA EITI";
     return "KELIAS LAISVAS — EIK";
@@ -219,8 +219,25 @@
     blossoms: 0,
     carMode: "none", // none | moving | stopped
     looked: false,
-    carRaf: 0
+    carRaf: 0,
+    carGen: 0,
+    lastCarColor: -1,
+    lastCarLane: -1
   };
+
+  const CAR_COLORS = [
+    {top:"#6a5c92", bot:"#221a3d", stroke:"#8a7ab8"}, // violetinė
+    {top:"#5bb8c4", bot:"#1a4a52", stroke:"#8ad4de"}, // žydra
+    {top:"#e07a5f", bot:"#5c2a1e", stroke:"#f0a890"}, // koralinė
+    {top:"#7cb87a", bot:"#1e3d22", stroke:"#a8d4a4"}, // žalia
+    {top:"#d4a84b", bot:"#4a3510", stroke:"#e8c878"}, // geltona
+    {top:"#c45b8a", bot:"#4a1a30", stroke:"#e090b0"}  // rožinė
+  ];
+  // dvi juostos: tolimesnė (viršutinė) ir arčiau krašto
+  const CAR_LANES = [
+    {y:412, scale:0.88},
+    {y:448, scale:1.05}
+  ];
 
   const STORAGE_KEY = "andrejai-stars";
 
@@ -315,10 +332,12 @@
     defs.appendChild(glowGrad("glowY","#ffd966"));
     defs.appendChild(glowGrad("glowG","#59f7a8"));
 
-    // car gradient
+    // car gradient (spalvos keičiasi per pravažiavimus)
     const carG = el("linearGradient",{id:"carG",x1:"0",y1:"0",x2:"0",y2:"1"});
-    carG.appendChild(el("stop",{offset:"0","stop-color":"#6a5c92"}));
-    carG.appendChild(el("stop",{offset:"1","stop-color":"#221a3d"}));
+    gfx.carStopTop = el("stop",{offset:"0","stop-color":"#6a5c92"});
+    gfx.carStopBot = el("stop",{offset:"1","stop-color":"#221a3d"});
+    carG.appendChild(gfx.carStopTop);
+    carG.appendChild(gfx.carStopBot);
     defs.appendChild(carG);
 
     // lamp warm
@@ -436,27 +455,51 @@
     });
     svg.appendChild(pole);
 
-    // CAR GROUP
+    // CAR GROUP (default facing left; flip with scale for opposite lane)
     const car = el("g",{id:"car", transform:"translate(0,0)", opacity:0});
-    // shadow under car (on road)
     const carShadow = el("ellipse",{cx:0,cy:0,rx:60,ry:8,fill:"#000","fill-opacity":0.5, filter:"url(#softBlur)"});
     gfx.carShadow = carShadow;
     car.appendChild(carShadow);
-    // body
     const bodyPath = "M -55 12 L -55 0 Q -55 -8 -40 -10 L -6 -16 L 6 -26 Q 12 -32 24 -32 L 40 -32 Q 50 -32 52 -24 L 56 -12 Q 58 -8 58 0 L 58 12 Z";
-    car.appendChild(el("path",{d:bodyPath, fill:"url(#carG)", stroke:"#8a7ab8","stroke-width":1.5}));
-    // windows
+    gfx.carBody = el("path",{d:bodyPath, fill:"url(#carG)", stroke:"#8a7ab8","stroke-width":1.5});
+    car.appendChild(gfx.carBody);
     car.appendChild(el("path",{d:"M -8 -14 L 4 -22 Q 10 -28 22 -28 L 30 -28 L 26 -14 Z", fill:"#3f4a72","fill-opacity":0.8}));
-    // wheels
     car.appendChild(el("circle",{cx:-34,cy:14,r:9, fill:"#0d0810"}));
     car.appendChild(el("circle",{cx:34,cy:14,r:9, fill:"#0d0810"}));
-    // headlight
     car.appendChild(el("circle",{cx:-56,cy:-6,r:8, fill:"#fff6c9","fill-opacity":0.9}));
-    // headlight beam
     gfx.carBeam = el("polygon",{points:"-56,-6 -140,-40 -140,30", fill:"#fff6c9","fill-opacity":0.12});
     car.appendChild(gfx.carBeam);
     gfx.car = car;
     svg.appendChild(car);
+  }
+
+  function paintCar(colorIdx){
+    const c = CAR_COLORS[colorIdx % CAR_COLORS.length];
+    if(gfx.carStopTop) gfx.carStopTop.setAttribute("stop-color", c.top);
+    if(gfx.carStopBot) gfx.carStopBot.setAttribute("stop-color", c.bot);
+    if(gfx.carBody) gfx.carBody.setAttribute("stroke", c.stroke);
+  }
+
+  function pickCarLook(){
+    let ci = Math.floor(Math.random() * CAR_COLORS.length);
+    if(CAR_COLORS.length > 1){
+      while(ci === S.lastCarColor) ci = Math.floor(Math.random() * CAR_COLORS.length);
+    }
+    let li = Math.floor(Math.random() * CAR_LANES.length);
+    if(CAR_LANES.length > 1 && Math.random() < 0.7){
+      while(li === S.lastCarLane) li = Math.floor(Math.random() * CAR_LANES.length);
+    }
+    S.lastCarColor = ci;
+    S.lastCarLane = li;
+    // juosta 0 (tolimesnė) → dešinėn; juosta 1 (arti) → kairėn
+    const dir = li === 0 ? 1 : -1;
+    return {colorIdx:ci, laneIdx:li, dir:dir};
+  }
+
+  function placeCar(x, y, scale, dir){
+    // dir -1: į kairę (default shape); dir 1: į dešinę (flip)
+    const sx = dir < 0 ? scale : -scale;
+    gfx.car.setAttribute("transform", "translate("+x+","+y+") scale("+sx+","+scale+")");
   }
 
   /* ============ SIGNAL ============ */
@@ -504,6 +547,7 @@
   /* ============ CAR ============ */
   function stopCarLoop(){
     if(S.carRaf){ cancelAnimationFrame(S.carRaf); S.carRaf = 0; }
+    S.carGen++;
   }
 
   function setCarMode(mode){
@@ -517,22 +561,46 @@
     gfx.car.setAttribute("opacity", 1);
     if(mode === "stopped"){
       // Sustojusi prie perėjos — galima eiti (po apsidairymo)
-      gfx.car.setAttribute("transform", "translate(560,430)");
+      const look = pickCarLook();
+      paintCar(look.colorIdx);
+      const lane = CAR_LANES[look.laneIdx];
+      // stovi prieš perėją (dešinėje), veidu į kairę
+      placeCar(560, lane.y, lane.scale, -1);
       return;
     }
-    // Važiuojanti — teisingas atsakymas STOVĖTI
-    const y = 430;
-    const left = 80, right = 720;
-    let t0 = performance.now();
+    // Važiuoja per ekraną ir dingsta; po pauzės atvažiuoja kita (kita spalva/juosta)
+    runPassingCars(S.carGen);
+  }
+
+  function runPassingCars(gen){
+    if(S.carMode !== "moving" || gen !== S.carGen) return;
+    const look = pickCarLook();
+    paintCar(look.colorIdx);
+    const lane = CAR_LANES[look.laneIdx];
+    const dir = look.dir;
+    const startX = dir < 0 ? 920 : -120;
+    const endX = dir < 0 ? -120 : 920;
+    const dur = 2200 + Math.random() * 600;
+    const t0 = performance.now();
+    gfx.car.setAttribute("opacity", 1);
+    placeCar(startX, lane.y, lane.scale, dir);
+
     function tick(now){
-      if(S.carMode !== "moving") return;
-      const cycle = 3200;
-      const p = ((now - t0) % cycle) / cycle;
-      // pirmyn–atgal per gatvę
-      const ping = p < 0.5 ? p * 2 : (1 - p) * 2;
-      const x = right + (left - right) * ping;
-      gfx.car.setAttribute("transform", "translate("+x+","+y+")");
-      S.carRaf = requestAnimationFrame(tick);
+      if(S.carMode !== "moving" || gen !== S.carGen) return;
+      const p = Math.min(1, (now - t0) / dur);
+      // švelnus įsibėgėjimas
+      const e = p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p+2, 2)/2;
+      const x = startX + (endX - startX) * e;
+      placeCar(x, lane.y, lane.scale, dir);
+      if(p < 1){
+        S.carRaf = requestAnimationFrame(tick);
+      } else {
+        gfx.car.setAttribute("opacity", 0);
+        // trumpa pauzė — tada kita mašina
+        setTimeout(()=>{
+          if(S.carMode === "moving" && gen === S.carGen) runPassingCars(gen);
+        }, 450 + Math.random() * 500);
+      }
     }
     S.carRaf = requestAnimationFrame(tick);
   }
