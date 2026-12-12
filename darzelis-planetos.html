@@ -2417,6 +2417,7 @@ function goGame(){
 
 function backToMenu(){
   setScreen('meniu');
+  refreshPearlTraffic();
   markRecentGame('skiemenys');
   const row=ringsRoot.querySelector('.ring[data-ring="skaitau"]');
   if(row){
