@@ -1847,30 +1847,35 @@ function drawPearlThread(field){
   }
 
   const SHIP_COLORS=[
-    {hull:'#e8f4ff', wing:'#a5b4fc', glow:'#67e8f9'},
-    {hull:'#fff1f2', wing:'#f9a8d4', glow:'#f472b6'},
-    {hull:'#ecfdf5', wing:'#6ee7b7', glow:'#34d399'},
-    {hull:'#fffbeb', wing:'#fcd34d', glow:'#fbbf24'},
-    {hull:'#ede9fe', wing:'#c4b5fd', glow:'#a78bfa'}
+    {hull:'#e8f4ff', wing:'#a5b4fc', glow:'#67e8f9', flame:'#fbbf24'},
+    {hull:'#fff1f2', wing:'#f9a8d4', glow:'#f472b6', flame:'#fb7185'},
+    {hull:'#ecfdf5', wing:'#6ee7b7', glow:'#34d399', flame:'#a3e635'},
+    {hull:'#fffbeb', wing:'#fcd34d', glow:'#fbbf24', flame:'#fb923c'},
+    {hull:'#ede9fe', wing:'#c4b5fd', glow:'#a78bfa', flame:'#e879f9'},
+    {hull:'#ecfeff', wing:'#22d3ee', glow:'#67e8f9', flame:'#38bdf8'},
+    {hull:'#fff7ed', wing:'#fb923c', glow:'#fdba74', flame:'#f97316'},
+    {hull:'#f0fdf4', wing:'#4ade80', glow:'#86efac', flame:'#facc15'},
+    {hull:'#fdf2f8', wing:'#e879f9', glow:'#f0abfc', flame:'#f472b6'},
+    {hull:'#eff6ff', wing:'#60a5fa', glow:'#93c5fd', flame:'#38bdf8'}
   ];
 
   function shipGroup(pathId, i){
     const c=SHIP_COLORS[i % SHIP_COLORS.length];
-    const dur=(7.5 + (i*1.7)%5).toFixed(1);
-    const delay=(i*1.3).toFixed(1);
-    const rev=i%2===1;
-    // mažas erdvėlaivis (nosis į +x; rotate=auto orientuoja pagal taką)
+    // pirmyn–atgal ciklas (abi kryptys)
+    const dur=(10 + (i*2.1)%6).toFixed(1);
+    const delay=(i*1.1).toFixed(1);
+    // ~30% didesni
     return (
-      '<g class="lane-ship" opacity=".95">'+
+      '<g class="lane-ship" opacity=".95" transform="scale(1.3)">'+
         '<animateMotion dur="'+dur+'s" begin="'+delay+'s" repeatCount="indefinite" rotate="auto"'+
-          (rev?' keyPoints="1;0" keyTimes="0;1" calcMode="linear"':'')+'>'+
+          ' keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear">'+
           '<mpath href="#'+pathId+'" xlink:href="#'+pathId+'"/>'+
         '</animateMotion>'+
         '<ellipse class="glow" cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
         '<path class="wing" d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
         '<path class="hull" d="M-4,-2.2 L7,0 L-4,2.2 Z" fill="'+c.hull+'" stroke="rgba(255,255,255,.55)" stroke-width=".45"/>'+
         '<circle cx="4.2" cy="0" r="1.1" fill="#fff" opacity=".9"/>'+
-        '<path class="flame" d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="#fbbf24" opacity=".75">'+
+        '<path class="flame" d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="'+c.flame+'" opacity=".75">'+
           '<animate attributeName="opacity" values=".35;.85;.35" dur="0.45s" repeatCount="indefinite"/>'+
         '</path>'+
       '</g>'
