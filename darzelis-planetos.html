@@ -1958,8 +1958,8 @@ function drawPearlThread(field, attempt){
 
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile=wantsScatterMenu();
-  // Daugiau kosminio eismo: keli laivai, net keli ant to paties tako
-  const shipCount=reduce ? 0 : Math.min(segs.length*2, mobile ? 7 : 10);
+  // Pakankamai laivų, kad eismas pasiektų ir grandinės galus
+  const shipCount=reduce ? 0 : Math.min(Math.max(segs.length, mobile ? 8 : 12), mobile ? 11 : 16);
 
   stopPearlShips();
 
@@ -1967,6 +1967,34 @@ function drawPearlThread(field, attempt){
   svg.setAttribute('width','100%');
   svg.setAttribute('height','100%');
   svg.setAttribute('preserveAspectRatio','none');
+
+  // Grandinės atkarpos (pirmos order.length-1) — būtinai abi galinės
+  const chainLen=Math.max(0, order.length-1);
+  function pickLanes(n){
+    const lanes=[];
+    if(n<=0 || !segs.length) return lanes;
+    // 1) visos atkarpos po vieną, jei telpa
+    if(n>=segs.length){
+      for(let i=0;i<segs.length;i++) lanes.push(i);
+      for(let k=segs.length;k<n;k++){
+        // papildomi — irgi per visą tinklą, ne tik pradžioje
+        lanes.push(Math.round((k-segs.length+0.5)*(segs.length-1)/Math.max(1,n-segs.length))%segs.length);
+      }
+      return lanes;
+    }
+    // 2) mažiau laivų nei atkarpų — tolygiai nuo 0 iki galo (įskaitant galus)
+    if(n===1){ lanes.push(0); return lanes; }
+    for(let k=0;k<n;k++){
+      lanes.push(Math.round(k*(segs.length-1)/Math.max(1,n-1)));
+    }
+    // garantija: pirmas ir paskutinis grandinės takas
+    if(chainLen>0){
+      if(!lanes.includes(0)) lanes[0]=0;
+      if(!lanes.includes(chainLen-1)) lanes[lanes.length-1]=chainLen-1;
+    }
+    return lanes;
+  }
+  const lanes=pickLanes(shipCount);
 
   let html='';
   segs.forEach((d,i)=>{
@@ -1978,12 +2006,12 @@ function drawPearlThread(field, attempt){
       html+='<path id="'+id+'" d="'+d+'" fill="none" stroke="transparent" stroke-width="1"/>';
     }
   });
-  for(let k=0;k<shipCount;k++){
-    const lane=k % segs.length;
+  lanes.forEach((lane,k)=>{
     const c=PEARL_SHIP_COLORS[k%PEARL_SHIP_COLORS.length];
-    const sc=(k%3===0)?1.15:(k%3===1)?1.35:1.05; // skirtingi dydžiai
+    const sc=(k%3===0)?1.15:(k%3===1)?1.35:1.05;
+    const phase=((k*0.37)+((lane*0.11)%1))%1;
     html+=
-      '<g class="lane-ship" data-lane="'+lane+'" data-phase="'+(k/shipCount).toFixed(3)+'" data-spd="'+(0.7+(k%5)*0.22).toFixed(2)+'" opacity="0.95">'+
+      '<g class="lane-ship" data-lane="'+lane+'" data-phase="'+phase.toFixed(3)+'" data-spd="'+(0.75+(k%5)*0.2).toFixed(2)+'" opacity="0.95">'+
         '<g transform="scale('+sc+')">'+
           '<ellipse cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
           '<path d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
@@ -1992,9 +2020,9 @@ function drawPearlThread(field, attempt){
           '<path d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="'+c.flame+'" opacity=".7"/>'+
         '</g>'+
       '</g>';
-  }
+  });
   svg.innerHTML=html;
-  if(shipCount) startPearlShips(svg);
+  if(lanes.length) startPearlShips(svg);
 }
 
 function startPearlShips(svg){
