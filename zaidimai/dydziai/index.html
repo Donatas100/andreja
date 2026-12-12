@@ -417,7 +417,7 @@
 
   <div class="win-overlay" id="winOverlay">
     <div class="win-star-huge">★</div>
-    <div class="win-title">ŠAUNUOLĖ, ANDRĖJA!</div>
+    <div class="win-title">ŠAUNUOLIAI!</div>
     <div class="win-subtitle" id="winSubtitle">GAVAI 10 ŽVAIGŽDŽIŲ!</div>
     <button class="btn-again" id="btnAgain">ŽAISTI VĖL</button>
   </div>
@@ -527,36 +527,51 @@
           <line x1="32" y1="85" x2="52" y2="85" stroke="#1e1b4b" stroke-width="2"/>
         </svg>`,
 
-      // Vikšras (ilgis)
-      caterpillar: (scale) => `
-        <svg class="art-svg" width="${140 * scale}" height="${70 * scale}" viewBox="0 0 170 80">
-          <circle cx="28" cy="50" r="16" fill="#4ade80"/>
-          <circle cx="52" cy="46" r="16" fill="#22c55e"/>
-          <circle cx="76" cy="50" r="16" fill="#4ade80"/>
-          <circle cx="100" cy="46" r="16" fill="#22c55e"/>
-          <circle cx="124" cy="50" r="16" fill="#4ade80"/>
-          <circle cx="146" cy="40" r="18" fill="#86efac"/>
-          <!-- Akytės ir ragučiai -->
-          <circle cx="152" cy="36" r="3" fill="#0b0520"/>
-          <circle cx="153" cy="35" r="1" fill="#ffffff"/>
-          <path d="M148,24 Q142,10 136,12" stroke="#16a34a" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <circle cx="136" cy="12" r="3" fill="#fbbf24"/>
-          <path d="M154,24 Q158,10 164,12" stroke="#16a34a" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <circle cx="164" cy="12" r="3" fill="#fbbf24"/>
-          <path d="M148,48 Q154,54 160,48" stroke="#0b0520" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        </svg>`,
+      // Vikšras (ilgis) — skiriasi narelių skaičius, storis tas pats
+      caterpillar: (scale) => {
+        const segs = scale >= 1 ? 6 : 3;
+        const r = 15;
+        const step = 26;
+        const headX = 18 + (segs - 1) * step;
+        const vbW = headX + 36;
+        let body = '';
+        for (let i = 0; i < segs; i++) {
+          const cx = 18 + i * step;
+          const cy = 48 + (i % 2 === 0 ? 3 : -3);
+          const fill = i % 2 === 0 ? '#4ade80' : '#22c55e';
+          body += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
+        }
+        return `
+        <svg class="art-svg" width="${Math.round(vbW * 0.95)}" height="72" viewBox="0 0 ${vbW} 80">
+          ${body}
+          <circle cx="${headX + 8}" cy="38" r="17" fill="#86efac"/>
+          <circle cx="${headX + 14}" cy="34" r="3" fill="#0b0520"/>
+          <circle cx="${headX + 15}" cy="33" r="1" fill="#ffffff"/>
+          <path d="M${headX + 2},22 Q${headX - 6},8 ${headX - 12},10" stroke="#16a34a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="${headX - 12}" cy="10" r="3" fill="#fbbf24"/>
+          <path d="M${headX + 14},22 Q${headX + 20},8 ${headX + 26},10" stroke="#16a34a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="${headX + 26}" cy="10" r="3" fill="#fbbf24"/>
+          <path d="M${headX + 4},46 Q${headX + 12},52 ${headX + 20},46" stroke="#0b0520" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>`;
+      },
 
-      // Pieštukas (ilgis)
-      pencil: (scale) => `
-        <svg class="art-svg" width="${145 * scale}" height="${55 * scale}" viewBox="0 0 180 60">
-          <rect x="10" y="16" width="120" height="28" rx="4" fill="#fbbf24"/>
-          <line x1="10" y1="25" x2="130" y2="25" stroke="#f59e0b" stroke-width="3"/>
-          <line x1="10" y1="35" x2="130" y2="35" stroke="#d97706" stroke-width="3"/>
-          <polygon points="130,16 168,30 130,44" fill="#fed7aa"/>
-          <polygon points="154,25 168,30 154,35" fill="#475569"/>
-          <rect x="5" y="16" width="12" height="28" rx="3" fill="#fb7185"/>
-          <rect x="15" y="16" width="6" height="28" fill="#cbd5e1"/>
-        </svg>`,
+      // Pieštukas (ilgis) — skiriasi tik ilgis, storis tas pats
+      pencil: (scale) => {
+        const body = scale >= 1 ? 128 : 52;
+        const tip = 38;
+        const vbW = 18 + body + tip + 8;
+        const end = 14 + body;
+        return `
+        <svg class="art-svg" width="${Math.round(vbW * 0.95)}" height="56" viewBox="0 0 ${vbW} 60">
+          <rect x="8" y="16" width="${body}" height="28" rx="4" fill="#fbbf24"/>
+          <line x1="8" y1="25" x2="${end}" y2="25" stroke="#f59e0b" stroke-width="3"/>
+          <line x1="8" y1="35" x2="${end}" y2="35" stroke="#d97706" stroke-width="3"/>
+          <polygon points="${end},16 ${end + tip},30 ${end},44" fill="#fed7aa"/>
+          <polygon points="${end + tip - 16},25 ${end + tip},30 ${end + tip - 16},35" fill="#475569"/>
+          <rect x="4" y="16" width="12" height="28" rx="3" fill="#fb7185"/>
+          <rect x="14" y="16" width="6" height="28" fill="#cbd5e1"/>
+        </svg>`;
+      },
 
       // Drugelis (dydis)
       butterfly: (scale) => `
@@ -729,9 +744,9 @@
       const prompt = askMore ? topic.prompts.more : topic.prompts.less;
       promptTextEl.textContent = prompt;
 
-      // Sukurti objektų dydžius (1 : 1.75 proporcija)
-      const scaleBig = 1.35;
-      const scaleSmall = 0.77;
+      // Dydžių skirtumas aiškus akiai (ilgiui dar ryškesnis piešinyje)
+      const scaleBig = topic.category === 'length' ? 1.55 : 1.4;
+      const scaleSmall = topic.category === 'length' ? 0.55 : 0.72;
 
       const items = [
         { isBig: true, scale: scaleBig },

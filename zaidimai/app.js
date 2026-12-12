@@ -3806,7 +3806,7 @@
     { name: 'MEŠKA', emoji: '🐻', home: 'forest' },
     { name: 'VILKAS', emoji: '🐺', home: 'forest' },
     { name: 'ELNIAS', emoji: '🦌', home: 'forest' },
-    { name: 'PELIEDA', emoji: '🦉', home: 'forest' },
+    { name: 'PELĖDA', emoji: '🦉', home: 'forest' },
     { name: 'VOVERĖ', emoji: '🐿️', home: 'forest' },
     { name: 'ŽUVIS', emoji: '🐟', home: 'ocean' },
     { name: 'BANGINIS', emoji: '🐳', home: 'ocean' },
@@ -3819,7 +3819,7 @@
     { name: 'ARKLYS', emoji: '🐴', home: 'farm' },
     { name: 'AVIS', emoji: '🐑', home: 'farm' },
     { name: 'KIAULĖ', emoji: '🐷', home: 'farm' },
-    { name: 'ANTIS', emoji: '🦆', home: 'farm' },
+    { name: 'OŽKA', emoji: '🐐', home: 'farm' },
   ];
 
   function startHabitat() {
