@@ -14,6 +14,11 @@
       -webkit-user-select: none;
     }
 
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       background-color: #0b0520;
       color: #f4ecff;
@@ -23,7 +28,6 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
       touch-action: manipulation;
     }
 
@@ -45,24 +49,33 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 18px;
+      gap: 8px;
+      padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
       width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
     }
 
     .nav-link {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: #1b103c;
       border: 2px solid #3c2472;
       color: #f4ecff;
       text-decoration: none;
-      padding: 10px 16px;
+      padding: 10px 12px;
       border-radius: 999px;
-      font-size: 1rem;
-      letter-spacing: 0.05em;
+      font-size: clamp(0.78rem, 3.4vw, 1rem);
+      letter-spacing: 0.04em;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
       transition: transform 0.15s ease, background-color 0.15s ease;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 58%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .nav-link:active {
       transform: scale(0.95);
@@ -72,16 +85,17 @@
     .stars-counter {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: #1b103c;
       border: 2px solid #fbbf24;
       color: #fbbf24;
-      padding: 10px 18px;
+      padding: 10px 12px;
       border-radius: 999px;
-      font-size: 1.15rem;
+      font-size: clamp(0.95rem, 4vw, 1.15rem);
       letter-spacing: 0.05em;
       box-shadow: 0 0 16px rgba(251, 191, 36, 0.25);
       transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      flex: 0 0 auto;
     }
     .stars-counter.bounce {
       transform: scale(1.25);
@@ -95,10 +109,11 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 14px 18px 14px;
-      max-width: 680px;
+      padding: 6px max(10px, env(safe-area-inset-right)) 18px max(10px, env(safe-area-inset-left));
+      max-width: min(680px, 100%);
       margin: 0 auto;
       width: 100%;
+      box-sizing: border-box;
     }
 
     /* VITRINA SU 6 LIZDAIS */
@@ -114,10 +129,10 @@
 
     .showcase {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 8px;
       width: 100%;
-      max-width: 520px;
+      max-width: min(520px, 100%);
       transition: all 0.6s ease;
       position: relative;
     }
@@ -285,11 +300,12 @@
     /* KORTELĖS APAČIOJE */
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
       width: 100%;
-      max-width: 540px;
+      max-width: min(540px, 100%);
       margin-bottom: 8px;
+      box-sizing: border-box;
     }
 
     .card {
@@ -418,30 +434,47 @@
       }
     }
 
-    /* EKRANŲ PRITAIKYMAI */
-    @media (max-width: 420px) {
+    /* TELEFONAS — viskas telpa į plotį */
+    @media (max-width: 480px) {
       .showcase {
-        gap: 5px;
+        gap: 4px;
       }
       .slot {
         border-radius: 12px;
+        padding: 4px;
+      }
+      .card {
+        min-height: 112px;
+        padding: 10px 4px 8px;
+        border-radius: 18px;
       }
       .card-svg-wrap {
-        width: 58px;
-        height: 58px;
+        width: 52px;
+        height: 52px;
       }
       .card-title {
-        font-size: 0.8rem;
+        font-size: clamp(0.68rem, 3.1vw, 0.82rem);
+        letter-spacing: 0.02em;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
       }
       .prompt-main {
-        font-size: 1.5rem;
+        font-size: clamp(1.15rem, 5.5vw, 1.5rem);
+      }
+      .prompt-sub {
+        font-size: clamp(0.9rem, 3.8vw, 1.1rem);
       }
       .prompt-icon {
         width: 38px;
         height: 38px;
       }
       .cards-grid {
-        gap: 8px;
+        gap: 6px;
+      }
+      .prompt-box {
+        min-height: 96px;
+        margin: 4px 0;
       }
     }
   </style>
