@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Uršulės spinta</title>
+<title>URŠULĖS SPINTA</title>
 <style>
 :root{
   --pop:#FAF3E7; --pop2:#F2E7D8; --pop3:#EADDCB;
@@ -57,7 +57,7 @@ body::before{
 .vardas-mazas{
   font-family:Georgia,"Times New Roman",serif;font-style:italic;
   letter-spacing:.5px;font-size:13px;transform:rotate(-1.5deg);
-  color:var(--graf);
+  color:var(--graf);text-transform:uppercase;
   text-shadow:0 .7px 0 rgba(75,58,51,.18), 0 -.7px 0 rgba(75,58,51,.18);
 }
 .topright{display:flex;align-items:center;gap:8px;}
@@ -143,6 +143,7 @@ body::before{
   font-size:clamp(20px,4.2vh,34px);
   line-height:1.1;padding:2px 0 3px;cursor:pointer;
   color:var(--graf);
+  text-transform:uppercase;
   text-shadow:1px .7px 0 rgba(75,58,51,.18), -1px -.7px 0 rgba(75,58,51,.18), .6px -1px 0 rgba(75,58,51,.13);
   display:flex;gap:1px;
 }
@@ -155,6 +156,7 @@ body::before{
   background:var(--balta);border:1.8px solid var(--rausg);
   border-radius:22px 24px 21px 23px / 23px 21px 24px 22px;
   padding:5px 12px;font-size:12px;letter-spacing:.3px;
+  text-transform:uppercase;font-weight:700;
   opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
   z-index:8;white-space:nowrap;
 }
@@ -192,7 +194,7 @@ body::before{
 .cat-ico svg{width:100%;height:100%;display:block;}
 .cat:not(.on) .cat-ico{opacity:.7;}
 .cat.on .cat-ico{border-color:var(--raus);transform:translateY(-2px);}
-.cat-lbl{font-size:12px;letter-spacing:.3px;line-height:1;}
+.cat-lbl{font-size:12px;letter-spacing:.3px;line-height:1;text-transform:uppercase;font-weight:700;}
 .cat:focus-visible{outline:3px solid var(--rausg);outline-offset:1px;}
 .cat.on::after{
   content:'';position:absolute;bottom:1px;left:50%;transform:translateX(-50%);
@@ -253,6 +255,7 @@ body::before{
   background:var(--pop2);color:var(--graf);cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:8px;
   font:inherit;font-size:12px;letter-spacing:.3px;padding:0 8px;
+  text-transform:uppercase;font-weight:700;
   transition:background .15s, transform .18s cubic-bezier(.2,1.2,.3,1), opacity .3s;
   position:relative;
 }
@@ -306,16 +309,16 @@ body::before{
 .album-titles h1{
   margin:0;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;
   font-size:clamp(24px,4vh,36px);letter-spacing:.5px;transform:rotate(-1.5deg);
-  color:var(--graf);
+  color:var(--graf);text-transform:uppercase;
   text-shadow:1px .7px 0 rgba(75,58,51,.18), -1px -.7px 0 rgba(75,58,51,.18), .6px -1px 0 rgba(75,58,51,.13);
   line-height:1.1;
 }
-.album-sub{font-size:12px;letter-spacing:.3px;opacity:.85;padding-left:2px;}
+.album-sub{font-size:12px;letter-spacing:.3px;opacity:.85;padding-left:2px;text-transform:uppercase;font-weight:700;}
 .env{
   display:flex;align-items:center;gap:6px;
   border:1.8px solid var(--graf);border-radius:12px 14px 11px 13px / 13px 11px 14px 12px;
   background:var(--pop);padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;
-  color:var(--graf);height:44px;
+  color:var(--graf);height:44px;text-transform:uppercase;font-weight:700;
   transition:background .15s, transform .18s cubic-bezier(.2,1.2,.3,1);
 }
 .env svg{width:30px;height:30px;display:block;}
@@ -436,7 +439,7 @@ body::before{
   <header class="topbar">
     <div class="topleft">
       <a class="back-darzelis" href="/#meniu">← DARŽELIS</a>
-      <span class="vardas-mazas">Uršulė</span>
+      <span class="vardas-mazas">URŠULĖ</span>
     </div>
     <div class="topright">
       <button class="ikbtn" id="btnAlbumas" aria-label="Mano stiliai">
@@ -528,7 +531,7 @@ body::before{
             <circle cx="34" cy="19" r="1.8" fill="#4B3A33"/>
             <path d="M14,15 L14,13 L22,13 L22,15" fill="none" stroke="#4B3A33" stroke-width="1.8" stroke-linejoin="round"/>
           </svg>
-          <span>Išsaugoti stilių</span>
+          <span>IŠSAUGOTI STILIŲ</span>
         </button>
         <button class="bbtn" id="btnPodiumas">
           <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -538,7 +541,7 @@ body::before{
             <path d="M6,20 L14,22" stroke="rgba(75,58,51,.35)" stroke-width="2" stroke-linecap="round"/>
             <path d="M42,20 L34,22" stroke="rgba(75,58,51,.35)" stroke-width="2" stroke-linecap="round"/>
           </svg>
-          <span>Podiumas</span>
+          <span>PODIUMAS</span>
         </button>
       </div>
     </div>
@@ -549,7 +552,7 @@ body::before{
   <div class="album-inner">
     <div class="album-head">
       <div class="album-titles">
-        <h1>Mano stiliai</h1>
+        <h1>MANO STILIAI</h1>
         <div class="album-sub" id="albSub"></div>
       </div>
       <button class="env" id="btnEksportas" aria-label="Mama, išsaugok">
@@ -558,7 +561,7 @@ body::before{
           <path d="M5,12 L20,22 L35,11" fill="none" stroke="#4B3A33" stroke-width="2" stroke-linejoin="round"/>
           <path d="M5,12 L20,6 L35,11 L20,22 Z" fill="rgba(243,166,184,.55)" stroke="#4B3A33" stroke-width="0.8"/>
         </svg>
-        <span>Mama, išsaugok</span>
+        <span>MAMA, IŠSAUGOK</span>
       </button>
       <button class="album-close" id="btnUzdaryti" aria-label="Uždaryti">✕</button>
     </div>
@@ -652,10 +655,10 @@ const NUEMIMO_EILE = [
 ];
 
 const FONAI = [
-  {id:'kambarys',  pav:'Kambarys',  spalva:'#F5E7E0', detale:'#E7CFCB', padai:'#EEDCCB'},
-  {id:'sodas',     pav:'Sodas',     spalva:'#E3EEDC', detale:'#C6D8B8', padai:'#DCE8D0'},
-  {id:'paplūdimys',pav:'Paplūdimys',spalva:'#F2E3CC', detale:'#D9E9F3', padai:'#EDD9BE'},
-  {id:'lapas',     pav:'Lapas',     spalva:'#FCFCFA', detale:'#EDEDE8', padai:'#E8E8E4'}
+  {id:'kambarys',  pav:'KAMBARYS',  spalva:'#F5E7E0', detale:'#E7CFCB', padai:'#EEDCCB'},
+  {id:'sodas',     pav:'SODAS',     spalva:'#E3EEDC', detale:'#C6D8B8', padai:'#DCE8D0'},
+  {id:'paplūdimys',pav:'PAPLŪDIMYS',spalva:'#F2E3CC', detale:'#D9E9F3', padai:'#EDD9BE'},
+  {id:'lapas',     pav:'LAPAS',     spalva:'#FCFCFA', detale:'#EDEDE8', padai:'#E8E8E4'}
 ];
 
 const ZYMES = ['širdelė','gėlė','drugelis','lapas','lašas','letenėlė'];
@@ -663,14 +666,14 @@ const ZYMES = ['širdelė','gėlė','drugelis','lapas','lašas','letenėlė'];
 const HARAI = ['kasytės','ilgi','kuodas','dukuodukai','banguoti','trumpi'];
 
 const TEKSTAI = {
-  vardas:'Uršulė',
-  albumas:'Mano stiliai',
-  vokelis:'Mama, išsaugok',
-  nuimti:'Nuimti viską',
-  nustebink:'Nustebink mane',
-  saugoti:'Išsaugoti stilių',
-  podiumas:'Podiumas',
-  darVienas:'Dar vienas?'
+  vardas:'URŠULĖ',
+  albumas:'MANO STILIAI',
+  vokelis:'MAMA, IŠSAUGOK',
+  nuimti:'NUIMTI VISKĄ',
+  nustebink:'NUSTEBINK MANE',
+  saugoti:'IŠSAUGOTI STILIŲ',
+  podiumas:'PODIUMAS',
+  darVienas:'DAR VIENAS?'
 };
 
 const GARSAI = {
@@ -745,10 +748,10 @@ const $ = id => document.getElementById(id);
 function skaiciausGaline(n){
   const d = n % 100;
   const l = n % 10;
-  if(d >= 11 && d <= 19) return n + ' stilių';
-  if(l === 1) return n + ' stilius';
-  if(l >= 2 && l <= 9) return n + ' stiliai';
-  return n + ' stilių';
+  if(d >= 11 && d <= 19) return n + ' STILIŲ';
+  if(l === 1) return n + ' STILIUS';
+  if(l >= 2 && l <= 9) return n + ' STILIAI';
+  return n + ' STILIŲ';
 }
 
 function sviesinti(hex, k){
@@ -1947,7 +1950,7 @@ function parodytiBurbula(tekstas, ms){
   bubbleEl.classList.add('on');
   burbulasTimer = setTimeout(()=>{ bubbleEl.classList.remove('on'); }, ms || 3000);
 }
-function tekintas_saugus(t){ return String(t); }
+function tekintas_saugus(t){ return String(t).toLocaleUpperCase('lt-LT'); }
 
 let atsaukimoTimer = null;
 function parodytiAtsaukimoRodykle(){
@@ -2484,7 +2487,7 @@ function korteleSVG(k){
 
 function nupiesiLentyna(){
   const n = B.albumas.length;
-  $('albSub').textContent = n === 0 ? 'Tuščia lentyna' : skaiciausGaline(n);
+  $('albSub').textContent = n === 0 ? 'TUŠČIA LENTYNA' : skaiciausGaline(n);
   if(n === 0){
     cardsEl.innerHTML = `<div class="empty-card"><span class="q">?</span></div>`;
     return;
@@ -2803,7 +2806,7 @@ function ijungtiKlaviatura(){
   // Enter/Space jau veikia natūraliai per <button>
   dollName.setAttribute('tabindex','0');
   dollName.setAttribute('role','button');
-  dollName.setAttribute('aria-label','Uršulė');
+  dollName.setAttribute('aria-label','URŠULĖ');
   dollName.addEventListener('keydown', function(e){
     if(e.key === 'Enter' || e.key === ' '){
       e.preventDefault();
@@ -2817,7 +2820,7 @@ function ijungtiKlaviatura(){
    ============================================================ */
 function pirmaSekundes(arGrizimas){
   setTimeout(()=>{
-    parodytiBurbula(arGrizimas ? 'Vėl tu!' : 'Labas!', 3000);
+    parodytiBurbula(arGrizimas ? 'Sveika!' : 'Labas!', 3000);
     B.paskutinisApsilankymas = dabar();
     įrašytiPo(400);
   }, 400);
