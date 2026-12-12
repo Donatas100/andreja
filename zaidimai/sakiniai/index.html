@@ -111,13 +111,18 @@
   }
 
   .garden-wrap {
-    flex: 1; min-height: 140px; position: relative; border-radius: 24px; overflow: hidden;
+    flex: 1 1 auto; min-height: 0; position: relative; border-radius: 24px; overflow: hidden;
     background: #10072b; border: 2px solid rgba(192, 132, 252, 0.22);
     box-shadow: inset 0 0 40px rgba(11, 5, 32, 0.7);
     transition: flex 0.6s var(--ease), border-color 0.5s;
+    display: flex; align-items: center; justify-content: center;
   }
   .phase-done .garden-wrap { border-color: rgba(251, 191, 36, 0.4); }
-  .garden-svg { width: 100%; height: 100%; display: block; }
+  /* meet = visas sodas matomas (slice nupjaudavo kraštus telefone) */
+  .garden-svg {
+    width: 100%; height: 100%; display: block;
+    max-width: 100%; max-height: 100%;
+  }
   .twinkle { animation: twinkle 3.6s ease-in-out infinite; }
   @keyframes twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 
@@ -217,12 +222,17 @@
     transform: translate(-50%, -50%); filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.7));
   }
 
-  @media (max-width: 400px) {
-    .app { gap: 8px; }
+  @media (max-width: 480px) {
+    .app { gap: 6px; }
+    .sentence-bar { min-height: 0; }
     .word-btn { font-size: clamp(14px, 4.2vw, 22px); padding: 6px 8px; border-radius: 16px; }
     .banner-msg { font-size: clamp(18px, 5.2vw, 28px); }
-    .card { min-height: 88px; height: clamp(88px, 18vh, 130px); border-radius: 16px; }
+    /* mažesnės kortelės — daugiau vietos sodui */
+    .cards-wrap { max-height: 120px; gap: 5px; }
+    .card { min-height: 72px; height: clamp(72px, 14vh, 110px); border-radius: 14px; padding: 4px; }
+    .card svg { max-height: 96px; }
     .buds .bud { width: clamp(20px, 5vw, 28px); height: clamp(20px, 5vw, 28px); }
+    .garden-wrap { border-radius: 18px; min-height: 0; }
   }
 </style>
 </head>
@@ -237,7 +247,7 @@
   <section class="sentence-bar" id="sentenceBar"></section>
 
   <main class="garden-wrap">
-    <svg class="garden-svg" id="gardenSvg" viewBox="0 0 600 280" preserveAspectRatio="xMidYMid slice"></svg>
+    <svg class="garden-svg" id="gardenSvg" viewBox="0 0 600 280" preserveAspectRatio="xMidYMid meet"></svg>
   </main>
 
   <section class="cards-wrap" id="cardsWrap"></section>
