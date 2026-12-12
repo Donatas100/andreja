@@ -126,8 +126,12 @@ body.thirds .veil{background:
   width:var(--field,400px);height:var(--field,400px);
   transform:translate(-50%,-50%);pointer-events:none;
 }
-.orbit-rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:5}
-.orbit-rings ellipse{fill:none;stroke:rgba(216,180,254,.55);stroke-width:.5;stroke-dasharray:1.1 1.5;vector-effect:non-scaling-stroke}
+.orbit-rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:15}
+/* punktyriniai ratai pašalinti — lieka tik erdvėlaiviai */
+.orbit-rings .hub-ship{filter:drop-shadow(0 0 1.2px rgba(186,230,253,.9))}
+@media (prefers-reduced-motion:reduce){
+  .orbit-rings .hub-ship{display:none}
+}
 
 .worlds-back{position:absolute;inset:0;pointer-events:none;z-index:8}
 .worlds-front{position:absolute;inset:0;pointer-events:none;z-index:28}
@@ -1322,11 +1326,74 @@ function layout(){
 }
 
 function drawOrbitRings(){
+  // Punktyrinių ratų nebėra — SVG naudojam erdvėlaiviams tarp planetų
+  ensureHubShips();
+}
+
+const HUB_SHIP_COLORS=[
+  {hull:'#e8f4ff', wing:'#a5b4fc', glow:'#67e8f9', flame:'#fbbf24'},
+  {hull:'#fff1f2', wing:'#f9a8d4', glow:'#f472b6', flame:'#fb7185'},
+  {hull:'#ecfdf5', wing:'#6ee7b7', glow:'#34d399', flame:'#a3e635'},
+  {hull:'#fffbeb', wing:'#fcd34d', glow:'#fbbf24', flame:'#fb923c'},
+  {hull:'#ede9fe', wing:'#c4b5fd', glow:'#a78bfa', flame:'#e879f9'}
+];
+let hubFleet=[];
+
+function ensureHubShips(){
+  if(!orbitRings) return;
+  if(S.reduced){
+    orbitRings.innerHTML='';
+    hubFleet=[];
+    return;
+  }
+  if(orbitRings.querySelector('.hub-ship') && hubFleet.length) return;
+  const n=3;
   let html='';
-  S.rings.forEach((r)=>{
-    html+='<ellipse cx="50" cy="50" rx="'+(r.rx*100).toFixed(2)+'" ry="'+(r.ry*100).toFixed(2)+'"/>';
-  });
+  for(let i=0;i<n;i++){
+    const c=HUB_SHIP_COLORS[i%HUB_SHIP_COLORS.length];
+    html+=
+      '<g class="hub-ship" data-i="'+i+'" opacity=".95">'+
+        '<g transform="scale(0.38)">'+
+          '<ellipse cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
+          '<path d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
+          '<path d="M-4,-2.2 L7,0 L-4,2.2 Z" fill="'+c.hull+'" stroke="rgba(255,255,255,.55)" stroke-width=".45"/>'+
+          '<circle cx="4.2" cy="0" r="1.1" fill="#fff" opacity=".9"/>'+
+          '<path d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="'+c.flame+'" opacity=".7"/>'+
+        '</g>'+
+      '</g>';
+  }
   orbitRings.innerHTML=html;
+  hubFleet=[...orbitRings.querySelectorAll('.hub-ship')].map((el,i)=>({
+    el,
+    phase: (i/n)*Math.PI*2 + 0.4,
+    // skirtingas greitis / orbita — skraido „tarp“ planetų juostų
+    speed: 0.55 + i*0.22,
+    ring: i % Math.max(1, (S.rings&&S.rings.length)||1),
+    dir: i%2===0 ? 1 : -1
+  }));
+}
+
+/** Erdvėlaiviai skraido elipsėmis tarp planetų (be matomų ratų) */
+function placeHubShips(){
+  if(!hubFleet.length || !S.rings || !S.rings.length) return;
+  hubFleet.forEach((s,i)=>{
+    const ri = s.ring % S.rings.length;
+    const r = S.rings[ri] || {rx:.32, ry:.28};
+    // šiek tiek tarp gretimų orbitų
+    const mix = S.rings[(ri+1)%S.rings.length] || r;
+    const rx = (r.rx*0.55 + mix.rx*0.45);
+    const ry = (r.ry*0.55 + mix.ry*0.45);
+    const a = (S.orbitAngle * s.speed + s.phase) * s.dir;
+    const x = 50 + Math.cos(a) * rx * 100;
+    const y = 50 + Math.sin(a) * ry * 100;
+    // tangentė pagal elipsę + kryptį
+    const tx = -Math.sin(a) * rx * s.dir;
+    const ty =  Math.cos(a) * ry * s.dir;
+    const ang = Math.atan2(ty, tx) * 180 / Math.PI;
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(ang)) return;
+    s.el.setAttribute('transform',
+      'translate('+x.toFixed(2)+','+y.toFixed(2)+') rotate('+ang.toFixed(1)+')');
+  });
 }
 
 function buildWorlds(){
@@ -1406,6 +1473,7 @@ function placeWorlds(){
     w.el.style.filter='brightness('+bright.toFixed(3)+') drop-shadow(0 0 '+(4+depth*6).toFixed(0)+'px rgba(255,255,255,'+(0.04+depth*0.12).toFixed(2)+'))';
     w.el.style.pointerEvents = op < 0.08 ? 'none' : 'auto';
   });
+  placeHubShips();
 }
 
 function stepOrbit(dt){
