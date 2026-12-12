@@ -238,18 +238,28 @@ body.thirds .veil{background:
 }
 .pearl-thread path.thread-core{
   fill:none;
-  stroke:#f3e7d4;
-  stroke-width:1.35;
+  stroke:rgba(214,228,255,.55);
+  stroke-width:1.25;
   stroke-linecap:round;stroke-linejoin:round;
-  stroke-dasharray:2.2 5.5;
-  opacity:.72;
+  stroke-dasharray:2.5 6.5;
+  opacity:.8;
 }
 .pearl-thread path.thread-halo{
   fill:none;
-  stroke:rgba(255,248,236,.35);
-  stroke-width:4.5;
+  stroke:rgba(167,139,250,.16);
+  stroke-width:5;
   stroke-linecap:round;stroke-linejoin:round;
-  opacity:.55;
+  opacity:.7;
+}
+.pearl-thread .lane-ship{
+  filter:drop-shadow(0 0 3px rgba(186,230,253,.85));
+}
+.pearl-thread .lane-ship .hull{fill:#e8f4ff;stroke:rgba(125,211,252,.9);stroke-width:.6}
+.pearl-thread .lane-ship .wing{fill:#a5b4fc;opacity:.9}
+.pearl-thread .lane-ship .glow{fill:#67e8f9;opacity:.55}
+.pearl-thread .lane-ship .flame{fill:#fbbf24;opacity:.8}
+@media (prefers-reduced-motion:reduce){
+  .pearl-thread .lane-ship{display:none}
 }
 .mplanet{
   position:relative;
@@ -1754,7 +1764,7 @@ function layoutPearlField(field){
   drawPearlThread(field);
 }
 
-/** Šviesus voretinis siūlas tarp karoliukų (ažūrinis brūkšniuotas nėrinys) */
+/** Takai tarp planetų-karoliukų + maži erdvėlaiviai palei juos */
 function drawPearlThread(field){
   if(!field) return;
   let svg=field.querySelector('svg.pearl-thread');
@@ -1776,7 +1786,6 @@ function drawPearlThread(field){
   svg.setAttribute('width', String(fw));
   svg.setAttribute('height', String(fh));
 
-  // Karoliuko disko centrai lauko koordinatėse
   const pts=nodes.map((el)=>{
     const disc=el.querySelector('.mp-disc')||el;
     const r=disc.getBoundingClientRect();
@@ -1786,7 +1795,6 @@ function drawPearlThread(field){
     };
   });
 
-  // „Vėrinys“: rūšiuojam pagal Y, tada X — siūlas eina pro visus
   const order=pts.map((p,i)=>({p,i})).sort((a,b)=>{
     const dy=a.p.y-b.p.y;
     if(Math.abs(dy)>28) return dy;
@@ -1800,20 +1808,18 @@ function drawPearlThread(field){
       ' Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+b.x.toFixed(1)+','+b.y.toFixed(1);
   }
 
-  let d='';
+  const segs=[];
   for(let i=0;i<order.length-1;i++){
     const a=order[i].p, b=order[i+1].p;
     const wig=((i%2)?1:-1)*(10+((i*7)%9));
-    d+=curvePath(a,b,wig)+' ';
+    segs.push(curvePath(a,b,wig));
   }
-  // keli papildomi „ažūriniai“ tilteliai tarp artimų kaimynų (ne tik eilės)
   const used=new Set();
   for(let i=0;i<pts.length;i++){
     let best=-1, bestD=72;
     for(let j=i+1;j<pts.length;j++){
       const key=i+','+j;
       if(used.has(key)) continue;
-      // ar jau sujungti eilėje?
       const oi=order.findIndex(o=>o.i===i);
       const oj=order.findIndex(o=>o.i===j);
       if(Math.abs(oi-oj)===1) continue;
@@ -1822,13 +1828,65 @@ function drawPearlThread(field){
     }
     if(best>=0){
       used.add(i+','+best);
-      d+=curvePath(pts[i], pts[best], ((i%2)?-8:8))+' ';
+      segs.push(curvePath(pts[i], pts[best], ((i%2)?-8:8)));
     }
   }
 
-  svg.innerHTML=
-    '<path class="thread-halo" d="'+d.trim()+'"/>'+
-    '<path class="thread-core" d="'+d.trim()+'"/>';
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 3–5 laivai skirtingais takais
+  const shipCount=Math.min(5, Math.max(2, Math.floor(segs.length/3)));
+  const shipIdx=[];
+  for(let s=0;s<shipCount;s++){
+    shipIdx.push(Math.floor((s*segs.length)/shipCount) % segs.length);
+  }
+  // unikaliau
+  const uniq=[...new Set(shipIdx)];
+  while(uniq.length<shipCount && uniq.length<segs.length){
+    const n=Math.floor(Math.random()*segs.length);
+    if(!uniq.includes(n)) uniq.push(n);
+  }
+
+  const SHIP_COLORS=[
+    {hull:'#e8f4ff', wing:'#a5b4fc', glow:'#67e8f9'},
+    {hull:'#fff1f2', wing:'#f9a8d4', glow:'#f472b6'},
+    {hull:'#ecfdf5', wing:'#6ee7b7', glow:'#34d399'},
+    {hull:'#fffbeb', wing:'#fcd34d', glow:'#fbbf24'},
+    {hull:'#ede9fe', wing:'#c4b5fd', glow:'#a78bfa'}
+  ];
+
+  function shipGroup(pathId, i){
+    const c=SHIP_COLORS[i % SHIP_COLORS.length];
+    const dur=(7.5 + (i*1.7)%5).toFixed(1);
+    const delay=(i*1.3).toFixed(1);
+    const rev=i%2===1;
+    // mažas erdvėlaivis (nosis į +x; rotate=auto orientuoja pagal taką)
+    return (
+      '<g class="lane-ship" opacity=".95">'+
+        '<animateMotion dur="'+dur+'s" begin="'+delay+'s" repeatCount="indefinite" rotate="auto"'+
+          (rev?' keyPoints="1;0" keyTimes="0;1" calcMode="linear"':'')+'>'+
+          '<mpath href="#'+pathId+'" xlink:href="#'+pathId+'"/>'+
+        '</animateMotion>'+
+        '<ellipse class="glow" cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
+        '<path class="wing" d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
+        '<path class="hull" d="M-4,-2.2 L7,0 L-4,2.2 Z" fill="'+c.hull+'" stroke="rgba(255,255,255,.55)" stroke-width=".45"/>'+
+        '<circle cx="4.2" cy="0" r="1.1" fill="#fff" opacity=".9"/>'+
+        '<path class="flame" d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="#fbbf24" opacity=".75">'+
+          '<animate attributeName="opacity" values=".35;.85;.35" dur="0.45s" repeatCount="indefinite"/>'+
+        '</path>'+
+      '</g>'
+    );
+  }
+
+  let html='';
+  segs.forEach((d,i)=>{
+    const id='lane-'+i;
+    html+='<path class="thread-halo" d="'+d+'" fill="none"/>';
+    html+='<path id="'+id+'" class="thread-core" d="'+d+'" fill="none"/>';
+  });
+  if(!reduce){
+    uniq.forEach((si,k)=>{ html+=shipGroup('lane-'+si, k); });
+  }
+  svg.innerHTML=html;
 }
 
 function buildMenu(){
