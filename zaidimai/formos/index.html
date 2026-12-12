@@ -685,12 +685,10 @@
       const taikinys = likusios[Math.floor(Math.random() * likusios.length)];
       state.ieskomaId = taikinys.id;
 
-      // Atnaujiname vitrinos lizdų paryškinimą
+      // Nespollerinam atsakymo vitrinoje — vaikas skaito klausimą, ne kopijuoja apibraižytą lizdą
       FORMOS.forEach(f => {
         const slot = document.getElementById(`slot-${f.id}`);
-        if (slot) {
-          slot.classList.toggle('active', f.id === taikinys.id);
-        }
+        if (slot) slot.classList.remove('active');
       });
 
       // Atnaujiname centrinį tekstą
