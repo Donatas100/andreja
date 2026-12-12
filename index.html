@@ -234,10 +234,11 @@ body.thirds .veil{background:
 /* Takai tarp karoliukų-planetų + maži erdvėlaiviai */
 .pearl-thread{
   position:absolute;inset:0;width:100%;height:100%;
-  pointer-events:none;z-index:0;overflow:visible;
+  pointer-events:none;z-index:0;
+  overflow:hidden; /* neleidžiam „milžiniškų“ SVG trikampių išlįsti */
 }
 .pearl-thread path.thread-core{
-  fill:none;
+  fill:none !important;
   stroke:rgba(214,228,255,.55);
   stroke-width:1.25;
   stroke-linecap:round;stroke-linejoin:round;
@@ -245,7 +246,7 @@ body.thirds .veil{background:
   opacity:.8;
 }
 .pearl-thread path.thread-halo{
-  fill:none;
+  fill:none !important;
   stroke:rgba(167,139,250,.16);
   stroke-width:5;
   stroke-linecap:round;stroke-linejoin:round;
@@ -260,6 +261,11 @@ body.thirds .veil{background:
 .pearl-thread .lane-ship .flame{fill:#fbbf24;opacity:.8}
 @media (prefers-reduced-motion:reduce){
   .pearl-thread .lane-ship{display:none}
+}
+/* Telefone: mažiau animacijų = mažiau lago */
+@media (max-width:720px), (pointer:coarse){
+  .mp-disc{will-change:auto}
+  .pearl-thread .lane-ship{filter:none}
 }
 .mplanet{
   position:relative;
@@ -1788,20 +1794,30 @@ function drawPearlThread(field){
     return;
   }
   const fr=field.getBoundingClientRect();
-  const fw=Math.max(field.scrollWidth, field.clientWidth, 1);
-  const fh=Math.max(field.scrollHeight, field.clientHeight, 1);
-  svg.setAttribute('viewBox','0 0 '+fw+' '+fh);
-  svg.setAttribute('width', String(fw));
-  svg.setAttribute('height', String(fh));
+  const fw=Math.max(field.clientWidth||0, field.scrollWidth||0, 0);
+  const fh=Math.max(field.clientHeight||0, field.scrollHeight||0, 0);
+  // Be dydžio piešti NEGALIMA — viewBox ~1×1 + pixel koordinatės = milžiniški trikampiai + lagas
+  if(fw<80 || fh<80 || !Number.isFinite(fw) || !Number.isFinite(fh)){
+    svg.innerHTML='';
+    return;
+  }
+  svg.setAttribute('viewBox','0 0 '+fw.toFixed(1)+' '+fh.toFixed(1));
+  svg.setAttribute('width','100%');
+  svg.setAttribute('height','100%');
+  svg.setAttribute('preserveAspectRatio','none');
 
   const pts=nodes.map((el)=>{
     const disc=el.querySelector('.mp-disc')||el;
     const r=disc.getBoundingClientRect();
-    return {
-      x:(r.left+r.right)/2 - fr.left + field.scrollLeft,
-      y:(r.top+r.bottom)/2 - fr.top + field.scrollTop
-    };
-  });
+    const x=(r.left+r.right)/2 - fr.left + field.scrollLeft;
+    const y=(r.top+r.bottom)/2 - fr.top + field.scrollTop;
+    return {x,y};
+  }).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>-40&&p.y>-40&&p.x<fw+40&&p.y<fh+40);
+
+  if(pts.length<2){
+    svg.innerHTML='';
+    return;
+  }
 
   const order=pts.map((p,i)=>({p,i})).sort((a,b)=>{
     const dy=a.p.y-b.p.y;
@@ -1810,8 +1826,11 @@ function drawPearlThread(field){
   });
 
   function curvePath(a,b,wiggle){
+    const dist=Math.hypot(b.x-a.x,b.y-a.y);
+    if(!Number.isFinite(dist) || dist<8) return null;
     const mx=(a.x+b.x)/2 + wiggle;
-    const my=(a.y+b.y)/2 - Math.min(28, Math.hypot(b.x-a.x,b.y-a.y)*0.18);
+    const my=(a.y+b.y)/2 - Math.min(28, dist*0.18);
+    if(!Number.isFinite(mx)||!Number.isFinite(my)) return null;
     return 'M'+a.x.toFixed(1)+','+a.y.toFixed(1)+
       ' Q'+mx.toFixed(1)+','+my.toFixed(1)+' '+b.x.toFixed(1)+','+b.y.toFixed(1);
   }
@@ -1820,7 +1839,8 @@ function drawPearlThread(field){
   for(let i=0;i<order.length-1;i++){
     const a=order[i].p, b=order[i+1].p;
     const wig=((i%2)?1:-1)*(10+((i*7)%9));
-    segs.push(curvePath(a,b,wig));
+    const d=curvePath(a,b,wig);
+    if(d) segs.push(d);
   }
   const used=new Set();
   for(let i=0;i<pts.length;i++){
@@ -1836,22 +1856,23 @@ function drawPearlThread(field){
     }
     if(best>=0){
       used.add(i+','+best);
-      segs.push(curvePath(pts[i], pts[best], ((i%2)?-8:8)));
+      const d=curvePath(pts[i], pts[best], ((i%2)?-8:8));
+      if(d) segs.push(d);
     }
+  }
+  if(!segs.length){
+    svg.innerHTML='';
+    return;
   }
 
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 3–5 laivai skirtingais takais
-  const shipCount=Math.min(5, Math.max(2, Math.floor(segs.length/3)));
-  const shipIdx=[];
-  for(let s=0;s<shipCount;s++){
-    shipIdx.push(Math.floor((s*segs.length)/shipCount) % segs.length);
-  }
-  // unikaliau
-  const uniq=[...new Set(shipIdx)];
-  while(uniq.length<shipCount && uniq.length<segs.length){
-    const n=Math.floor(Math.random()*segs.length);
-    if(!uniq.includes(n)) uniq.push(n);
+  const mobile=window.matchMedia('(max-width:720px), (pointer:coarse)').matches;
+  // Telefone max 2 laivai — mažiau lago
+  const shipCount=reduce?0: Math.min(mobile?2:4, Math.max(1, Math.floor(segs.length/4)));
+  const uniq=[];
+  for(let s=0;s<shipCount && s<segs.length;s++){
+    const idx=Math.floor((s*segs.length)/Math.max(1,shipCount)) % segs.length;
+    if(!uniq.includes(idx)) uniq.push(idx);
   }
 
   const SHIP_COLORS=[
@@ -1862,24 +1883,19 @@ function drawPearlThread(field){
     {hull:'#ede9fe', wing:'#c4b5fd', glow:'#a78bfa', flame:'#e879f9'},
     {hull:'#ecfeff', wing:'#22d3ee', glow:'#67e8f9', flame:'#38bdf8'},
     {hull:'#fff7ed', wing:'#fb923c', glow:'#fdba74', flame:'#f97316'},
-    {hull:'#f0fdf4', wing:'#4ade80', glow:'#86efac', flame:'#facc15'},
-    {hull:'#fdf2f8', wing:'#e879f9', glow:'#f0abfc', flame:'#f472b6'},
-    {hull:'#eff6ff', wing:'#60a5fa', glow:'#93c5fd', flame:'#38bdf8'}
+    {hull:'#f0fdf4', wing:'#4ade80', glow:'#86efac', flame:'#facc15'}
   ];
 
   function shipGroup(laneIdx, i){
     const c=SHIP_COLORS[i % SHIP_COLORS.length];
-    // ~30% didesni; orientaciją nustato JS pagal skrydžio kryptį (ne kelio tangentę)
     return (
-      '<g class="lane-ship" data-lane="'+laneIdx+'" data-ship="'+i+'" opacity=".95">'+
+      '<g class="lane-ship" data-lane="'+laneIdx+'" opacity="0">'+
         '<g transform="scale(1.3)">'+
-          '<ellipse class="glow" cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
-          '<path class="wing" d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
-          '<path class="hull" d="M-4,-2.2 L7,0 L-4,2.2 Z" fill="'+c.hull+'" stroke="rgba(255,255,255,.55)" stroke-width=".45"/>'+
+          '<ellipse cx="-1" cy="0" rx="5" ry="3" fill="'+c.glow+'" opacity=".4"/>'+
+          '<path d="M-2,-5 L6,0 L-2,5 Z" fill="'+c.wing+'"/>'+
+          '<path d="M-4,-2.2 L7,0 L-4,2.2 Z" fill="'+c.hull+'" stroke="rgba(255,255,255,.55)" stroke-width=".45"/>'+
           '<circle cx="4.2" cy="0" r="1.1" fill="#fff" opacity=".9"/>'+
-          '<path class="flame" d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="'+c.flame+'" opacity=".75">'+
-            '<animate attributeName="opacity" values=".35;.85;.35" dur="0.45s" repeatCount="indefinite"/>'+
-          '</path>'+
+          '<path d="M-4,-1.2 L-8,0 L-4,1.2 Z" fill="'+c.flame+'" opacity=".7"/>'+
         '</g>'+
       '</g>'
     );
@@ -1891,11 +1907,9 @@ function drawPearlThread(field){
     html+='<path class="thread-halo" d="'+d+'" fill="none"/>';
     html+='<path id="'+id+'" class="thread-core" d="'+d+'" fill="none"/>';
   });
-  if(!reduce){
-    uniq.forEach((si,k)=>{ html+=shipGroup(si, k); });
-  }
+  uniq.forEach((si,k)=>{ html+=shipGroup(si, k); });
   svg.innerHTML=html;
-  if(!reduce) startPearlShips(svg);
+  if(uniq.length) startPearlShips(svg);
 }
 
 /** Erdvėlaiviai: nosys į skrydžio pusę (pirmyn ir atgal) */
@@ -1904,34 +1918,47 @@ function startPearlShips(svg){
   const fleet=[...svg.querySelectorAll('.lane-ship')].map((el,i)=>{
     const lane=el.getAttribute('data-lane');
     const path=svg.querySelector('#lane-'+lane);
+    let len=0;
+    try{ len=path?path.getTotalLength():0; }catch(_){ len=0; }
     return {
       el,
       path,
+      len,
       t: (i*0.17)%1,
       dir: (i%2===0)?1:-1,
-      // ~vienas kelias per 8–14 s
-      speed: 0.000055 + (i%5)*0.000012
+      speed: 0.00005 + (i%3)*0.00001
     };
-  }).filter(s=>s.path);
+  }).filter(s=>s.path && s.len>8 && Number.isFinite(s.len));
+  if(!fleet.length) return;
+
   let last=performance.now();
+  let frame=0;
   function tick(now){
     if(gen!==pearlShipGen) return;
-    const dt=Math.min(48, now-last);
+    pearlShipRaf=requestAnimationFrame(tick);
+    if(document.hidden) return;
+    // ~30fps — mažiau lago telefone
+    frame++;
+    if(frame%2) return;
+    const dt=Math.min(64, now-last);
     last=now;
     fleet.forEach((s)=>{
-      const len=s.path.getTotalLength();
-      if(!len) return;
       s.t+=s.dir*s.speed*dt;
       if(s.t>=1){ s.t=1; s.dir=-1; }
       if(s.t<=0){ s.t=0; s.dir=1; }
-      const u=s.t*len;
-      const a=s.path.getPointAtLength(u);
-      // kampas pagal JUDĖJIMO kryptį, ne kelio „pirmyn“
-      const look=s.path.getPointAtLength(Math.max(0, Math.min(len, u+s.dir*Math.max(2, len*0.012))));
+      const u=s.t*s.len;
+      let a, look;
+      try{
+        a=s.path.getPointAtLength(u);
+        look=s.path.getPointAtLength(Math.max(0, Math.min(s.len, u+s.dir*Math.max(2, s.len*0.012))));
+      }catch(_){ return; }
+      if(!a || !look || !Number.isFinite(a.x) || !Number.isFinite(a.y)) return;
+      if(a.x<-80||a.y<-80||a.x>4000||a.y>8000) return;
       const ang=Math.atan2(look.y-a.y, look.x-a.x)*180/Math.PI;
-      s.el.setAttribute('transform','translate('+a.x.toFixed(2)+','+a.y.toFixed(2)+') rotate('+ang.toFixed(2)+')');
+      if(!Number.isFinite(ang)) return;
+      s.el.setAttribute('opacity','0.95');
+      s.el.setAttribute('transform','translate('+a.x.toFixed(1)+','+a.y.toFixed(1)+') rotate('+ang.toFixed(1)+')');
     });
-    pearlShipRaf=requestAnimationFrame(tick);
   }
   pearlShipRaf=requestAnimationFrame(tick);
 }
@@ -1988,8 +2015,11 @@ function buildMenu(){
 
   requestAnimationFrame(()=>{
     layoutPearlField(field);
-    setTimeout(()=>{ layoutPearlField(field); drawPearlThread(field); }, 140);
-    setTimeout(()=>drawPearlThread(field), 420);
+    // Vienas perpiešimas po layout (ne 3× — buvo lago + klaidingas viewBox)
+    setTimeout(()=>{
+      layoutPearlField(field);
+      drawPearlThread(field);
+    }, 180);
   });
   if(!buildMenu._boundResize){
     buildMenu._boundResize=true;
