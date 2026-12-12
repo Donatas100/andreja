@@ -16,17 +16,19 @@
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{
-    margin:0;padding:0;height:100%;
+    margin:0;padding:0;min-height:100%;
     background:radial-gradient(ellipse at 70% 20%, #1a0e35 0%, #0b0520 55%, #060312 100%);
     color:var(--fg);
     font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    overflow:hidden;
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
     touch-action:manipulation;
   }
   body{
     display:flex;flex-direction:column;
-    height:100dvh;height:100vh;
-    padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom)) 14px;
+    min-height:100dvh;min-height:100vh;
+    padding:max(10px,env(safe-area-inset-top)) 14px 0 14px;
   }
 
   /* TOP BAR */
@@ -60,31 +62,34 @@
 
   /* STAGE */
   .stage{
-    flex:1 1 auto;
+    flex:0 0 auto;
     display:flex;align-items:center;justify-content:center;
-    min-height:0;
+    min-height:240px;
+    height:min(48vh,420px);
     padding:6px 0;
     position:relative;
   }
   .scene-wrap{position:relative;width:100%;max-width:900px;height:100%;display:flex;align-items:center;justify-content:center;}
   svg#scene{width:100%;height:100%;display:block;max-height:100%;}
 
-  /* BUTTONS */
+  /* BUTTONS — extra bottom padding so browser chrome does not cover them */
   .btn-row{
     flex:0 0 auto;
-    display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;
-    padding-top:8px;
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;
+    padding-top:10px;
+    padding-bottom:max(88px, calc(env(safe-area-inset-bottom) + 72px));
   }
   .btn{
     appearance:none;border:0;cursor:pointer;
-    min-height:96px;
+    min-height:88px;
     border-radius:22px;
     font-family:inherit;
     font-weight:900;
-    letter-spacing:2px;
-    font-size:clamp(26px,7vw,34px);
+    letter-spacing:1px;
+    font-size:clamp(13px,3.4vw,20px);
     color:#0b0520;
     display:flex;align-items:center;justify-content:center;
+    text-align:center;padding:8px 4px;line-height:1.15;
     transition:transform .16s ease, box-shadow .2s ease, filter .2s ease;
     position:relative;
     overflow:hidden;
@@ -96,8 +101,8 @@
     transition:box-shadow .25s;
     pointer-events:none;
   }
-  .btn[data-label="STOP"]{background:linear-gradient(180deg,#ff9db0,#fb7185);}
-  .btn[data-label="LAUK"]{background:linear-gradient(180deg,#ffd77a,#fbbf24);}
+  .btn[data-label="STOVĖTI"]{background:linear-gradient(180deg,#ff9db0,#fb7185);}
+  .btn[data-label="APSIDAIRYK"]{background:linear-gradient(180deg,#ffd77a,#fbbf24);}
   .btn[data-label="EIK"]{background:linear-gradient(180deg,#8ff0ab,#4ade80);}
   .btn:active{transform:scale(.95);}
   .btn.flash::after{box-shadow:inset 0 0 0 4px #fff3c4, 0 0 26px 6px rgba(251,191,36,.55);}
@@ -110,22 +115,22 @@
 
   /* star drop */
   .star-fly{
-    position:absolute;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));
+    position:fixed;right:18px;bottom:calc(14px + env(safe-area-inset-bottom));
     font-size:34px;pointer-events:none;z-index:30;
     filter:drop-shadow(0 0 10px rgba(251,191,36,.8));
     animation:none;
   }
 
-  /* hint text */
   .hint{
-    text-align:center;font-size:clamp(13px,3vw,16px);
-    color:rgba(244,236,255,.55);
+    text-align:center;font-size:clamp(12px,3vw,15px);
+    color:rgba(244,236,255,.7);
     letter-spacing:1px;font-weight:700;
-    padding-top:6px;height:0;overflow:visible;
+    padding:4px 8px 0;min-height:1.2em;
   }
 
   @media (max-height:640px){
-    .btn{min-height:80px;font-size:clamp(22px,6.5vw,30px);}
+    .btn{min-height:76px;font-size:clamp(12px,3.2vw,18px);}
+    .stage{height:min(42vh,360px);min-height:200px;}
   }
 </style>
 </head>
@@ -142,9 +147,11 @@
   </div>
 </div>
 
+<p class="hint" id="hint"></p>
+
 <div class="btn-row" id="btnRow">
-  <button class="btn" data-label="STOP">STOP</button>
-  <button class="btn" data-label="LAUK">LAUK</button>
+  <button class="btn" data-label="STOVĖTI">STOVĖTI</button>
+  <button class="btn" data-label="APSIDAIRYK">APSIDAIRYK</button>
   <button class="btn" data-label="EIK">EIK</button>
 </div>
 
@@ -155,33 +162,51 @@
   "use strict";
 
   /* ============ PRIVALOMA LOGIKA ============ */
+  // STOVĖTI — raudona / važiuojanti mašina
+  // APSIDAIRYK — geltona / prieš einant žalia
+  // EIK — žalia ir kelias saugus (po apsidairymo; mašina stovi arba jos nėra)
   window.SVIESOFORAS_RULES = {
-    "RAUDONA": "STOP",
-    "GELTONA": "LAUK",
+    "RAUDONA": "STOVĖTI",
+    "GELTONA": "APSIDAIRYK",
     "ZALIA": "EIK",
-    "MASINA": "STOP"
+    "MASINA_VAZIUOJA": "STOVĖTI"
   };
 
   const RULES = window.SVIESOFORAS_RULES;
 
   /* ============ DUOMENYS ============ */
-  // Situacijų eilė: kiekviena situacija turi signalą ir ar yra mašinos
+  // car: none | moving | stopped
   const ORDER = [
-    {sig:"RAUDONA", car:false},
-    {sig:"GELTONA", car:false},
-    {sig:"ZALIA",   car:false},
-    {sig:"ZALIA",   car:true},
-    {sig:"GELTONA", car:true},
-    {sig:"RAUDONA", car:false}
+    {sig:"RAUDONA", car:"none"},
+    {sig:"GELTONA", car:"none"},
+    {sig:"ZALIA",   car:"moving"},
+    {sig:"ZALIA",   car:"stopped"},
+    {sig:"ZALIA",   car:"none"},
+    {sig:"RAUDONA", car:"moving"}
   ];
 
-  // Teisingo atsakymo raktas priklauso nuo to, ar yra mašina
   function correctKey(sit){
-    if(sit.car) return RULES["MASINA"]; // STOP
-    return RULES[sit.sig];
+    if(sit.car === "moving") return RULES["MASINA_VAZIUOJA"];
+    if(sit.sig === "RAUDONA") return RULES["RAUDONA"];
+    if(sit.sig === "GELTONA") return RULES["GELTONA"];
+    // Žalia: pirmiausia apsidairyk, tada eik (jei mašina stovi arba jos nėra)
+    if(sit.sig === "ZALIA"){
+      if(!S.looked) return "APSIDAIRYK";
+      return RULES["ZALIA"];
+    }
+    return "STOVĖTI";
   }
 
-  const BTNS = ["STOP","LAUK","EIK"];
+  function hintFor(sit){
+    if(sit.car === "moving") return "MAŠINA VAŽIUOJA — STOVĖK";
+    if(sit.sig === "RAUDONA") return "RAUDONA — STOVĖK";
+    if(sit.sig === "GELTONA") return "GELTONA — APSIDAIRYK";
+    if(sit.sig === "ZALIA" && !S.looked) return "ŽALIA — PIRMIAUSIA APSIDAIRYK";
+    if(sit.car === "stopped") return "MAŠINA STOVI — GALIMA EITI";
+    return "KELIAS LAISVAS — EIK";
+  }
+
+  const BTNS = ["STOVĖTI","APSIDAIRYK","EIK"];
   const REFLECT = {RAUDONA:180, GELTONA:120, ZALIA:70};
 
   /* ============ BŪSENA ============ */
@@ -192,7 +217,9 @@
     busy: false,
     greeted: false,
     blossoms: 0,
-    carOn: false
+    carMode: "none", // none | moving | stopped
+    looked: false,
+    carRaf: 0
   };
 
   const STORAGE_KEY = "andrejai-stars";
@@ -202,6 +229,7 @@
   const btnRow = document.getElementById('btnRow');
   const starCountEl = document.getElementById('starCount');
   const starFly = document.getElementById('starFly');
+  const hintEl = document.getElementById('hint');
 
   /* ============ WEB AUDIO ============ */
   let audioCtx = null;
@@ -474,67 +502,39 @@
   }
 
   /* ============ CAR ============ */
-  function showCar(visible){
-    S.carOn = visible;
-    if(visible){
-      gfx.car.setAttribute("opacity", 1);
-      // position car on right side of crosswalk, facing left
-      gfx.car.setAttribute("transform", "translate(620,430)");
-    } else {
-      // if car was visible, animate it passing, then leave shadow
-      if(S.carOn && !visible){} // handled in nextSituation driving
-    }
+  function stopCarLoop(){
+    if(S.carRaf){ cancelAnimationFrame(S.carRaf); S.carRaf = 0; }
   }
 
-  // Drive car across (only when safe: green, no car situation -> transition)
-  // This is called when moving FROM a ZALIA+car situation TO something else? 
-  // Spec: "juda perėja tik kai žalia ir jos nėra – judesys įrodo, kad kelias laisvas"
-  // So: when car was visible (parked) and we move to a new situation where car is NOT shown,
-  // OR when we go from car:true to car:false at a green? 
-  // Simplest: whenever transitioning FROM a car:false ZALIA situation, no car to drive.
-  // According to plan: "MAŠINOS judesys: ... juda perėja tik kai žalia ir jos nėra"
-  // That means: at the moment we PRESS correct on a green-without-car situation, the car drives across AFTER we leave? 
-  // Re-reading: "Po mašinos judesio ant asfalto lieka šiltas ratų šešėlis"
-  // The ZALIA+car situation: car is PARKED. When we move forward to GELTONA+car, car drifts away? 
-  // The spec says: "MAŠINA sustingusi prie raudonos/geltonos; juda perėja tik kai žalia ir jos nėra"
-  // So: car appears frozen at red/yellow with car; when going to a green-no-car situation, car passes.
-  // Interpretation: transitions to a "ZALIA, car:false" state trigger a drive-by.
-
-  function driveCarAway(){
-    // animate car passing across (right to left across crosswalk)
-    const startX = 620;
-    const endX = 60;
-    const dur = 850;
-    const t0 = performance.now();
+  function setCarMode(mode){
+    stopCarLoop();
+    S.carMode = mode;
+    if(!gfx.car) return;
+    if(mode === "none"){
+      gfx.car.setAttribute("opacity", 0);
+      return;
+    }
     gfx.car.setAttribute("opacity", 1);
-    gfx.car.setAttribute("transform", "translate("+startX+",430)");
-    gfx.carShadow.setAttribute("opacity", 0); // shadow under car while moving is subtler
-    function step(now){
-      const p = Math.min(1, (now-t0)/dur);
-      // ease in-out
-      const e = p<0.5 ? 2*p*p : 1-Math.pow(-2*p+2,2)/2;
-      const x = startX + (endX-startX)*e;
-      gfx.car.setAttribute("transform", "translate("+x+",430)");
-      if(p<1){
-        requestAnimationFrame(step);
-      }else{
-        // fade car out
-        gfx.car.setAttribute("opacity", 0);
-        // leave wheel shadow on asphalt, slowly fading
-        leaveWheelShadow(endX+0+34); // rear wheel position
-        S.carOn = false;
-      }
+    if(mode === "stopped"){
+      // Sustojusi prie perėjos — galima eiti (po apsidairymo)
+      gfx.car.setAttribute("transform", "translate(560,430)");
+      return;
     }
-    requestAnimationFrame(step);
-  }
-
-  function leaveWheelShadow(x){
-    const shadow = el("ellipse",{cx:x,cy:432,rx:26,ry:5,fill:"#000","fill-opacity":0.35,filter:"url(#softBlur)"});
-    svg.appendChild(shadow);
-    // fade over ~2s
-    shadow.style.transition = "opacity 2s ease";
-    requestAnimationFrame(()=>{ shadow.style.opacity = "0"; });
-    setTimeout(()=>{ if(shadow.parentNode) shadow.parentNode.removeChild(shadow); }, 2400);
+    // Važiuojanti — teisingas atsakymas STOVĖTI
+    const y = 430;
+    const left = 80, right = 720;
+    let t0 = performance.now();
+    function tick(now){
+      if(S.carMode !== "moving") return;
+      const cycle = 3200;
+      const p = ((now - t0) % cycle) / cycle;
+      // pirmyn–atgal per gatvę
+      const ping = p < 0.5 ? p * 2 : (1 - p) * 2;
+      const x = right + (left - right) * ping;
+      gfx.car.setAttribute("transform", "translate("+x+","+y+")");
+      S.carRaf = requestAnimationFrame(tick);
+    }
+    S.carRaf = requestAnimationFrame(tick);
   }
 
   /* ============ CROSSWALK GLOW ============ */
@@ -676,6 +676,17 @@
     requestAnimationFrame(step);
   }
 
+  /* ============ LOOK AROUND (žalia → prieš EIK) ============ */
+  function lookAroundPulse(){
+    // trumpas „apsidairyk“ vizualas — perėja šiek tiek sušvinta
+    setCrosswalkSafe(true);
+    if(gfx.reflect){
+      const fo = gfx.reflect.getAttribute("fill-opacity") || "0.25";
+      gfx.reflect.setAttribute("fill-opacity", "0.55");
+      setTimeout(()=>{ gfx.reflect.setAttribute("fill-opacity", fo); }, 500);
+    }
+  }
+
   /* ============ ANSWER ============ */
   function answer(label){
     if(S.busy) return;
@@ -684,86 +695,72 @@
     const correct = correctKey(sit);
     const btn = btnRow.querySelector('[data-label="'+label+'"]');
     if(label === correct){
-      correctHandler(btn);
+      // Žalia: pirmiausia APSIDAIRYK — lieka ta pati situacija, tada EIK
+      if(sit.sig === "ZALIA" && sit.car !== "moving" && label === "APSIDAIRYK" && !S.looked){
+        lookedHandler(btn, sit);
+      } else {
+        correctHandler(btn);
+      }
     } else {
       wrongHandler(btn);
     }
   }
 
-  function correctHandler(btn){
-    // visual on button
+  function rewardFlash(btn){
     btn.classList.add("flash","was-correct");
     tone(880, 0.08);
-    // star
     S.stars++;
     saveStars();
     dropStar();
-    // in a row
     S.inArow++;
-    if(S.inArow > 0 && S.inArow % 5 === 0){
-      growBlossom();
-    }
-    // lock
+    if(S.inArow > 0 && S.inArow % 5 === 0) growBlossom();
+  }
+
+  function lookedHandler(btn, sit){
+    S.busy = true;
+    rewardFlash(btn);
+    S.looked = true;
+    lookAroundPulse();
+    if(hintEl) hintEl.textContent = hintFor(sit);
+    setTimeout(()=>{
+      btn.classList.remove("flash","was-correct");
+      S.busy = false;
+      btnRow.classList.remove("dim");
+    }, 500);
+  }
+
+  function correctHandler(btn){
+    rewardFlash(btn);
     S.busy = true;
     btnRow.classList.add("dim");
     setTimeout(()=>{
-      btn.classList.remove("flash");
-      // fade buttons back
-      btn.classList.remove("was-correct");
+      btn.classList.remove("flash","was-correct");
       nextSituation();
     }, 600);
   }
 
   function wrongHandler(btn){
-    // gentle bounce + dull tone, nothing changes
     btn.classList.add("wrong-shake");
     tone(220, 0.12);
     blinkLamp();
     setTimeout(()=>{ btn.classList.remove("wrong-shake"); }, 340);
-    // no state change, no busy
   }
 
   /* ============ NEXT SITUATION ============ */
   function nextSituation(){
     S.idx = (S.idx + 1) % ORDER.length;
     const sit = ORDER[S.idx];
+    S.looked = false;
 
-    // Determine car state
-    const hasCar = sit.car;
-
-    // If we are entering a green-without-car situation, the road becomes definitively safe (car drives away if present previously?)
-    // Actually spec: car moves only when green and it is not there.
-    // So when entering a ZALIA, car:false situation, IF a car was parked before, it drives away.
-    // But per ORDER: the ZALIA (car:false) comes BEFORE ZALIA+car. So no parked car before. 
-    // However, we might have a parked car from GELTONA+car before cycling to RAUDONA. At RAUDONA car is false, so car should be gone.
-    // Simplest rule: show car only if sit.car is true. If sit.car is false and previously car was shown, drive away.
-    const wasCar = S.carOn;
     setSignal(sit.sig);
-    // Crosswalk safe when green and no car
-    const isSafe = (sit.sig === "ZALIA" && !hasCar);
+    setCarMode(sit.car || "none");
+
+    // Perėja saugiai šviečia tik kai žalia, kelias aiškus ir jau apsidairyta
+    const isSafe = (sit.sig === "ZALIA" && sit.car !== "moving" && S.looked);
     setCrosswalkSafe(isSafe);
 
-    // If we're entering a green-no-car and a car was previously parked, drive it away.
-    // Also if the previous situation had a car and current doesn't (any non-car), hide it.
-    if(hasCar){
-      // show parked car
-      gfx.car.setAttribute("opacity", 1);
-      gfx.car.setAttribute("transform", "translate(620,430)");
-      S.carOn = true;
-    } else {
-      if(wasCar && sit.sig === "ZALIA"){
-        // car was parked and now gone - let it drive away only when road is green and clear
-        gfx.car.setAttribute("opacity", 1);
-        gfx.car.setAttribute("transform", "translate(620,430)");
-        S.carOn = false;
-        driveCarAway();
-      } else {
-        gfx.car.setAttribute("opacity", 0);
-        S.carOn = false;
-      }
-    }
+    if(hintEl) hintEl.textContent = hintFor(sit);
 
-    // unlock buttons
     S.busy = false;
     btnRow.classList.remove("dim");
     btnRow.querySelectorAll('.btn').forEach(b=>{
