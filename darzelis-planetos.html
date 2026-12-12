@@ -1764,6 +1764,13 @@ function layoutPearlField(field){
   drawPearlThread(field);
 }
 
+let pearlShipRaf=0;
+let pearlShipGen=0;
+function stopPearlShips(){
+  pearlShipGen++;
+  if(pearlShipRaf){ cancelAnimationFrame(pearlShipRaf); pearlShipRaf=0; }
+}
+
 /** Takai tarp planetų-karoliukų + maži erdvėlaiviai palei juos */
 function drawPearlThread(field){
   if(!field) return;
