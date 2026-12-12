@@ -1,0 +1,2763 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#040806">
+<meta name="description" content="ANDRĖJOS LANGAS — užsakymas parodytas kelias sekundes, tada stato iš atminties. PAGALBA vėl parodo užsakymą. Klaida nieko neatima.">
+<title>LEGO · Andrėjos darželis</title>
+
+<style>
+  /* ============================================================
+     APVALKALAS — tik tiek, kiek reikia tikriems komponentams
+     Komponentai patys stato visą kambarį, langą, kortelę ir padėklą.
+     Čia: ekrano rėmai, saugios zonos, lietimo taikiniai, fokusas.
+     ============================================================ */
+
+  html {
+    height:100%;
+    background:#040806;
+  }
+
+  body {
+    margin:0;
+    height:100%;
+    background:#040806;
+    overflow:hidden;
+    overscroll-behavior:none;
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+  }
+
+  /* Žaidimas visada užima visą matomą plotą, be slinkimo.
+     Saugios zonos (įpjova, apatinė juosta) atimamos iš rėmo,
+     todėl padėklas niekada nelenda po adreso juosta ar įpjova. */
+  #genesis-root {
+    position:fixed;
+    top:0; right:0; bottom:0; left:0;
+    width:auto;
+    height:auto;
+    overflow:hidden;
+    background:#040806;
+    touch-action:manipulation;
+    color:#dfae76;
+  }
+
+  @supports (top: env(safe-area-inset-top)) {
+    #genesis-root {
+      top:env(safe-area-inset-top, 0px);
+      right:env(safe-area-inset-right, 0px);
+      bottom:env(safe-area-inset-bottom, 0px);
+      left:env(safe-area-inset-left, 0px);
+    }
+  }
+
+  /* Fokuso žymė ten, kur komponentas jos nepaliko.
+     Visur kitur fokusas jau yra varinis. */
+  #genesis-root .vl-cell:focus-visible {
+    outline:2px solid rgba(223,174,118,.85);
+    outline-offset:-2px;
+  }
+  #genesis-root .vl-star:focus-visible {
+    outline:2px solid rgba(223,174,118,.85);
+    outline-offset:2px;
+    border-radius:50%;
+  }
+  #genesis-root .vl-snd:focus-visible {
+    outline:2px solid rgba(223,174,118,.85);
+    outline-offset:2px;
+    border-radius:50%;
+  }
+
+  /* Garsiakalbio ženklas vizualiai lieka mažas,
+     bet pirštui jo zona išauga iki patogios. */
+  #genesis-root .vl-snd { position:relative; }
+  #genesis-root .vl-snd::before {
+    content:"";
+    position:absolute;
+    inset:-11px;
+    border-radius:50%;
+  }
+
+  /* Žvaigždė taip pat priima bakstelėjimą kiek plačiau,
+     kad mažame telefone nereikėtų taikyti į centrą. */
+  #genesis-root .vl-star::after {
+    content:"";
+    position:absolute;
+    inset:-8px;
+    border-radius:50%;
+  }
+
+  /* Sumažintas judėjimas: apvalkalas nieko neprideda,
+     komponentas pats sutrumpina skrydžius ir linijas. */
+  @media (prefers-reduced-motion: reduce) {
+    #genesis-root { scroll-behavior:auto; }
+  }
+</style>
+
+<script>
+  /* ============================================================
+     APVALKALO SAUGIKLIS
+     Grafikos komponentas turi savo atsarginį paleidimą, kuris ieško
+     elemento #root. Kai tikrasis žaidimas jau įrengtas #genesis-root
+     ir dirba su mechanikų komponentu, tas paleidimas praleidžiamas,
+     kad lange neliktų antro, supaprastinto žaidimo.
+     Jei tikrojo žaidimo niekas nepaleido, atsarginis režimas veikia
+     toliau ir puslapis vis tiek gyvas.
+     ============================================================ */
+  (function () {
+    'use strict';
+    var doc = document;
+
+    function irengta() {
+      var r = doc.getElementById('genesis-root');
+      return !!(r && r.classList && r.classList.contains('vl-root'));
+    }
+
+    var add = doc.addEventListener;
+
+    try {
+      doc.addEventListener = function (type, fn, opts) {
+        if (type === 'DOMContentLoaded' && typeof fn === 'function' && fn.name === 'boot') {
+          var wrapped = function (ev) {
+            setTimeout(function () {
+              if (irengta()) return;
+              try { fn(ev); } catch (e) {}
+            }, 80);
+          };
+          return add.call(doc, type, wrapped, opts);
+        }
+        return add.call(doc, type, fn, opts);
+      };
+    } catch (e) {}
+
+    function nurimti() {
+      var alt = doc.getElementById('root');
+      var real = doc.getElementById('genesis-root');
+      if (alt && alt !== real && irengta()) {
+        alt.style.display = 'none';
+        alt.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    setTimeout(nurimti, 320);
+    setTimeout(nurimti, 900);
+    setTimeout(nurimti, 1800);
+    add.call(doc, 'DOMContentLoaded', nurimti);
+    add.call(doc, 'load', nurimti);
+  })();
+</script>
+</head>
+
+<body>
+  <main id="genesis-root" aria-label="LEGO"></main>
+  <script>
+/* ============================================================
+   ŠVIESOS RAIDĖS — Andrėjos langas
+   GenesisArt komponentas (vienas failas, be išorinių resursų)
+
+   SĄSAJA
+   ------
+   window.GenesisArt = {
+     mount(root, emit)  -> { render, destroy }   // pastato DOM prieš pirmą render
+     render(state)                              // vienintelis tiesos šaltinis
+     previewState()                             // reprezentatyvi demo būsena
+   }
+
+     emit(action, payload) — komponentas praneša apie vaiko veiksmą:
+     'select'       {id}              plyta paimta iš padėklo
+     'place'        {c,e}             bakstelėtas statymo langelis (c,e 0..2)
+     'complete'     {code,letter}     modelis baigtas (paleidžiamas baigimo epizodas)
+     'done'         {}                baigimo epizodas pasibaigė -> prašoma naujo modelio
+     'star'         {index}           bakstelėta žvaigždė arkoje
+     'memory-close' {}                uždarytas prisiminimas
+     'sound'        {on}              garso perjungimas
+     'zara'         {}                bakstelėta senoji žara
+     'help'         {}                prašo vėl parodyti užsakymą
+
+   state laukai:
+     model  {id, name, bricks:[{c,e,color}], drawing:[svg keliai 0..1]}
+     placed [{c,e,color}]        įdėtos dabartinio modelio plytos
+     tray   [{id, color}]        plytos padėkle (reikiamos + klaidingos)
+     hand   <id|null>            vienu metu tik viena plyta
+     stars  [{code, letter, x, y}]  x,y 0..1 viršutinėje arkoje
+     zara   {letters:[...]}|null     senoji žara
+     warmth 0..1                 kambario šiluma (niekada nekrenta)
+     sound  bool
+     phase  'peek' | 'play' | 'memory'
+     memory {code, letter, name}|null
+     hint   string|null          trumpa eilutė po kortele
+     intro  bool                 rodyti ANDRĖJOS LANGAS
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------------- 1. DUOMENYS ---------------- */
+
+  var SPALVOS = {
+    gin: { v: 'GINTARAS', baze: '#d9a04a', svyt: '#f7c874', gili: '#9c6b26', rastas: 'taskai',  tembras: 'sine',     sviesumas: 0.43 },
+    zar: { v: 'ŽARIJA',   baze: '#cf5c34', svyt: '#e8815a', gili: '#8b3a1c', rastas: 'dryziai', tembras: 'triangle', sviesumas: 0.22 },
+    jur: { v: 'JŪRA',     baze: '#2f7f9c', svyt: '#54aec7', gili: '#1c5470', rastas: 'bangos',  tembras: 'sine',     sviesumas: 0.18 },
+    zal: { v: 'ŽALIAS',   baze: '#4c9a63', svyt: '#74c48a', gili: '#2e6643', rastas: 'kryziai', tembras: 'triangle', sviesumas: 0.24 },
+    kob: { v: 'KOBALTAS', baze: '#3d59b0', svyt: '#6580d9', gili: '#253a75', rastas: 'vert',    tembras: 'square',   sviesumas: 0.11 },
+    vio: { v: 'VIOLETAS', baze: '#8455b4', svyt: '#a97cd4', gili: '#57307a', rastas: 'ziedai',  tembras: 'sine',     sviesumas: 0.15 }
+  };
+
+  var RASTO_KODAS = {
+    taskai:  '<circle cx="6" cy="6" r="2.2" fill="#fff"/><circle cx="18" cy="18" r="2.2" fill="#fff"/>',
+    dryziai: '<path d="M-4 8 L28 -4" stroke="#fff" stroke-width="2.4"/><path d="M-4 20 L28 8" stroke="#fff" stroke-width="2.4"/>',
+    bangos:  '<path d="M0 12 q6 -7 12 0 t12 0" fill="none" stroke="#fff" stroke-width="2.2"/>',
+    kryziai: '<path d="M9 4 v10 M4 9 h10" stroke="#fff" stroke-width="2.4" fill="none"/>',
+    vert:    '<path d="M12 0 v24" stroke="#fff" stroke-width="2.2"/>',
+    ziedai:  '<circle cx="12" cy="12" r="3.4" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="7.6" fill="none" stroke="#fff" stroke-width="2"/>'
+  };
+
+  /* 18 modelių. pl: [c,e,paletesIndeksas]; p: piešinio keliai (0..1 statymo plote) */
+  var MODELIAI = [
+    { id:'lempa', v:'LEMPA', pl:[[1,0,0],[1,1,1],[1,2,0]], pal:['gin','zar'],
+      p:['M .50 .02 L .50 .14','M .32 .30 Q .50 .10 .68 .30','M .36 .46 Q .50 .62 .64 .46','M .18 .66 Q .50 .88 .82 .66'] },
+    { id:'medis', v:'MEDIS', pl:[[1,0,0],[0,1,0],[2,1,0],[1,2,1]], pal:['zal','zar'],
+      p:['M .50 .84 L .50 .20','M .50 .84 L .36 .94','M .50 .84 L .64 .94','M .22 .34 Q .50 .06 .78 .34','M .50 .46 L .30 .36','M .50 .46 L .70 .36'] },
+    { id:'paukstis', v:'PAUKŠTIS', pl:[[0,0,0],[1,0,1],[2,0,0],[1,1,1]], pal:['zal','jur'],
+      p:['M .34 .30 L .14 .36','M .34 .46 Q .50 .20 .66 .46','M .72 .40 L .92 .28','M .72 .50 L .92 .56','M .42 .66 L .38 .80','M .58 .66 L .62 .80'] },
+    { id:'kate', v:'KATĖ', pl:[[0,0,0],[2,0,0],[1,1,1],[0,2,1],[2,2,1]], pal:['gin','zar'],
+      p:['M .42 .16 L .34 .02','M .58 .16 L .66 .02','M .28 .34 L .10 .30','M .28 .42 L .10 .42','M .28 .50 L .10 .54','M .72 .74 Q .94 .58 .88 .34'] },
+    { id:'gele', v:'GĖLĖ', pl:[[1,0,0],[0,1,1],[1,1,2],[2,1,1],[1,2,1]], pal:['gin','vio','zal'],
+      p:['M .50 .58 L .50 .94','M .32 .32 Q .50 .02 .68 .32','M .50 .40 Q .70 .40 .70 .52','M .50 .70 Q .66 .66 .72 .52'] },
+    { id:'valtis', v:'VALTIS', pl:[[0,1,0],[1,1,1],[2,1,0],[0,2,1],[2,2,1]], pal:['jur','gin'],
+      p:['M .12 .72 Q .50 .92 .88 .72','M .50 .72 L .50 .14','M .54 .20 L .78 .58 L .54 .58','M .46 .24 L .24 .58 L .46 .58'] },
+    { id:'zibintas', v:'ŽIBINTAS', pl:[[1,0,0],[0,1,0],[1,1,1],[2,1,0],[1,2,0]], pal:['gin','vio'],
+      p:['M .34 .18 Q .50 .02 .66 .18','M .32 .24 L .32 .54 M .68 .24 L .68 .54 M .32 .24 L .68 .24 M .32 .54 L .68 .54','M .50 .44 Q .43 .34 .50 .26 Q .57 .34 .50 .44','M .76 .34 L .90 .24','M .24 .34 L .10 .24'] },
+    { id:'kepure', v:'KEPURĖ', pl:[[1,0,0],[0,1,0],[1,1,1],[2,1,0],[1,2,1]], pal:['gin','jur','vio'],
+      p:['M .10 .56 L .90 .56','M .28 .56 Q .50 .08 .72 .56','M .28 .44 L .72 .44','M .50 .08 L .50 .02'] },
+    { id:'suo', v:'ŠUO', pl:[[0,0,0],[1,0,1],[1,1,0],[2,1,2],[1,2,0]], pal:['gin','zar','kob'],
+      p:['M .32 .32 Q .50 .12 .68 .32','M .32 .32 L .14 .38','M .58 .22 L .54 .06','M .72 .54 Q .90 .44 .86 .22','M .36 .72 L .34 .90','M .62 .72 L .64 .90'] },
+    { id:'debesys', v:'DEBESIS', pl:[[0,0,0],[1,0,1],[0,1,1],[1,1,0],[2,1,1]], pal:['gin','jur'],
+      p:['M .12 .58 Q .16 .34 .34 .38','M .34 .38 Q .44 .14 .62 .24','M .62 .24 Q .86 .28 .88 .58','M .12 .58 L .88 .58'] },
+    { id:'vartai', v:'VARTAI', pl:[[1,0,0],[0,1,1],[1,1,2],[2,1,1],[1,2,0]], pal:['gin','zar','kob'],
+      p:['M .18 .50 A .32 .32 0 1 1 .82 .50 A .32 .32 0 1 1 .18 .50','M .50 .50 L .50 .26','M .50 .50 L .68 .58'] },
+    { id:'kede', v:'KĖDĖ', pl:[[0,0,0],[2,0,0],[0,1,1],[2,1,1],[1,2,0]], pal:['gin','zar'],
+      p:['M .20 .52 L .80 .52','M .22 .18 L .78 .18','M .30 .18 L .30 .52','M .70 .18 L .70 .52','M .50 .52 L .50 .90'] },
+    { id:'tiltas', v:'TILTAS', pl:[[0,1,0],[1,1,1],[2,1,0],[0,2,1],[1,2,0],[2,2,1]], pal:['gin','zar'],
+      p:['M .08 .60 Q .50 .08 .92 .60','M .08 .60 L .92 .60','M .04 .74 Q .20 .68 .36 .74','M .64 .74 Q .80 .68 .96 .74'] },
+    { id:'malunas', v:'MALŪNAS', pl:[[1,0,1],[0,1,0],[1,1,2],[2,1,0],[1,2,1],[2,2,2]], pal:['zar','gin','kob'],
+      p:['M .50 .50 L .28 .20','M .50 .50 L .72 .20','M .50 .50 L .28 .80','M .50 .50 L .72 .80','M .44 .50 A .06 .06 0 1 1 .56 .50 A .06 .06 0 1 1 .44 .50'] },
+    { id:'pukas', v:'PUKAS', pl:[[1,0,0],[0,1,1],[2,1,1],[0,2,2],[1,2,0],[2,2,2]], pal:['gin','vio','zal'],
+      p:['M .50 .58 L .50 .94','M .50 .24 L .34 .10','M .50 .24 L .66 .10','M .50 .24 L .30 .26','M .50 .24 L .70 .26','M .50 .24 L .42 .06','M .50 .24 L .58 .06'] },
+    { id:'namas', v:'NAMAS', pl:[[0,0,1],[1,0,0],[2,0,1],[0,1,0],[1,1,1],[2,1,0]], pal:['zar','gin'],
+      p:['M .10 .34 L .50 .12 L .90 .34','M .18 .34 L .18 .74 L .82 .74 L .82 .34','M .42 .74 L .42 .58 Q .50 .50 .58 .58 L .58 .74'] },
+    { id:'raketa', v:'RAKETA', pl:[[1,0,0],[0,1,2],[1,1,1],[2,1,2],[0,2,0],[2,2,1]], pal:['gin','zar','kob'],
+      p:['M .50 .06 L .34 .28','M .50 .06 L .66 .28','M .36 .30 L .36 .78','M .64 .30 L .64 .78','M .36 .52 L .18 .72','M .64 .52 L .82 .72','M .42 .80 L .50 .96','M .58 .80 L .50 .96'] },
+    { id:'laivas', v:'LAIVAS', pl:[[0,0,1],[1,0,0],[2,0,1],[0,1,0],[1,1,1],[2,1,0]], pal:['jur','zal'],
+      p:['M .12 .62 Q .50 .86 .88 .62','M .50 .62 L .50 .12','M .46 .18 L .20 .58 L .46 .58','M .54 .18 L .80 .58 L .54 .58'] }
+  ];
+
+  var K = {
+    juodas: 1200, siulas: 1000,
+    skrydis: 250, atsokimas: 90, atsokimasAtgal: 220,
+    prisiminimas: 6000, dvigubas: 80, maxGarso: 0.22,
+    laikymas: 1500, tyla: 12000,
+    peek: 3800
+  };
+
+  var EIL_NATA = [587.33, 523.25, 440.00, 392.00, 329.63]; /* D5 C5 A4 G4 E4 (eilutė 0..4) */
+
+  /* ---------------- 2. PAGALBINĖS ---------------- */
+
+  function clamp(a, b, c) { return Math.max(a, Math.min(c, b)); }
+  function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+
+  function hex2rgb(h) {
+    h = h.replace('#', '');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function mix(a, b, t) {
+    var A = hex2rgb(a), B = hex2rgb(b);
+    return 'rgb(' + A.map(function (v, i) { return Math.round(v + (B[i] - v) * t); }).join(',') + ')';
+  }
+  function hash(s) {
+    var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function kelintinis(n) {
+    var w = ['pirma', 'antra', 'trečia', 'ketvirta', 'penkta'];
+    return w[n] || ('eilė ' + n);
+  }
+
+  var PAT_CACHE = {};
+  function patUrl(id) {
+    if (PAT_CACHE[id]) return PAT_CACHE[id];
+    var inner = RASTO_KODAS[id] || '';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' + inner + '</svg>';
+    PAT_CACHE[id] = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    return PAT_CACHE[id];
+  }
+
+  function spalva(id) { return SPALVOS[id] || SPALVOS.gin; }
+
+  /* ---------------- 3. BŪSENA (tik pristatymo, ne žaidimo) ---------------- */
+
+  var G = {
+    root: null, emit: function () {}, api: null,
+    S: null, prev: null,
+    built: false,
+    dim: { winW: 300, frame: 12, archH: 126, brick: 48, cols: 3, trayW: 300, trayH: 110 },
+    els: {}, cells: [], cardCells: [], brickEls: [],
+    timers: [], introOff: false, lastHint: null,
+    ending: false, endingFor: null,
+    lastStarN: 0,
+    ac: null,
+    memOpen: false,
+    busy: false
+  };
+
+  function later(ms, fn) {
+    var id = setTimeout(fn, ms);
+    G.timers.push(id);
+    return id;
+  }
+  function clearTimers() {
+    for (var i = 0; i < G.timers.length; i++) clearTimeout(G.timers[i]);
+    G.timers = [];
+  }
+
+  /* ---------------- 4. GARSAS ---------------- */
+
+  function audio() {
+    if (!G.ac) {
+      try { G.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    }
+    if (G.ac.state === 'suspended') { try { G.ac.resume(); } catch (e) {} }
+    return G.ac;
+  }
+  function nati(f, dur, vol, type) {
+    if (!G.S || !G.S.sound) return;
+    var ac = audio(); if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = (type || 'sine').replace('sineDetune', 'sine').replace('triangleLow', 'triangle').replace('squareFilt', 'square').replace('sineHigh', 'sine');
+    o.frequency.value = f;
+    var t = ac.currentTime, v = Math.min(K.maxGarso, Math.max(0.001, vol));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function paemimoNata() { nati(1560, 0.07, 0.08, 'sine'); }
+  function idejimoNata(eilute, cid) {
+    var f = EIL_NATA[clamp(0, eilute, 4)];
+    var t = spalva(cid).tembras;
+    nati(f, 0.38, 0.11, t);
+    nati(f * 2, 0.2, 0.03, t);
+  }
+  function klaidosNata() {
+    nati(92, 0.17, 0.10, 'sine');
+  }
+  function demesNata() { nati(880, 0.1, 0.028, 'sine'); }
+  function zvaigzdesNata() { nati(1760, 0.9, 0.06, 'sine'); nati(2637, 0.6, 0.03, 'sine'); }
+  function akordas(modelis) {
+    if (!G.S || !G.S.sound) return;
+    var seen = {};
+    var i = 0;
+    modelis.bricks.forEach(function (b) {
+      if (seen[b.color]) return; seen[b.color] = 1;
+      var sp = spalva(b.color);
+      later(60 * i, function () { nati(440 * Math.pow(2, (i % 5) / 5), 0.9, 0.045, sp.tembras); });
+      i++;
+    });
+  }
+
+  /* ---------------- 5. CSS ---------------- */
+
+  var GRAIN = 'url("data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3"/></filter><rect width="140" height="140" filter="url(#n)" opacity="0.5"/></svg>'
+  ) + '")';
+
+  var CSS = [
+    '.vl-root{',
+    '  --copper:#b5854f; --copper-l:#dfae76; --copper-d:#7d5732;',
+    '  --wood:#241811; --wood-l:#3b271b; --wood-e:#6a4a33;',
+    '  --glass:#141d19; --frost:#182420; --light:#ffe7c2;',
+    '  position:relative; width:100%; height:100%; overflow:hidden;',
+    '  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;',
+    '  background:radial-gradient(ellipse 78% 62% at 50% 56%, var(--room-in,#0c1310) 0%, var(--room-out,#040806) 74%);',
+    '  color:var(--copper-l);',
+    '  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;',
+    '  -webkit-tap-highlight-color:transparent; user-select:none; cursor:default;',
+    '}',
+    '.vl-root *,.vl-root *::before,.vl-root *::after{box-sizing:border-box;}',
+    '.vl-root::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:' + GRAIN + ';background-size:140px 140px;opacity:.045;mix-blend-mode:overlay;}',
+    '.vl-root.vl-dark{opacity:0;}',
+    '.vl-root{transition:opacity .55s ease-out;}',
+    '',
+    '/* viršraštė */',
+    '.vl-top{width:var(--winTotalW);height:var(--topH);display:flex;align-items:center;justify-content:space-between;padding:0 1px;flex:0 0 auto;}',
+    '.vl-brand{font-family:Georgia,"Times New Roman",Palatino,serif;letter-spacing:.30em;font-size:var(--brandFs);color:#dfae76;opacity:.55;text-transform:uppercase;white-space:nowrap;}',
+    '.vl-back{font-family:Georgia,"Times New Roman",Palatino,serif;letter-spacing:.12em;font-size:var(--brandFs);color:#dfae76;opacity:.88;text-transform:uppercase;white-space:nowrap;text-decoration:none;padding:4px 2px;}',
+    '.vl-back:active,.vl-back:focus-visible{opacity:1;}',
+    '.vl-snd{background:none;border:0;padding:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:#b5854f;opacity:.6;cursor:pointer;transition:opacity .25s;}',
+    '.vl-snd:hover,.vl-snd:focus-visible{opacity:.95;}',
+    '.vl-snd svg{width:18px;height:18px;}',
+    '.vl-snd .arc2,.vl-snd .arc3{transition:opacity .25s;}',
+    '.vl-snd.vl-mute .arc2,.vl-snd.vl-mute .arc3{opacity:0;}',
+    '',
+    '/* kortelė */',
+    '.vl-cardholder{position:relative;margin-top:var(--gap1);width:var(--cardW);flex:0 0 auto;}',
+    '.vl-clip{position:absolute;top:-7px;width:2px;height:9px;background:linear-gradient(#7d5732,#dfae76);box-shadow:0 0 7px rgba(255,231,194,.28);border-radius:1px;transition:opacity .25s;}',
+    '.vl-clip.l{left:16%;} .vl-clip.r{right:16%;}',
+    '.vl-card{',
+    '  position:relative;width:100%;background:linear-gradient(#1c1f1c,#141715);',
+    '  border:1px solid rgba(181,133,79,.55);border-radius:2px;',
+    '  box-shadow:inset 0 0 0 1px rgba(223,174,118,.16), 0 7px 20px rgba(0,0,0,.6), 0 0 24px rgba(255,200,140,.05);',
+    '  padding:var(--cardPad);animation:vl-cardbreath 3s ease-in-out infinite;',
+    '  transition:opacity .35s ease,filter .35s ease,transform .35s ease;',
+    '  display:flex;flex-direction:column;align-items:center;',
+    '}',
+    '@keyframes vl-cardbreath{0%,100%{filter:brightness(1)}50%{filter:brightness(1.045)}}',
+    '.vl-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(255,235,200,.10),transparent 38%);}',
+    '.vl-card-grid{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:var(--cardGap);',
+    '  width:calc(5 * var(--cardCell) + 4 * var(--cardGap));height:calc(5 * var(--cardCell) + 4 * var(--cardGap));flex:0 0 auto;}',
+    '.vl-ccell{position:relative;border-radius:1px;background:rgba(0,0,0,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);overflow:hidden;}',
+    '.vl-ccell.on{background:var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.35),0 0 9px var(--cs);}',
+    '.vl-ccell.on::after{content:"";position:absolute;inset:0;background-image:var(--pat);background-size:100% 100%;opacity:.30;mix-blend-mode:screen;}',
+    '.vl-card-name{margin-top:calc(var(--cardGap) * 1.6);width:100%;box-sizing:border-box;padding:0 2px;text-align:center;',
+    '  font-family:Georgia,"Times New Roman",Palatino,serif;letter-spacing:var(--cardTrack,.08em);font-size:var(--cardFs);',
+    '  color:rgba(217,162,115,.88);white-space:nowrap;line-height:1.15;overflow:hidden;}',
+    '.vl-fl{font-size:1.22em;color:#f0c896;}',
+    '.vl-cardholder.hidden-order .vl-card{opacity:0;pointer-events:none;transform:translateY(-6px) scale(.97);filter:blur(2px);}',
+    '.vl-cardholder.hidden-order .vl-clip{opacity:0;}',
+    '.vl-help{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;',
+    '  background:linear-gradient(#1c1f1c,#141715);border:1px solid rgba(181,133,79,.55);border-radius:2px;',
+    '  box-shadow:inset 0 0 0 1px rgba(223,174,118,.16),0 7px 20px rgba(0,0,0,.6);',
+    '  font-family:Georgia,"Times New Roman",Palatino,serif;letter-spacing:.16em;text-transform:uppercase;',
+    '  font-size:var(--cardFs);color:#f0c896;cursor:pointer;opacity:0;pointer-events:none;',
+    '  transition:opacity .3s ease,filter .2s;z-index:2;outline:none;}',
+    '.vl-cardholder.hidden-order .vl-help{opacity:1;pointer-events:auto;}',
+    '.vl-help:active,.vl-help:focus-visible{filter:brightness(1.18);}',
+    '.vl-root.vl-peeking .vl-tray{opacity:.38;pointer-events:none;filter:saturate(.7);}',
+    '.vl-root.vl-peeking .vl-cell.build{pointer-events:none;}',
+    '',
+    '/* langas */',
+    '.vl-win{margin-top:var(--gap2);width:var(--winTotalW);flex:0 0 auto;display:flex;flex-direction:column;}',
+    '.vl-arch{position:relative;width:var(--winTotalW);height:var(--archHTotal);flex:0 0 auto;}',
+    '.vl-arch > svg{display:block;width:100%;height:100%;}',
+    '.vl-stars{position:absolute;left:var(--frame);top:0;width:var(--winW);height:var(--archH);pointer-events:none;}',
+    '.vl-stars .vl-star{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);}',
+    '.vl-star{width:var(--starSize);height:var(--starSize);background:none;border:0;padding:0;cursor:pointer;color:var(--light);opacity:.86;animation:vl-star 4s ease-in-out infinite;transition:opacity .2s,filter .2s;}',
+    '.vl-star svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 6px rgba(255,231,194,.55));}',
+    '.vl-star span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:Georgia,serif;font-size:calc(var(--starSize) * .34);color:rgba(255,231,194,.62);pointer-events:none;}',
+    '@keyframes vl-star{0%,100%{opacity:.82}50%{opacity:1}}',
+    '.vl-star.bloom{animation:vl-bloom 1.6s cubic-bezier(.22,.61,.36,1) both, vl-star 4s ease-in-out infinite;}',
+    '@keyframes vl-bloom{0%{opacity:0;transform:translate(-50%,-50%) scale(.12)}45%{opacity:1;transform:translate(-50%,-50%) scale(1.28)}100%{opacity:.9;transform:translate(-50%,-50%) scale(1)}}',
+    '.vl-star.dim{opacity:.7;}',
+    '.vl-gridwrap{position:relative;padding:0 var(--frame) var(--frame);flex:0 0 auto;',
+    '  background:repeating-linear-gradient(180deg,rgba(255,255,255,.025) 0 2px,rgba(0,0,0,.06) 2px 6px),linear-gradient(90deg,#3b271b,#2b1c12 32%,#241811 68%,#3b271b);',
+    '  box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),inset 0 3px 8px rgba(0,0,0,.65),0 0 26px rgba(255,180,110,.05);}',
+    '.vl-grid{position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:1px;background:#07090a;height:var(--winWc);}',
+    '.vl-cell{position:relative;overflow:hidden;background:var(--glass);}',
+    '.vl-cell::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.11));pointer-events:none;}',
+    '.vl-cell::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.30);}',
+    '.vl-cell.frost{background:var(--frost);}',
+    '.vl-cell.frost::before{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.14)),' + GRAIN + ';background-size:auto,90px 90px;opacity:.6;}',
+    '.vl-cell.build{cursor:pointer;}',
+    '.vl-cell.build::before{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.11)),radial-gradient(circle at 50% 60%,rgba(255,240,220,.05),transparent 70%);}',
+    '.vl-spot{position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--sc) 0%,transparent 62%);mix-blend-mode:screen;opacity:0;pointer-events:none;}',
+    '.vl-cell.need .vl-spot{animation:vl-breathe 3.5s ease-in-out infinite;animation-delay:var(--bd);}',
+    '@keyframes vl-breathe{0%,100%{opacity:calc(var(--sA,0.25) * .70)}50%{opacity:calc(var(--sA,0.25) * 1.30)}}',
+    '.vl-cellbrick{position:absolute;inset:0;background:linear-gradient(170deg,var(--cs) 0%,var(--c) 42%,var(--c) 72%,var(--gili) 100%);',
+    '  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -2px 0 rgba(0,0,0,.36),inset 0 0 22px rgba(255,255,255,.16);transition:opacity .2s;}',
+    '.vl-cellbrick::after{content:"";position:absolute;inset:0;background-image:var(--pat);background-size:var(--pt) var(--pt);opacity:.30;mix-blend-mode:screen;}',
+    '.vl-cellbrick.hidden{opacity:0;}',
+    '.vl-ghost{position:absolute;inset:0;opacity:0;transition:opacity .18s;background:var(--gc);}',
+    '.vl-ghost::after{content:"";position:absolute;inset:0;background-image:var(--pat);background-size:var(--pt) var(--pt);opacity:.25;}',
+    '.vl-ghost.in{opacity:.30;}',
+    '.vl-flash{position:absolute;left:var(--frame);width:var(--winW);pointer-events:none;display:flex;align-items:center;justify-content:center;',
+    '  font-family:Georgia,serif;letter-spacing:.46em;font-size:var(--bigFs);color:#ffe7c2;opacity:0;transition:opacity .35s;text-shadow:0 0 18px rgba(255,231,194,.55);}',
+    '.vl-flash.on{opacity:.94;}',
+    '',
+    '/* palangė */',
+    '.vl-sill{position:relative;margin-top:var(--gap3);width:var(--winTotalW);height:var(--sillH);flex:0 0 auto;',
+    '  background:linear-gradient(180deg,#a07a4c,#8b6740 55%,#7f5f3a);',
+    '  box-shadow:inset 0 1px 0 #dfae76,inset 0 -1px 0 #4a2f1c,0 0 20px rgba(255,180,110,.12);',
+    '  overflow:hidden;display:flex;align-items:center;justify-content:center;}',
+    '.vl-sill .vl-slot{position:absolute;bottom:0;height:100%;pointer-events:none;opacity:0;transition:opacity .6s;'
+    + 'background:linear-gradient(to top,var(--sc) -30%,transparent 80%);filter:blur(2px);}',
+    '.vl-sill .vl-slot.on{opacity:.62;}',
+    '.vl-sill-name{font-family:Georgia,"Times New Roman",Palatino,serif;letter-spacing:.30em;font-size:var(--sillFs);color:#241811;opacity:.9;white-space:nowrap;}',
+    '.vl-sill-name span{opacity:0;transition:opacity .25s;}',
+    '.vl-sill-name span.on{opacity:.95;}',
+    '.vl-tick{position:absolute;left:50%;bottom:3px;width:12px;height:2px;border-radius:1px;background:rgba(36,24,17,.6);transform:translateX(-50%) scaleX(0);transition:transform .6s cubic-bezier(.22,.61,.36,1);}',
+    '.vl-tick.on{transform:translateX(-50%) scaleX(1);}',
+    '',
+    '/* padėklas */',
+    '.vl-tray{position:relative;margin-top:calc(var(--gap3) * .8);width:var(--trayW);height:var(--trayH);flex:0 0 auto;',
+    '  background:radial-gradient(ellipse 80% 60% at 50% 18%,#13201a,#0d1712 72%);',
+    '  border:1px solid rgba(181,133,79,.28);border-radius:3px;',
+    '  box-shadow:inset 0 0 34px rgba(0,0,0,.72),inset 0 1px 0 rgba(223,174,118,.18),0 6px 18px rgba(0,0,0,.5);',
+    '  display:flex;align-items:center;justify-content:center;overflow:hidden;}',
+    '.vl-tray-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--brickGap);width:var(--trayInW);}',
+    '.vl-brick{position:relative;width:var(--brick);height:var(--brick);flex:0 0 auto;border:0;padding:0;border-radius:22%;cursor:pointer;',
+    '  background:linear-gradient(160deg,var(--cs) 0%,var(--c) 38%,var(--c) 72%,var(--gili) 100%);',
+    '  box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.30),inset 0 -2px 4px rgba(0,0,0,.32);',
+    '  transform:rotate(var(--rot));transition:transform .25s cubic-bezier(.22,.61,.36,1),filter .22s,box-shadow .25s;outline:none;}',
+    '.vl-brick::after{content:"";position:absolute;inset:0;border-radius:22%;background-image:var(--pat);background-size:var(--pt) var(--pt);opacity:.30;mix-blend-mode:screen;}',
+    '.vl-stud{position:absolute;left:29%;top:25%;width:42%;height:42%;border-radius:50%;',
+    '  background:radial-gradient(circle at 34% 30%,var(--cs),var(--c) 62%,var(--gili));',
+    '  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 2px rgba(0,0,0,.4);}',
+    '.vl-tray.has-hand .vl-brick:not(.hand){filter:brightness(.84);}',
+    '.vl-brick.hand{transform:translateY(-5px) rotate(calc(var(--rot) + 3deg));filter:brightness(1.16);box-shadow:0 10px 15px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.4);}',
+    '.vl-brick.half{transform:translateY(-6px) rotate(calc(var(--rot) - 2deg));}',
+    '.vl-brick:focus-visible{outline:2px solid rgba(223,174,118,.9);outline-offset:2px;}',
+    '.vl-dent{position:absolute;width:28px;height:28px;border-radius:50%;pointer-events:none;',
+    '  background:radial-gradient(circle at 50% 50%,rgba(0,0,0,.40),rgba(0,0,0,0) 66%);',
+    '  box-shadow:0 0 0 1px rgba(181,133,79,.22);transform:translate(-50%,-50%) scale(1);opacity:.9;transition:opacity 3s,transform 3s;}',
+    '.vl-dent.out{opacity:0;transform:translate(-50%,-50%) scale(1.35);}',
+    '',
+    '/* skrydžio plyta */',
+    '.vl-flyer{position:absolute;border-radius:22%;pointer-events:none;z-index:60;',
+    '  background:linear-gradient(170deg,var(--cs),var(--c) 50%,var(--gili));',
+    '  box-shadow:0 10px 26px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.34);}',
+    '.vl-flyer::after{content:"";position:absolute;inset:0;border-radius:22%;background-image:var(--pat);background-size:var(--pt) var(--pt);opacity:.3;mix-blend-mode:screen;}',
+    '',
+    '/* baigimo piešinys */',
+    '.vl-draw{position:absolute;pointer-events:none;z-index:25;opacity:1;}',
+    '.vl-draw svg{display:block;width:100%;height:100%;}',
+    '.vl-draw path{stroke:#ffe7c2;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(255,231,194,.75));}',
+    '',
+    '/* prisiminimas */',
+    '.vl-mem{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;',
+    '  background:rgba(3,5,4,.955);opacity:0;pointer-events:none;transition:opacity .4s ease-out;}',
+    '.vl-mem.on{opacity:1;pointer-events:auto;}',
+    '.vl-mem-in{width:min(78%,520px);display:flex;flex-direction:column;align-items:center;}',
+    '.vl-mem svg{display:block;width:100%;height:auto;max-height:52vh;}',
+    '.vl-mem-name{margin-top:2.2vh;font-family:Georgia,"Times New Roman",Palatino,serif;letter-spacing:.5em;',
+    '  font-size:var(--memFs);color:#ffe7c2;text-align:center;text-shadow:0 0 20px rgba(255,231,194,.35);}',
+    '.vl-mem-letter{position:absolute;left:4%;top:4%;font-family:Georgia,serif;letter-spacing:.2em;font-size:calc(var(--memFs) * .6);color:rgba(255,231,194,.35);}',
+    '.vl-mem-hint{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.3em;color:rgba(223,174,118,.35);}',
+    '',
+    '/* hintas */',
+    '.vl-hint{position:absolute;left:50%;transform:translateX(-50%);top:var(--hintTop);',
+    '  font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.08em;font-size:var(--hintFs);',
+    '  color:rgba(223,174,118,.72);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;}',
+    '.vl-hint.on{opacity:.9;}',
+    '.vl-hint.below{top:auto;bottom:var(--hintBottom);}',
+    '',
+    '@media (prefers-reduced-motion: reduce){',
+    '  .vl-card,.vl-star{animation:none;}',
+    '  .vl-brick,.vl-cellbrick,.vl-ghost,.vl-slt,.vl-dent{transition-duration:.06s;}',
+    '}'
+  ].join('\n');
+
+  function injectCss() {
+    if (document.getElementById('vl-style')) return;
+    var s = document.createElement('style');
+    s.id = 'vl-style';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  /* ---------------- 6. DOM ---------------- */
+
+  function starSvg(letter) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">'
+      + '<path d="M12 1.2 L13.35 9.7 L22 12 L13.35 14.3 L12 22.8 L10.65 14.3 L2 12 L10.65 9.7 Z" fill="currentColor"/>'
+      + '</svg>';
+  }
+
+  function build() {
+    G.root.innerHTML = '';
+    G.root.classList.add('vl-root');
+    G.root.classList.add('vl-dark');
+
+    var top = el('div', 'vl-top');
+    var back = el('a', 'vl-back');
+    back.href = '../';
+    back.textContent = '← ŽAIDIMAI';
+    back.setAttribute('aria-label', 'Grįžti į žaidimus');
+    var snd = el('button', 'vl-snd');
+    snd.type = 'button';
+    snd.setAttribute('aria-label', 'Garsas');
+    snd.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">'
+      + '<path d="M5 9.5 v5" />'
+      + '<path class="arc2" d="M9 7 a6 6 0 0 1 0 10" />'
+      + '<path class="arc3" d="M12.6 4.6 a10 10 0 0 1 0 14.8" />'
+      + '</svg>';
+    top.appendChild(back);
+    top.appendChild(snd);
+
+    var cardHolder = el('div', 'vl-cardholder');
+    var clipL = el('i', 'vl-clip l'), clipR = el('i', 'vl-clip r');
+    var card = el('div', 'vl-card');
+    var cardGrid = el('div', 'vl-card-grid');
+    var cardName = el('div', 'vl-card-name');
+    cardName.innerHTML = '<span class="vl-fl"></span><span class="vl-rest"></span>';
+    card.appendChild(cardGrid);
+    card.appendChild(cardName);
+    var helpBtn = el('button', 'vl-help');
+    helpBtn.type = 'button';
+    helpBtn.textContent = 'PAGALBA';
+    helpBtn.setAttribute('aria-label', 'Parodyk užsakymą');
+    cardHolder.appendChild(clipL);
+    cardHolder.appendChild(clipR);
+    cardHolder.appendChild(card);
+    cardHolder.appendChild(helpBtn);
+
+    var winEl = el('div', 'vl-win');
+    var arch = el('div', 'vl-arch');
+    var stars = el('div', 'vl-stars');
+    arch.appendChild(stars);
+    var gridwrap = el('div', 'vl-gridwrap');
+    var grid = el('div', 'vl-grid');
+    gridwrap.appendChild(grid);
+    var flash = el('div', 'vl-flash');
+    flash.setAttribute('aria-hidden', 'true');
+    gridwrap.appendChild(flash);
+    winEl.appendChild(arch);
+    winEl.appendChild(gridwrap);
+
+    var sill = el('div', 'vl-sill');
+    var sillName = el('div', 'vl-sill-name');
+    var tick = el('i', 'vl-tick');
+    sill.appendChild(sillName);
+    sill.appendChild(tick);
+
+    var tray = el('div', 'vl-tray');
+    var trayIn = el('div', 'vl-tray-in');
+    tray.appendChild(trayIn);
+
+    var hint = el('div', 'vl-hint');
+    hint.textContent = '';
+
+    var mem = el('div', 'vl-mem');
+    mem.innerHTML = '<div class="vl-mem-in"><svg viewBox="0 0 300 300"></svg><div class="vl-mem-name"></div></div>'
+      + '<div class="vl-mem-letter"></div><div class="vl-mem-hint"></div>';
+    mem.setAttribute('aria-hidden', 'true');
+
+    G.root.appendChild(top);
+    G.root.appendChild(cardHolder);
+    G.root.appendChild(winEl);
+    G.root.appendChild(sill);
+    G.root.appendChild(tray);
+    G.root.appendChild(hint);
+    G.root.appendChild(mem);
+
+    G.els.top = top; G.els.brand = back; G.els.snd = snd;
+    G.els.cardHolder = cardHolder; G.els.card = card; G.els.cardGrid = cardGrid;
+    G.els.help = helpBtn;
+    G.els.cardName = cardName; G.els.fl = cardName.querySelector('.vl-fl'); G.els.rest = cardName.querySelector('.vl-rest');
+    G.els.win = winEl; G.els.arch = arch; G.els.stars = stars; G.els.gridwrap = gridwrap;
+    G.els.grid = grid; G.els.flash = flash;
+    G.els.sill = sill; G.els.sillName = sillName; G.els.tick = tick;
+    G.els.tray = tray; G.els.trayIn = trayIn;
+    G.els.hint = hint; G.els.mem = mem;
+    G.els.memSvg = mem.querySelector('svg');
+    G.els.memName = mem.querySelector('.vl-mem-name');
+    G.els.memLetter = mem.querySelector('.vl-mem-letter');
+    G.els.memHint = mem.querySelector('.vl-mem-hint');
+    G.els.memHint.textContent = 'BAKSTELK BET KUR';
+
+    /* 25 stiklo langeliai */
+    G.cells = [];
+    for (var e = 0; e < 5; e++) {
+      for (var c = 0; c < 5; c++) {
+        var cell = el('div', 'vl-cell');
+        cell.dataset.c = c; cell.dataset.e = e;
+        cell.style.setProperty('--tint', String(e));
+        var inner = (c >= 1 && c <= 3 && e >= 1 && e <= 3);
+        if (inner) {
+          cell.classList.add('build');
+          cell.setAttribute('role', 'button');
+          cell.tabIndex = 0;
+          cell.setAttribute('aria-label', 'Tuščias langelis, ' + kelintinis(e) + ' eilė, ' + kelintinis(c) + ' stulpelis');
+        } else {
+          cell.classList.add('frost');
+        }
+        var spot = el('div', 'vl-spot');
+        cell.appendChild(spot);
+        var brick = el('div', 'vl-cellbrick');
+        brick.classList.add('hidden');
+        cell.appendChild(brick);
+        grid.appendChild(cell);
+        G.cells.push(cell);
+      }
+    }
+
+    /* 25 kortelės langeliai */
+    G.cardCells = [];
+    for (var i = 0; i < 25; i++) {
+      var cc = el('div', 'vl-ccell');
+      cardGrid.appendChild(cc);
+      G.cardCells.push(cc);
+    }
+
+    G.els.brickGap = null;
+    G.built = true;
+  }
+
+  /* ---------------- 7. MATMENYS ---------------- */
+
+  function trayNeeds(w, g, n) {
+    var padT = 8;
+    var gapB = Math.max(4, Math.round(0.08 * g));
+    var availW = Math.max(80, w - 2 * padT);
+    /* Bent 3 eilės, kai kaladėlių užtenka */
+    var wantRows = n >= 3 ? 3 : Math.max(1, n);
+    var cols = Math.max(1, Math.ceil(n / wantRows));
+    var maxB = Math.max(34, Math.min(52, Math.round(0.78 * g)));
+    var b = Math.min(maxB, Math.floor((availW - (cols - 1) * gapB) / cols));
+    if (b < 34) {
+      b = 34;
+      cols = Math.max(1, Math.floor((availW + gapB) / (b + gapB)));
+      cols = Math.min(cols, n);
+    }
+    /* Jei vis dar mažiau nei 3 eilės — siaurinam stulpelius */
+    var rows = Math.ceil(n / cols);
+    if (n >= 6 && rows < 3) {
+      cols = Math.max(1, Math.ceil(n / 3));
+      b = Math.min(maxB, Math.floor((availW - (cols - 1) * gapB) / cols));
+      b = Math.max(30, b);
+      rows = Math.ceil(n / cols);
+    }
+    var h = rows * b + (rows - 1) * gapB + 2 * padT;
+    return { b: b, cols: cols, rows: rows, h: h, gap: gapB };
+  }
+
+  function layout() {
+    if (!G.built) return;
+    var RW = G.root.clientWidth || window.innerWidth;
+    var RH = G.root.clientHeight || window.innerHeight;
+    var pad = clamp(6, Math.min(RW, RH) * 0.03, 22);
+    var topH = clamp(16, RH * 0.031, 26);
+    var g1 = clamp(4, RH * 0.008, 9);
+    var g2 = clamp(6, RH * 0.017, 16);
+    var g3 = clamp(5, RH * 0.011, 12);
+    var sillH = clamp(12, RH * 0.023, 20);
+    var bot = clamp(6, RH * 0.018, 16);
+
+    var avail = Math.max(150, RH - topH - g1 - g2 - g3 - sillH - bot - pad * 0.6);
+    var n = Math.max(1, (G.S && G.S.tray ? G.S.tray.length : 6));
+
+    var w = avail / 2.55;
+    var frame, archH, tray, cardCell, cardGap, cardPad, cardNameFs, cardH, winTotalH, total;
+    for (var it = 0; it < 5; it++) {
+      frame = clamp(3, Math.round(w * 0.055), 16);
+      archH = Math.round(w * 0.42);
+      var g = w / 5.84;
+      cardCell = Math.max(12, Math.round(0.52 * g));
+      cardGap = Math.max(2, Math.round(0.09 * g));
+      cardPad = Math.max(3, Math.round(0.09 * g));
+      cardNameFs = Math.max(9, Math.round(0.56 * g));
+      cardH = 5 * cardCell + 4 * cardGap + 2 * cardPad + Math.round(cardNameFs * 1.9);
+      tray = trayNeeds(w, g, n);
+      winTotalH = archH + w + 2 * frame;
+      total = winTotalH + cardH + tray.h + g1 + g2 + g3;
+      if (total > avail) { w *= (avail / total) * 0.995; } else { break; }
+    }
+    /* plotis niekada neviršija ekrano */
+    var maxW = RW - 2 * pad - 2 * frame;
+    if (w > maxW) w = Math.max(90, maxW);
+
+    frame = clamp(3, Math.round(w * 0.055), 16);
+    archH = Math.round(w * 0.42);
+    var g2s = w / 5.84;
+    cardCell = Math.max(12, Math.round(0.52 * g2s));
+    cardGap = Math.max(2, Math.round(0.09 * g2s));
+    cardPad = Math.max(3, Math.round(0.09 * g2s));
+    cardNameFs = Math.max(9, Math.round(0.56 * g2s));
+    cardH = 5 * cardCell + 4 * cardGap + 2 * cardPad + Math.round(cardNameFs * 1.9);
+    tray = trayNeeds(w, g2s, n);
+
+    var winTotalW = Math.round(w + 2 * frame);
+    /* Kortelė tiek pat plati kaip langas — ilgi žodžiai (ŽIBINTAS) telpa */
+    var cardW = winTotalW;
+    var starSize = clamp(13, Math.round(g2s * 0.72), 30);
+    var brandFs = clamp(8, Math.round(RH * 0.0125), 13);
+    var sillFs = clamp(8, Math.round(RH * 0.0122), 12);
+    var bigFs = clamp(14, Math.round(w * 0.075), 26);
+    var hintFs = clamp(8, Math.round(RH * 0.0115), 11);
+    var memFs = clamp(15, Math.round(Math.min(RW, RH) * 0.035), 34);
+
+    G.dim = {
+      w: w, frame: frame, archH: archH, winW: Math.round(w), winTotalW: winTotalW,
+      archHTotal: Math.round(archH + frame), cardW: Math.round(cardW), cardH: cardH,
+      brick: tray.b, trayCols: tray.cols, trayRows: tray.rows, trayH: tray.h, trayGap: tray.gap,
+      starSize: starSize, cardCell: cardCell, cardGap: cardGap, cardPad: cardPad,
+      cardFsBase: cardNameFs
+    };
+
+    /* CSS kintamieji */
+    var rs = G.root.style;
+    rs.setProperty('--frame', frame + 'px');
+    rs.setProperty('--winW', Math.round(w) + 'px');
+    rs.setProperty('--winTotalW', winTotalW + 'px');
+    rs.setProperty('--winWc', Math.round(w) + 'px');
+    rs.setProperty('--archH', archH + 'px');
+    rs.setProperty('--archHTotal', Math.round(archH + frame) + 'px');
+    rs.setProperty('--cardW', Math.round(cardW) + 'px');
+    rs.setProperty('--cardCell', cardCell + 'px');
+    rs.setProperty('--cardGap', cardGap + 'px');
+    rs.setProperty('--cardPad', cardPad + 'px');
+    rs.setProperty('--cardFs', cardNameFs + 'px');
+    rs.setProperty('--topH', Math.round(topH) + 'px');
+    rs.setProperty('--brandFs', brandFs + 'px');
+    rs.setProperty('--sillFs', sillFs + 'px');
+    rs.setProperty('--bigFs', bigFs + 'px');
+    rs.setProperty('--hintFs', hintFs + 'px');
+    rs.setProperty('--memFs', memFs + 'px');
+    rs.setProperty('--gap1', Math.round(g1) + 'px');
+    rs.setProperty('--gap2', Math.round(g2) + 'px');
+    rs.setProperty('--gap3', Math.round(g3) + 'px');
+    rs.setProperty('--sillH', Math.round(sillH) + 'px');
+    rs.setProperty('--trayW', (G.dim.trayH ? Math.round(w) : Math.round(w)) + 'px');
+    rs.setProperty('--trayH', tray.h + 'px');
+    rs.setProperty('--trayInW', (Math.round(w) - 16) + 'px');
+    rs.setProperty('--brick', tray.b + 'px');
+    rs.setProperty('--brickGap', tray.gap + 'px');
+    rs.setProperty('--starSize', starSize + 'px');
+    rs.setProperty('--pt', Math.max(8, Math.round(tray.b * 0.42)) + 'px');
+    rs.setProperty('--hintTop', '0px');
+
+    buildArchSvg();
+    buildSillSlots();
+    if (G.S) paintAll();
+  }
+
+  function buildArchSvg() {
+    var d = G.dim;
+    var W = d.winTotalW, H = d.archHTotal, F = d.frame;
+    if (W <= 0 || H <= 0) return;
+
+    function archPath(x0, x1, yTop, ySpring, yBottom) {
+      var cx = (x0 + x1) / 2, wq = x1 - x0;
+      var c1x = x0 + wq * 0.10, c1y = ySpring - (ySpring - yTop) * 0.55;
+      var c2x = x0 + wq * 0.36, c2y = ySpring - (ySpring - yTop) * 0.94;
+      var c3x = x1 - wq * 0.36, c3y = c2y;
+      var c4x = x1 - wq * 0.10, c4y = c1y;
+      return 'M ' + x0 + ' ' + yBottom + ' L ' + x0 + ' ' + ySpring
+        + ' C ' + c1x + ' ' + c1y + ' ' + c2x + ' ' + c2y + ' ' + cx + ' ' + yTop
+        + ' C ' + c3x + ' ' + c3y + ' ' + c4x + ' ' + c4y + ' ' + x1 + ' ' + ySpring
+        + ' L ' + x1 + ' ' + yBottom + ' Z';
+    }
+
+    var sOuter = H * 0.56;
+    var outer = archPath(0, W, 0, sOuter, H);
+    var inner = archPath(F, W - F, F, sOuter, H);
+
+    var uid = 'vl' + Math.floor(Math.random() * 1e6);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">'
+      + '<defs>'
+      + '<linearGradient id="w' + uid + '" x1="0" y1="0" x2="0.4" y2="1">'
+      + '<stop offset="0" stop-color="#3b271b"/><stop offset=".5" stop-color="#2b1c12"/><stop offset="1" stop-color="#241811"/>'
+      + '</linearGradient>'
+      + '<linearGradient id="g' + uid + '" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="#0a0d0b"/><stop offset=".7" stop-color="#0d1210"/><stop offset="1" stop-color="#131a16"/>'
+      + '</linearGradient>'
+      + '<radialGradient id="h' + uid + '" cx="0.5" cy="0.9" r="0.85">'
+      + '<stop offset="0" stop-color="rgba(255,196,130,0.16)"/><stop offset="1" stop-color="rgba(255,196,130,0)"/>'
+      + '</radialGradient>'
+      + '</defs>'
+      + '<path d="' + outer + '" fill="url(#w' + uid + ')" stroke="#6a4a33" stroke-opacity=".55" stroke-width="1"/>'
+      + '<path d="' + inner + '" fill="url(#g' + uid + ')"/>'
+      + '<path d="' + inner + '" fill="url(#h' + uid + ')"/>'
+      + '<path d="' + inner + '" fill="none" stroke="rgba(0,0,0,.85)" stroke-width="1.2"/>'
+      + '<path d="' + outer + '" fill="none" stroke="rgba(255,231,194,.10)" stroke-width="1"/>'
+      + '</svg>';
+
+    var old = G.els.arch.querySelector('svg');
+    if (old) old.parentNode.removeChild(old);
+    var holder = el('div');
+    holder.innerHTML = svg;
+    var node = holder.firstChild;
+    G.els.arch.insertBefore(node, G.els.arch.firstChild);
+    G.els.stars.style.height = d.archH + 'px';
+    G.els.stars.style.width = d.winW + 'px';
+    G.els.stars.style.left = d.frame + 'px';
+  }
+
+  function buildSillSlots() {
+    var d = G.dim;
+    var old = G.els.sill.querySelectorAll('.vl-slot');
+    for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+    G.els.slots = [];
+    for (var k = 1; k <= 3; k++) {
+      var s = el('div', 'vl-slot');
+      var cx = d.frame + (k + 0.5) * (d.winW / 5);
+      s.style.left = (cx - d.winW / 10) + 'px';
+      s.style.width = (d.winW / 5) + 'px';
+      G.els.sill.insertBefore(s, G.els.sillName);
+      G.els.slots.push(s);
+    }
+  }
+
+  /* ---------------- 8. DAŽYMAS ---------------- */
+
+  function normalize(s) {
+    var st = Object.assign({}, s || {});
+    st.model = st.model || { id: '-', name: '', bricks: [], drawing: [] };
+    if (!Array.isArray(st.model.bricks)) st.model.bricks = [];
+    if (!Array.isArray(st.model.drawing)) st.model.drawing = drawingByCode(st.model.id);
+    st.placed = Array.isArray(st.placed) ? st.placed : [];
+    st.tray = Array.isArray(st.tray) ? st.tray : [];
+    st.stars = Array.isArray(st.stars) ? st.stars : [];
+    st.zara = st.zara || null;
+    st.warmth = typeof st.warmth === 'number' ? clamp(0, st.warmth, 1) : 0;
+    st.sound = !!st.sound;
+    st.phase = (st.phase === 'memory' || st.phase === 'peek') ? st.phase : 'play';
+    st.memory = st.memory || null;
+    st.hint = st.hint || null;
+    st.intro = !!st.intro;
+    return st;
+  }
+
+  function drawingByCode(code) {
+    for (var i = 0; i < MODELIAI.length; i++) if (MODELIAI[i].id === code) return MODELIAI[i].p.slice();
+    return [];
+  }
+  function nameByCode(code) {
+    for (var i = 0; i < MODELIAI.length; i++) if (MODELIAI[i].id === code) return MODELIAI[i].v;
+    return '';
+  }
+
+  function paintAll() {
+    var S = G.S; if (!S) return;
+    paintRoom(S);
+    paintCard(S);
+    paintGrid(S);
+    paintSill(S);
+    paintTray(S);
+    paintArch(S);
+    paintTexts(S);
+    paintSound(S);
+  }
+
+  function paintRoom(S) {
+    var t = S.warmth;
+    var rs = G.root.style;
+    rs.setProperty('--room-in', mix('#0c1310', '#13130c', t));
+    rs.setProperty('--room-out', mix('#040806', '#080805', t));
+  }
+
+  function paintCard(S) {
+    var peeking = S.phase === 'peek';
+    var hideOrder = !peeking && S.phase !== 'memory' && !G.ending;
+    G.els.cardHolder.classList.toggle('hidden-order', hideOrder);
+    G.root.classList.toggle('vl-peeking', peeking);
+
+    var need = {};
+    S.model.bricks.forEach(function (b) { need[(b.e + 1) * 5 + (b.c + 1)] = b.color; });
+    var d = G.dim;
+    var pt = Math.max(10, Math.round(d.cardCell * 1.6));
+    for (var i = 0; i < 25; i++) {
+      var cell = G.cardCells[i];
+      var col = need[i];
+      if (col) {
+        var sp = spalva(col);
+        cell.classList.add('on');
+        cell.style.setProperty('--c', sp.baze);
+        cell.style.setProperty('--cs', sp.svyt);
+        cell.style.setProperty('--pat', patUrl(sp.rastas));
+        cell.style.backgroundSize = pt + 'px ' + pt + 'px';
+      } else {
+        cell.classList.remove('on');
+      }
+    }
+    var nm = S.model.name || '';
+    G.els.fl.textContent = nm.charAt(0);
+    G.els.rest.textContent = nm.slice(1);
+    G.els.cardName.style.visibility = nm ? 'visible' : 'hidden';
+    /* Ilgesniems pavadinimams siauresnis tarpas ir šiek tiek mažesnis šriftas */
+    var len = nm.length;
+    var track = len >= 8 ? '0.04em' : (len >= 6 ? '0.06em' : '0.10em');
+    var fsScale = len >= 8 ? 0.92 : 1;
+    G.els.cardName.style.setProperty('--cardTrack', track);
+    if (G.dim && G.dim.cardFsBase) {
+      G.els.cardName.style.fontSize = Math.max(9, Math.round(G.dim.cardFsBase * fsScale)) + 'px';
+    }
+  }
+
+  function paintGrid(S) {
+    var placedMap = {}, needMap = {};
+    S.placed.forEach(function (b) { placedMap[(b.e + 1) * 5 + (b.c + 1)] = b.color; });
+    S.model.bricks.forEach(function (b) { needMap[(b.e + 1) * 5 + (b.c + 1)] = b.color; });
+
+    var base = Math.max(0.12, 0.30 - 0.012 * S.stars.length);
+    var boost = S.hand ? 1.4 : 1.0;
+    var pt = Math.max(8, Math.round(G.dim.winW / 5 * 0.55));
+
+    for (var i = 0; i < 25; i++) {
+      var cell = G.cells[i];
+      var c = +cell.dataset.c, e = +cell.dataset.e;
+      var isBuild = cell.classList.contains('build');
+      var pc = placedMap[i], nc = needMap[i];
+
+      var brick = cell.querySelector('.vl-cellbrick');
+      if (pc) {
+        var sp = spalva(pc);
+        cell.classList.add('filled');
+        cell.classList.remove('need');
+        brick.classList.remove('hidden');
+        brick.style.setProperty('--c', sp.baze);
+        brick.style.setProperty('--cs', sp.svyt);
+        brick.style.setProperty('--gili', sp.gili);
+        brick.style.setProperty('--pat', patUrl(sp.rastas));
+        brick.style.setProperty('--pt', pt + 'px');
+      } else {
+        cell.classList.remove('filled');
+        brick.classList.add('hidden');
+        /* Spalvų užuominos tik žiūrint užsakymą — iš atminties statant nespoilerinam */
+        if (isBuild && nc && S.phase === 'peek') {
+          var sn = spalva(nc);
+          cell.classList.add('need');
+          cell.style.setProperty('--sc', sn.svyt);
+          cell.style.setProperty('--sA', String(base * boost));
+          cell.style.setProperty('--bd', (-(i * 0.37 % 3.5)).toFixed(2) + 's');
+        } else {
+          cell.classList.remove('need');
+        }
+      }
+    }
+  }
+
+  function paintSill(S) {
+    var cols = { 1: null, 2: null, 3: null };
+    S.placed.forEach(function (b) { cols[b.c + 1] = b.color; });
+    for (var k = 1; k <= 3; k++) {
+      var slot = G.els.slots[k - 1];
+      if (!slot) continue;
+      var col = cols[k];
+      if (col) {
+        slot.classList.add('on');
+        slot.style.setProperty('--sc', spalva(col).svyt);
+      } else {
+        slot.classList.remove('on');
+      }
+    }
+  }
+
+  function paintTray(S) {
+    var sig = S.tray.map(function (b) { return b.id + ':' + b.color; }).join('|');
+    if (G.traySig !== sig) {
+      G.traySig = sig;
+      buildTray();
+    }
+    /* pažymėjimas */
+    var hasHand = !!S.hand;
+    G.els.tray.classList.toggle('has-hand', hasHand);
+    for (var i = 0; i < G.brickEls.length; i++) {
+      var b = G.brickEls[i];
+      b.classList.toggle('hand', S.hand === b.dataset.id);
+    }
+  }
+
+  function buildTray() {
+    var S = G.S;
+    var wrap = G.els.trayIn;
+    wrap.innerHTML = '';
+    G.brickEls = [];
+    var pt = Math.max(8, Math.round(G.dim.brick * 0.42));
+    S.tray.forEach(function (b) {
+      var sp = spalva(b.color);
+      var btn = el('button', 'vl-brick');
+      btn.type = 'button';
+      btn.dataset.id = b.id;
+      btn.style.setProperty('--c', sp.baze);
+      btn.style.setProperty('--cs', sp.svyt);
+      btn.style.setProperty('--gili', sp.gili);
+      btn.style.setProperty('--pat', patUrl(sp.rastas));
+      btn.style.setProperty('--pt', pt + 'px');
+      var rot = (hash(b.id) % 19) - 9;
+      btn.style.setProperty('--rot', rot + 'deg');
+      btn.setAttribute('aria-label', sp.v + ' plyta');
+      var stud = el('i', 'vl-stud');
+      btn.appendChild(stud);
+      wrap.appendChild(btn);
+      G.brickEls.push(btn);
+    });
+  }
+
+  function paintArch(S) {
+    var cont = G.els.stars;
+    var stars = S.stars;
+    var need = stars.length + (S.zara ? 1 : 0);
+    if (cont.childElementCount !== need) {
+      cont.innerHTML = '';
+      for (var i = 0; i < stars.length; i++) cont.appendChild(makeStar(stars[i], i));
+      if (S.zara) cont.appendChild(makeZara(S.zara));
+    } else {
+      for (var j = 0; j < stars.length; j++) {
+        var sEl = cont.children[j];
+        sEl.style.left = (stars[j].x * 100) + '%';
+        sEl.style.top = (stars[j].y * 100) + '%';
+        var sp = sEl.querySelector('span');
+        if (sp && sp.textContent !== stars[j].letter) sp.textContent = stars[j].letter;
+      }
+    }
+    /* naujos žvaigždės žydėjimas */
+    if (stars.length > G.lastStarN) {
+      var last = cont.children[stars.length - 1];
+      if (last && last.classList) {
+        last.classList.remove('bloom');
+        void last.offsetWidth;
+        last.classList.add('bloom');
+      }
+      zvaigzdesNata();
+      G.lastStarN = stars.length;
+    } else if (stars.length < G.lastStarN) {
+      G.lastStarN = stars.length;
+    }
+    /* laikant plytą žvaigždės pritemsta */
+    G.els.stars.classList.toggle('hold', !!S.hand);
+  }
+
+  function makeStar(st, i) {
+    var b = el('button', 'vl-star');
+    b.type = 'button';
+    b.dataset.i = i;
+    b.style.left = (st.x * 100) + '%';
+    b.style.top = (st.y * 100) + '%';
+    b.innerHTML = starSvg() + '<span>' + (st.letter || '') + '</span>';
+    b.setAttribute('aria-label', 'Žvaigždė ' + (st.letter || ''));
+    return b;
+  }
+  function makeZara(z) {
+    var b = el('button', 'vl-star');
+    b.type = 'button';
+    b.dataset.zara = '1';
+    b.style.left = '50%';
+    b.style.top = (z.y != null ? z.y * 100 : 18) + '%';
+    b.style.width = 'calc(var(--starSize) * 2.4)';
+    b.style.height = 'calc(var(--starSize) * 1.2)';
+    b.innerHTML = '<span style="letter-spacing:.28em;font-size:calc(var(--starSize)*.42);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:rgba(255,231,194,.55)">'
+      + (z.letters ? z.letters.join('') : '') + '</span>';
+    b.setAttribute('aria-label', 'Senoji žara');
+    return b;
+  }
+
+  function paintTexts(S) {
+    /* viršraštė palangėje */
+    var intro = S.intro && !G.introOff;
+    if (intro) {
+      if (!G.sillText || G.sillText !== 'ANDRĖJOS LANGAS') {
+        G.sillText = 'ANDRĖJOS LANGAS';
+        var nm = G.els.sillName;
+        nm.innerHTML = '';
+        'ANDRĖJOS LANGAS'.split('').forEach(function (ch) {
+          var sp = el('span');
+          sp.textContent = ch === ' ' ? '\u00a0' : ch;
+          nm.appendChild(sp);
+        });
+        var spans = nm.children;
+        for (var i = 0; i < spans.length; i++) {
+          (function (sp, k) { later(k * 40, function () { sp.classList.add('on'); }); })(spans[i], i);
+        }
+      }
+    } else if (G.sillText === 'ANDRĖJOS LANGAS') {
+      G.sillText = null;
+      G.els.sillName.style.transition = 'opacity .6s';
+      G.els.sillName.style.opacity = '0';
+      later(600, function () { G.els.sillName.innerHTML = ''; G.els.sillName.style.transition = ''; G.els.sillName.style.opacity = ''; });
+    }
+
+    /* hintas */
+    if (S.hint && S.hint !== G.lastHint) {
+      G.lastHint = S.hint;
+      G.els.hint.textContent = S.hint;
+      G.els.hint.classList.add('on');
+      later(2200, function () { G.els.hint.classList.remove('on'); });
+    } else if (!S.hint) {
+      G.els.hint.classList.remove('on');
+    }
+
+    /* garsiakalbis */
+    G.els.snd.classList.toggle('vl-mute', !S.sound);
+    G.els.snd.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+  }
+
+  function paintSound(S) {
+    G.els.snd.setAttribute('aria-label', S.sound ? 'Garsas įjungtas' : 'Garsas išjungtas');
+  }
+
+  /* ---------------- 9. TRANSICIJOS ---------------- */
+
+  function render(state) {
+    if (!state || !G.built) { if (state && !G.built) { /* mount dar nepaleistas */ } return; }
+    var prev = G.S;
+    G.S = normalize(state);
+    var S = G.S;
+
+    if (!prev) {
+      G.lastStarN = S.stars.length;
+      paintAll();
+      if (S.phase === 'memory') openMemory();
+      if (isComplete() ) later(0, startEnding);
+      return;
+    }
+
+    var modelChanged = prev.model.id !== S.model.id;
+    var starUp = S.stars.length > G.lastStarN;
+
+    if (modelChanged) {
+      G.ending = false; G.endingFor = null;
+      hideDrawing();
+      G.els.flash.classList.remove('on');
+    }
+
+    paintAll();
+
+    if (modelChanged || (S.phase === 'peek' && prev.phase !== 'peek')) animateCardIn();
+    if (S.phase === 'memory' && prev.phase !== 'memory') openMemory();
+    if (S.phase !== 'memory' && prev.phase === 'memory') closeMemory();
+
+    if (isComplete() && !G.ending) later(20, startEnding);
+
+    if (starUp) G.lastStarN = S.stars.length;
+  }
+
+  function isComplete() {
+    var S = G.S;
+    return S && S.model.bricks.length > 0 && S.placed.length >= S.model.bricks.length && S.phase === 'play';
+  }
+
+  function animateCardIn() {
+    var c = G.els.cardHolder;
+    c.style.transition = 'none';
+    c.style.opacity = '0';
+    c.style.transform = 'translateX(18px)';
+    void c.offsetWidth;
+    c.style.transition = 'opacity .3s ease-out, transform .3s cubic-bezier(.22,.61,.36,1)';
+    c.style.opacity = '1';
+    c.style.transform = 'translateX(0)';
+  }
+
+  /* ---------------- 10. SKRYDIS IR KLAIDA ---------------- */
+
+  function trayBrickEl(id) {
+    for (var i = 0; i < G.brickEls.length; i++) if (G.brickEls[i].dataset.id === id) return G.brickEls[i];
+    return null;
+  }
+
+  function fly(src, dst, colorId, mode, done) {
+    var rootR = G.root.getBoundingClientRect();
+    var sp = spalva(colorId);
+    var f = el('div', 'vl-flyer');
+    var size = Math.max(14, Math.min(src.width || 44, dst.width || 44) * (mode === 'err' ? 0.86 : 0.9));
+    f.style.width = size + 'px';
+    f.style.height = size + 'px';
+    f.style.setProperty('--c', sp.baze);
+    f.style.setProperty('--cs', sp.svyt);
+    f.style.setProperty('--gili', sp.gili);
+    f.style.setProperty('--pat', patUrl(sp.rastas));
+    f.style.setProperty('--pt', Math.max(6, Math.round(size * 0.4)) + 'px');
+    G.root.appendChild(f);
+
+    var p0 = { x: src.left + src.width / 2 - rootR.left, y: src.top + src.height / 2 - rootR.top };
+    var p1 = { x: dst.left + dst.width / 2 - rootR.left, y: dst.top + dst.height / 2 - rootR.top };
+    var dx = p1.x - p0.x, dy = p1.y - p0.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    var bulge = len * 0.20;
+    var cx = (p0.x + p1.x) / 2 + nx * bulge;
+    var cy = (p0.y + p1.y) / 2 + ny * bulge;
+
+    var t0 = performance.now();
+    var dur1 = mode === 'err' ? K.atsokimas : K.skrydis;
+
+    function pos(t) {
+      var mt = 1 - t;
+      return {
+        x: mt * mt * p0.x + 2 * mt * t * cx + t * t * p1.x,
+        y: mt * mt * p0.y + 2 * mt * t * cy + t * t * p1.y
+      };
+    }
+    function apply(p, rot) {
+      f.style.transform = 'translate(' + (p.x - size / 2) + 'px,' + (p.y - size / 2) + 'px) rotate(' + (rot || 0) + 'deg)';
+    }
+    apply(p0, 0);
+
+    function step1(now) {
+      var t = clamp(0, (now - t0) / dur1, 1);
+      var e = t < 1 ? (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2) : 1;
+      var p = pos(e);
+      apply(p, e * 6);
+      if (t < 1) { requestAnimationFrame(step1); }
+      else {
+        if (mode === 'ok') {
+          later(60, function () { f.parentNode && f.parentNode.removeChild(f); });
+          if (done) done();
+        } else {
+          /* atgal su dviem atšokimais */
+          var t1 = performance.now();
+          var dur2 = K.atsokimasAtgal;
+          function step2(now2) {
+            var tt = clamp(0, (now2 - t1) / dur2, 1);
+            var back = { x: p1.x + (p0.x - p1.x) * tt, y: p1.y + (p0.y - p1.y) * tt };
+            /* du atšokimai pabaigoje */
+            var bounce = Math.sin(tt * Math.PI * 3) * Math.pow(1 - tt, 1.6) * 9;
+            back.y -= bounce;
+            apply(back, (1 - tt) * 4);
+            if (tt < 1) requestAnimationFrame(step2);
+            else {
+              later(40, function () { f.parentNode && f.parentNode.removeChild(f); });
+              if (done) done();
+            }
+          }
+          requestAnimationFrame(step2);
+        }
+      }
+    }
+    requestAnimationFrame(step1);
+  }
+
+  function hideCellBrick(cell, ms) {
+    var b = cell.querySelector('.vl-cellbrick');
+    if (!b) return;
+    b.classList.add('hidden');
+    later(ms, function () { b.classList.remove('hidden'); });
+  }
+
+  function ghostCell(cell, colorId) {
+    var sp = spalva(colorId);
+    var g = el('div', 'vl-ghost');
+    g.style.setProperty('--gc', sp.svyt);
+    g.style.setProperty('--pat', patUrl(sp.rastas));
+    g.style.setProperty('--pt', Math.max(8, Math.round(G.dim.winW / 5 * 0.5)) + 'px');
+    cell.appendChild(g);
+    requestAnimationFrame(function () { g.classList.add('in'); });
+    later(450, function () { g.classList.remove('in'); });
+    later(700, function () { g.parentNode && g.parentNode.removeChild(g); });
+  }
+
+  function blinkCell(cell) {
+    cell.style.transition = 'filter .15s';
+    cell.style.filter = 'brightness(1.35)';
+    later(250, function () { cell.style.filter = ''; });
+    demesNata();
+  }
+
+  function hintReveal(c, e) {
+    /* Iš atminties: vietos neužsimename — tik PAGALBA parodo užsakymą */
+    return;
+  }
+
+  function cellAt(c, e) {
+    for (var i = 0; i < G.cells.length; i++) {
+      if (+G.cells[i].dataset.c === c && +G.cells[i].dataset.e === e) return G.cells[i];
+    }
+    return null;
+  }
+  function modelCellEl(c, e) { return cellAt(c + 1, e + 1); }
+
+  /* ---------------- 11. BAIGIMO EPIZODAS ---------------- */
+
+  function startEnding() {
+    var S = G.S;
+    if (!S || G.ending) return;
+    G.ending = true;
+    G.endingFor = S.model.id;
+
+    /* pranešam logikai kad modelis baigtas (ji įrašo žvaigždę) */
+    G.emit('complete', { code: S.model.id, letter: S.model.name.charAt(0) || '?' });
+
+    /* banga iš apačios į viršų */
+    for (var e = 0; e < 3; e++) {
+      for (var c = 0; c < 3; c++) {
+        var cell = modelCellEl(c, e);
+        if (!cell) continue;
+        (function (cl, k) {
+          later(k * 55, function () {
+            cl.style.transition = 'filter .32s';
+            cl.style.filter = 'brightness(1.5)';
+            later(360, function () { cl.style.filter = ''; });
+          });
+        })(cell, 2 - e + c * 0.15);
+      }
+    }
+
+    /* piešinys */
+    later(260, drawPicture);
+
+    /* vardas palangėje, raidė po raidės */
+    later(700, engraveName);
+
+    /* didysis vardas apatiniame šerkšne */
+    later(900, flashName);
+
+    /* draugas akordas + tyla */
+    later(1500, function () { akordas(S.model); });
+    later(3200, function () {
+      G.els.card.style.transition = 'filter .3s';
+      G.els.card.style.filter = 'brightness(1.12)';
+      later(360, function () { G.els.card.style.filter = ''; G.els.card.style.transition = ''; });
+    });
+
+    /* tyla ir naujas modelis */
+    later(3400, function () {
+      G.silentUntil = performance.now() + 2500;
+    });
+    later(6000, finishEnding);
+  }
+
+  function finishEnding() {
+    if (!G.ending) return;
+    G.ending = false;
+    G.emit('done', {});
+  }
+
+  function shortenEnding() {
+    if (!G.ending) return;
+    hideDrawing();
+    G.els.flash.classList.remove('on');
+    G.els.tick.classList.add('on');
+    finishEnding();
+  }
+
+  function drawPicture() {
+    var S = G.S;
+    var cell = modelCellEl(0, 0);
+    if (!cell) return;
+    var gridR = G.els.grid.getBoundingClientRect();
+    var innerR = cell.getBoundingClientRect();
+    var size = G.dim.winW * 3 / 5;
+    var wrap = el('div', 'vl-draw');
+    wrap.style.left = (innerR.left - gridR.left) + 'px';
+    wrap.style.top = (innerR.top - gridR.top) + 'px';
+    wrap.style.width = size + 'px';
+    wrap.style.height = size + 'px';
+    var paths = S.model.drawing || drawingByCode(S.model.id);
+    var svg = '<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+    for (var i = 0; i < paths.length; i++) svg += '<path d="' + paths[i] + '"/>';
+    svg += '</svg>';
+    wrap.innerHTML = svg;
+    G.els.grid.appendChild(wrap);
+    G.drawingEl = wrap;
+
+    var ps = wrap.querySelectorAll('path');
+    for (var j = 0; j < ps.length; j++) {
+      (function (p, k) {
+        var len = 0;
+        try { len = p.getTotalLength(); } catch (err) { len = 100; }
+        p.style.strokeDasharray = len + ' ' + len;
+        p.style.strokeDashoffset = String(len);
+        p.style.transition = 'none';
+        requestAnimationFrame(function () {
+          p.style.transition = 'stroke-dashoffset .9s cubic-bezier(.22,.61,.36,1)';
+          p.style.strokeDashoffset = '0';
+        });
+      })(ps[j], j);
+    }
+  }
+
+  function hideDrawing() {
+    if (G.drawingEl && G.drawingEl.parentNode) G.drawingEl.parentNode.removeChild(G.drawingEl);
+    G.drawingEl = null;
+  }
+
+  function engraveName() {
+    var S = G.S;
+    var name = (S.model.name || '').toUpperCase();
+    var nm = G.els.sillName;
+    if (G.sillText === 'ANDRĖJOS LANGAS') return;
+    nm.style.transition = 'none';
+    nm.style.opacity = '1';
+    nm.innerHTML = '';
+    var spans = [];
+    for (var i = 0; i < name.length; i++) {
+      var sp = el('span');
+      sp.textContent = name.charAt(i);
+      nm.appendChild(sp);
+      spans.push(sp);
+    }
+    spans.forEach(function (sp, k) {
+      later(k * 60, function () {
+        sp.classList.add('on');
+        nati(523.25 * Math.pow(2, (k % 5) / 12), 0.12, 0.022, 'sine');
+      });
+    });
+    later(name.length * 60 + 900, function () {
+      nm.style.transition = 'opacity 1.1s ease-out';
+      nm.style.opacity = '0';
+      later(1100, function () { nm.innerHTML = ''; nm.style.transition = ''; nm.style.opacity = ''; });
+    });
+    G.els.tick.classList.add('on');
+  }
+
+  function flashName() {
+    var S = G.S;
+    var name = (S.model.name || '').toUpperCase();
+    var f = G.els.flash;
+    f.textContent = name;
+    f.style.height = (G.dim.winW / 5) + 'px';
+    f.style.bottom = G.dim.frame + 'px';
+    f.classList.add('on');
+    later(420, function () { f.classList.remove('on'); });
+  }
+
+  /* ---------------- 12. PRISIMINIMAS ---------------- */
+
+  function openMemory() {
+    var S = G.S;
+    if (!S || !S.memory) return;
+    var code = S.memory.code || S.memory.id;
+    var name = S.memory.name || nameByCode(code);
+    var letter = S.memory.letter || (name.charAt(0));
+    var paths = drawingByCode(code);
+    var idx = indexByCode(code);
+    if (idx < 0) idx = 0;
+    var m = MODELIAI[idx];
+    var pal = m.pal.slice();
+    var bricks = m.pl.map(function (r) { return { c: r[0], e: r[1], color: pal[r[2]] }; });
+
+    var defs = '', rects = '';
+    var seen = {};
+    bricks.forEach(function (b) {
+      if (!seen[b.color]) {
+        seen[b.color] = 1;
+        defs += '<pattern id="mp_' + b.color + '" width="24" height="24" patternUnits="userSpaceOnUse">'
+          + RASTO_KODAS[spalva(b.color).rastas] + '</pattern>';
+      }
+      rects += '<rect x="' + (b.c * 100) + '" y="' + (b.e * 100) + '" width="100" height="100" rx="16" fill="' + spalva(b.color).baze + '" opacity="0.92"/>'
+        + '<rect x="' + (b.c * 100) + '" y="' + (b.e * 100) + '" width="100" height="100" rx="16" fill="url(#mp_' + b.color + ')" opacity="0.30"/>';
+    });
+    var draw = '';
+    paths.forEach(function (p) { draw += '<path d="' + p + '" fill="none" stroke="#ffe7c2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; });
+
+    G.els.memSvg.innerHTML = '<defs>' + defs + '</defs>'
+      + '<g opacity=".96">' + rects + '</g>'
+      + '<g style="filter:drop-shadow(0 0 6px rgba(255,231,194,.8))">' + draw + '</g>';
+    G.els.memName.textContent = name;
+    G.els.memLetter.textContent = letter;
+    G.els.mem.classList.add('on');
+    G.els.mem.setAttribute('aria-hidden', 'false');
+    G.memOpen = true;
+    akordas({ bricks: bricks });
+    zvaigzdesNata();
+    G.memTimer = later(K.prisiminimas, function () {
+      G.emit('memory-close', {});
+    });
+  }
+
+  function closeMemory() {
+    G.els.mem.classList.remove('on');
+    G.els.mem.setAttribute('aria-hidden', 'true');
+    G.memOpen = false;
+    if (G.memTimer) { clearTimeout(G.memTimer); G.memTimer = null; }
+  }
+
+  function indexByCode(code) {
+    for (var i = 0; i < MODELIAI.length; i++) if (MODELIAI[i].id === code) return i;
+    return -1;
+  }
+
+  /* ---------------- 13. SĄVEIKA ---------------- */
+
+  function onRootPointerDown(ev) {
+    audio();
+    if (!G.introOff) {
+      G.introOff = true;
+      if (G.sillText === 'ANDRĖJOS LANGAS') paintTexts(G.S || { intro: true });
+    }
+  }
+
+  function onGridClick(ev) {
+    var cell = ev.target.closest ? ev.target.closest('.vl-cell') : null;
+    if (!cell) return;
+    var c = +cell.dataset.c, e = +cell.dataset.e;
+    var S = G.S;
+    if (!S) return;
+    if (S.phase === 'memory' || S.phase === 'peek') { return; }
+
+    if (G.ending) { shortenEnding(); return; }
+
+    var isBuild = cell.classList.contains('build');
+    if (!isBuild) {
+      /* šerkšno žiedas */
+      cell.style.transition = 'filter .2s';
+      cell.style.filter = 'brightness(1.3)';
+      later(200, function () { cell.style.filter = ''; });
+      if (S.hand) {
+        /* plyta atšoka kaip po klaidos */
+        var hand = null;
+        for (var i = 0; i < S.tray.length; i++) if (S.tray[i].id === S.hand) hand = S.tray[i];
+        if (hand) {
+          var srcEl = trayBrickEl(hand.id);
+          var srcRect = srcEl ? srcEl.getBoundingClientRect() : cell.getBoundingClientRect();
+          fly(srcRect, cell.getBoundingClientRect(), hand.color, 'err', null);
+          klaidosNata();
+        }
+      }
+      return;
+    }
+
+    var cc = c - 1, ce = e - 1;
+    if (!S.hand) {
+      blinkCell(cell);
+      return;
+    }
+
+    var hand2 = null;
+    for (var k = 0; k < S.tray.length; k++) if (S.tray[k].id === S.hand) hand2 = S.tray[k];
+    if (!hand2) return;
+
+    var srcEl2 = trayBrickEl(hand2.id);
+    var srcRect2 = srcEl2 ? srcEl2.getBoundingClientRect() : cell.getBoundingClientRect();
+    var dstRect = cell.getBoundingClientRect();
+    var before = S.placed.length;
+
+    G.emit('place', { c: cc, e: ce });
+
+    var after = G.S.placed.length;
+    if (after > before) {
+      hideCellBrick(cell, 300);
+      fly(srcRect2, dstRect, hand2.color, 'ok', null);
+      idejimoNata(ce + 2, hand2.color);
+      /* piršto įdubimas aksome */
+      if (srcEl2) dent(srcRect2);
+    } else {
+      fly(srcRect2, dstRect, hand2.color, 'err', function () {
+        var el2 = trayBrickEl(hand2.id);
+        if (el2) { el2.classList.add('half'); later(220, function () { el2.classList.remove('half'); }); }
+      });
+      klaidosNata();
+      ghostCell(cell, hand2.color);
+      hintReveal(cc, ce);
+    }
+  }
+
+  function dent(rect) {
+    var rootR = G.root.getBoundingClientRect();
+    var d = el('div', 'vl-dent');
+    d.style.left = (rect.left + rect.width / 2 - rootR.left) + 'px';
+    d.style.top = (rect.top + rect.height / 2 - rootR.top) + 'px';
+    G.root.appendChild(d);
+    later(60, function () { d.classList.add('out'); });
+    later(3100, function () { d.parentNode && d.parentNode.removeChild(d); });
+  }
+
+  function onTrayClick(ev) {
+    var b = ev.target.closest ? ev.target.closest('.vl-brick') : null;
+    if (!b) return;
+    var S = G.S;
+    if (!S) return;
+    if (G.ending) { shortenEnding(); return; }
+    if (S.phase === 'memory' || S.phase === 'peek') return;
+    audio();
+    paemimoNata();
+    G.emit('select', { id: b.dataset.id });
+    var r = b.getBoundingClientRect();
+    dent(r);
+  }
+
+  function onHelpClick(ev) {
+    ev.preventDefault();
+    var S = G.S;
+    if (!S) return;
+    if (G.ending) return;
+    if (S.phase === 'memory' || S.phase === 'peek') return;
+    audio();
+    demesNata();
+    G.emit('help', {});
+  }
+
+  function onStarsClick(ev) {
+    var S = G.S;
+    if (!S) return;
+    if (S.phase === 'memory' || S.phase === 'peek') return;
+    var z = ev.target.closest ? ev.target.closest('[data-zara]') : null;
+    if (z) { G.emit('zara', {}); return; }
+    var st = ev.target.closest ? ev.target.closest('.vl-star') : null;
+    if (!st) return;
+    if (G.ending) { shortenEnding(); return; }
+    var i = +st.dataset.i;
+    if (isNaN(i)) return;
+    st.style.transition = 'filter .2s, opacity .2s';
+    st.style.filter = 'brightness(1.35)';
+    later(200, function () { st.style.filter = ''; });
+    G.emit('star', { index: i });
+  }
+
+  function onSoundClick(ev) {
+    ev.preventDefault();
+    var S = G.S;
+    if (!S) return;
+    audio();
+    G.emit('sound', { on: !S.sound });
+    nati(520, 0.08, 0.05, 'sine');
+  }
+
+  function onKey(ev) {
+    var S = G.S;
+    if (!S) return;
+    if (ev.key === 'Escape') {
+      if (S.phase === 'memory') { G.emit('memory-close', {}); }
+      else if (G.ending) { shortenEnding(); }
+      return;
+    }
+    if (S.phase === 'memory') {
+      G.emit('memory-close', {});
+      return;
+    }
+    if (ev.key === 'Enter' || ev.key === ' ') {
+      var a = document.activeElement;
+      if (a && a.classList && (a.classList.contains('vl-brick') || a.classList.contains('vl-cell') || a.classList.contains('vl-star'))) {
+        ev.preventDefault();
+        a.click();
+      }
+    }
+  }
+
+  function onResize() {
+    layout();
+  }
+
+  /* ---------------- 14. MONTAVIMAS ---------------- */
+
+  function mount(root, emit) {
+    G.root = root;
+    G.emit = typeof emit === 'function' ? emit : function () {};
+    injectCss();
+    build();
+    layout();
+
+    G.root.addEventListener('pointerdown', onRootPointerDown, { passive: true });
+    G.els.grid.addEventListener('click', onGridClick);
+    G.els.tray.addEventListener('click', onTrayClick);
+    G.els.help.addEventListener('click', onHelpClick);
+    G.els.stars.addEventListener('click', onStarsClick);
+    G.els.snd.addEventListener('click', onSoundClick);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+
+    /* pirmosios sekundės: juoda, tada šviesa */
+    later(K.juodas, function () {
+      G.root.classList.remove('vl-dark');
+      later(K.siulas * 0.6, function () {
+        if (G.S) {
+          var first = G.brickEls[0];
+          if (first) {
+            first.style.transition = 'filter .3s';
+            first.style.filter = 'brightness(1.22)';
+            later(300, function () { first.style.filter = ''; });
+            later(700, function () { G.els.snd.style.transition = 'opacity .5s'; });
+          }
+        }
+      });
+    });
+
+    var api = {
+      render: render,
+      destroy: function () {
+        clearTimers();
+        G.root.removeEventListener('pointerdown', onRootPointerDown);
+        G.els.grid.removeEventListener('click', onGridClick);
+        G.els.tray.removeEventListener('click', onTrayClick);
+        if (G.els.help) G.els.help.removeEventListener('click', onHelpClick);
+        G.els.stars.removeEventListener('click', onStarsClick);
+        G.els.snd.removeEventListener('click', onSoundClick);
+        document.removeEventListener('keydown', onKey);
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('orientationchange', onResize);
+        G.root.innerHTML = '';
+        G.built = false;
+        G.S = null;
+      }
+    };
+    G.api = api;
+    return api;
+  }
+
+  /* ---------------- 15. PREVIEW ---------------- */
+
+  function modelData(i, cycle) {
+    var m = MODELIAI[i % MODELIAI.length];
+    var pal = m.pal.slice();
+    var shift = ((cycle || 0) * 3) % 6;
+    var ids = ['gin', 'zar', 'jur', 'zal', 'kob', 'vio'];
+    if (cycle) {
+      pal = pal.map(function (cid) { return ids[(ids.indexOf(cid) + shift) % 6]; });
+    }
+    var bricks = m.pl.map(function (r) { return { c: r[0], e: r[1], color: pal[r[2]] }; });
+    /* kaimynės niekada ta pati spalva */
+    var cellMap = {};
+    bricks.forEach(function (b) { cellMap[b.c + ',' + b.e] = b; });
+    bricks.forEach(function (b) {
+      var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (var k = 0; k < 4; k++) {
+        var nc = b.c + nb[k][0], ne = b.e + nb[k][1];
+        var o = cellMap[nc + ',' + ne];
+        if (o && o.color === b.color) {
+          for (var z = 0; z < ids.length; z++) {
+            if (ids[z] !== b.color) { o.color = ids[z]; break; }
+          }
+        }
+      }
+    });
+    return { id: m.id, name: m.v, bricks: bricks, drawing: m.p.slice() };
+  }
+
+  function previewState() {
+    var m = modelData(13, 0); /* MALŪNAS */
+    var placed = [
+      { c: m.bricks[1].c, e: m.bricks[2].e, color: m.bricks[0].color },
+      { c: m.bricks[2].c, e: m.bricks[2].e, color: m.bricks[1].color }
+    ];
+    var tray = [];
+    var k = 0;
+    m.bricks.forEach(function (b) {
+      var already = placed.some(function (p) { return p.c === b.c && p.e === b.e; });
+      if (already) return;
+      tray.push({ id: 't' + (k++), color: b.color });
+    });
+    tray.push({ id: 'x1', color: 'vio' });
+    tray.push({ id: 'x2', color: 'kob' });
+    tray.push({ id: 'x3', color: 'jur' });
+    return {
+      model: { id: m.id, name: m.name, bricks: m.bricks, drawing: m.drawing },
+      placed: placed,
+      tray: tray,
+      hand: tray[0] ? tray[0].id : null,
+      stars: [
+        { code: 'lempa', letter: 'L', x: 0.20, y: 0.52 },
+        { code: 'medis', letter: 'M', x: 0.50, y: 0.24 },
+        { code: 'paukstis', letter: 'P', x: 0.78, y: 0.48 }
+      ],
+      zara: null,
+      warmth: 0.42,
+      sound: true,
+      phase: 'play',
+      memory: null,
+      hint: null,
+      intro: false
+    };
+  }
+
+  /* ---------------- 16. EKSPORTAS ---------------- */
+
+  var GenesisArt = {
+    mount: mount,
+    render: render,
+    previewState: previewState,
+    /* pagalbinė logikai: modelio duomenys pagal bibliotekos indeksą */
+    modelData: modelData,
+    models: MODELIAI,
+    colors: SPALVOS
+  };
+  if (typeof window !== 'undefined') window.GenesisArt = GenesisArt;
+
+  /* ============================================================
+     MINI HOSTAS — kad failas veiktų atsidarius
+     (čia gyvena žaidimo būsena; komponentas jos nedubliuoja)
+     ============================================================ */
+
+  function makeTray(model) {
+    var list = [];
+    var k = 0;
+    var needColors = {};
+    model.bricks.forEach(function (b) {
+      needColors[b.color] = 1;
+      list.push({ id: 'b' + (k++), color: b.color });
+    });
+    var ids = ['gin', 'zar', 'jur', 'zal', 'kob', 'vio'];
+    var cand = ids.filter(function (c) { return !needColors[c]; });
+    if (!cand.length) cand = ids;
+    var want = Math.max(9, list.length + 3);
+    while (list.length < want) {
+      var cid = cand[Math.floor(Math.random() * cand.length)];
+      list.push({ id: 'x' + (k++), color: cid });
+    }
+    /* sumaišymas, bet viena reikiama plyta lieka apačioje */
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    var lastNeed = -1;
+    for (var q = list.length - 1; q >= 0; q--) {
+      if (needColors[list[q].color]) { lastNeed = q; break; }
+    }
+    if (lastNeed >= 0 && lastNeed < list.length - 1) {
+      var tmp = list[lastNeed];
+      list[lastNeed] = list[list.length - 1];
+      list[list.length - 1] = tmp;
+    }
+    return list;
+  }
+
+  function starSpot(stars) {
+    var best = { x: 0.5, y: 0.35 };
+    for (var tries = 0; tries < 60; tries++) {
+      var x = 0.12 + Math.random() * 0.76;
+      var y = 0.16 + Math.random() * 0.66;
+      var ok = true;
+      for (var i = 0; i < stars.length; i++) {
+        var dx = stars[i].x - x, dy = stars[i].y - y;
+        if (Math.sqrt(dx * dx + dy * dy) < 0.15) { ok = false; break; }
+      }
+      if (ok) return { x: x, y: y };
+      best = { x: x, y: y };
+    }
+    return best;
+  }
+
+  function createHost() {
+    var state = {
+      model: null, placed: [], tray: [], hand: null,
+      stars: [], zara: null, warmth: 0.10, sound: true,
+      phase: 'play', memory: null, hint: null, intro: true
+    };
+    var api = null;
+    var modelNr = 0;
+    var cycle = 0;
+
+    var peekTimer = null;
+    var PEEK_MS = 3800;
+
+    function beginPeek() {
+      if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
+      state.phase = 'peek';
+      state.hand = null;
+      state.memory = null;
+      state.hint = 'ŽIŪRĖK';
+      if (api) api.render(state);
+      peekTimer = setTimeout(function () {
+        peekTimer = null;
+        if (state.phase !== 'peek') return;
+        state.phase = 'play';
+        state.hint = 'STATYK';
+        if (api) api.render(state);
+      }, PEEK_MS);
+    }
+
+    function startModel(nr, cyc) {
+      var m = GenesisArt.modelData(nr, cyc);
+      state.model = { id: m.id, name: m.name, bricks: m.bricks, drawing: m.drawing };
+      state.placed = [];
+      state.hand = null;
+      state.tray = makeTray(m);
+      state.memory = null;
+      beginPeek();
+    }
+
+    function onAction(action, p) {
+      p = p || {};
+      switch (action) {
+        case 'help':
+          if (state.phase === 'play') beginPeek();
+          break;
+
+        case 'select':
+          if (state.phase !== 'play') break;
+          if (p.id && state.tray.some(function (b) { return b.id === p.id; })) {
+            state.hand = p.id;
+            if (state.hint === 'PLYTA, TADA LANGAS') state.hint = null;
+          }
+          break;
+
+        case 'place': {
+          if (state.phase !== 'play') break;
+          var hand = null;
+          for (var i = 0; i < state.tray.length; i++) if (state.tray[i].id === state.hand) hand = state.tray[i];
+          if (!hand) break;
+          var slot = null;
+          state.model.bricks.forEach(function (b) { if (b.c === p.c && b.e === p.e) slot = b; });
+          var taken = state.placed.some(function (b) { return b.c === p.c && b.e === p.e; });
+          if (slot && !taken && slot.color === hand.color) {
+            state.placed.push({ c: p.c, e: p.e, color: hand.color });
+            state.tray = state.tray.filter(function (b) { return b.id !== hand.id; });
+            state.hand = null;
+            state.warmth = Math.min(1, state.warmth + 0.03);
+            if (state.placed.length === 1 && state.ph == null) {
+              state.hint = state.hint || null;
+            }
+          }
+          break;
+        }
+
+        case 'complete': {
+          var pos = starSpot(state.stars);
+          state.stars.push({
+            code: state.model.id,
+            letter: state.model.name.charAt(0) || '?',
+            x: pos.x, y: pos.y
+          });
+          state.warmth = Math.min(1, state.warmth + 0.02);
+          break;
+        }
+
+        case 'done':
+          modelNr++;
+          if (modelNr >= GenesisArt.models.length) { modelNr = 0; cycle++; }
+          startModel(modelNr, cycle);
+          return;
+
+        case 'star': {
+          var st = state.stars[p.index];
+          if (!st) break;
+          state.phase = 'memory';
+          state.memory = { code: st.code, letter: st.letter, name: nameByCode(st.code) };
+          break;
+        }
+
+        case 'memory-close':
+          state.phase = 'play';
+          state.memory = null;
+          break;
+
+        case 'sound':
+          state.sound = !!p.on;
+          break;
+
+        case 'zara': {
+          /* senoji žara rodo prisiminimus po vieną */
+          if (!state.zara) break;
+          var letters = state.zara.letters || [];
+          if (!letters.length) break;
+          var idx = 0;
+          state.phase = 'memory';
+          state.memory = { code: state.zara.codes[0], letter: letters[0], name: nameByCode(state.zara.codes[0]) };
+          var timer = setInterval(function () {
+            idx++;
+            if (idx >= letters.length) {
+              clearInterval(timer);
+              state.phase = 'play'; state.memory = null;
+              if (api) api.render(state);
+              return;
+            }
+            state.memory = { code: state.zara.codes[idx], letter: letters[idx], name: nameByCode(state.zara.codes[idx]) };
+            if (api) api.render(state);
+          }, 4000);
+          break;
+        }
+      }
+      if (api) api.render(state);
+    }
+
+    function attach(a) {
+      api = a;
+      startModel(0, 0);
+      state.intro = true;
+      api.render(state);
+      /* pirmoji pagalba po pirmo prisilietimo */
+      api.render(state);
+    }
+
+    return { state: state, onAction: onAction, attach: attach };
+  }
+
+  /* paleidimas */
+  if (typeof document !== 'undefined') {
+    var boot = function () {
+      document.title = 'LEGO · Andrėjos darželis';
+      var root = document.getElementById('root');
+      if (!root) {
+        root = el('div');
+        root.id = 'root';
+        root.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;';
+        document.body.appendChild(root);
+      }
+      if (root.style.height === '' || root.clientHeight === 0) {
+        root.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;';
+      }
+      var host = createHost();
+      var api = GenesisArt.mount(root, host.onAction);
+      host.attach(api);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
+})();
+</script>
+<script>
+/* ŠVIESOS RAIDĖS — žaidimo logika
+   window.GenesisGame = { start(root, art) }
+   Būsena gyvena čia; grafikos komponentas tik rodo. */
+(function (global) {
+  'use strict';
+
+  var COLORS = ['gin', 'zar', 'jur', 'zal', 'kob', 'vio'];
+  var MAX_LIVE = 7;                 // gyvų žvaigždžių arkoje
+  var MAX_ZARA_LETTERS = 8;         // rodomų senosios žaros raidžių
+  var SAVE_KEY = 'sviesos-raides.v1';
+  var SAVE_V = 1;
+  var LONG_ABSENCE = 6 * 24 * 60 * 60 * 1000;   // šešios dienos
+  var HINT_MS = 2600;
+  var PEEK_MS = 4200; /* matoma ~3 s po pradinio juodo ekrano */
+  var STAR_GAP = 0.145;
+
+  var ART = null, API = null, ROOT = null;
+
+  /* ---------------- BŪSENA ---------------- */
+
+  var S = {
+    model: { id: '', name: '', bricks: [], drawing: [] },
+    placed: [],
+    tray: [],
+    hand: null,
+    stars: [],
+    zara: null,
+    warmth: 0.12,
+    sound: true,
+    phase: 'play',
+    memory: null,
+    hint: null,
+    intro: false
+  };
+
+  var M = {
+    modelNr: 0,
+    cycle: 0,
+    awarded: null,                 // "ciklas:modelis", kad žvaigždė nebūtų dvi
+    seen: { intro: false, firstHint: false, starHint: false },
+    savedAt: 0,
+    pendingPlaced: [],
+    lastTrayLen: -1,
+    hintToken: 0,
+    booted: false,
+    timers: [],
+    zaraTimer: null,
+    peekTimer: null,
+    peekToken: 0
+  };
+
+  function clamp(a, b, c) { return Math.max(a, Math.min(c, b)); }
+
+  function later(ms, fn) {
+    var id = setTimeout(function () {
+      var i = M.timers.indexOf(id);
+      if (i >= 0) M.timers.splice(i, 1);
+      fn();
+    }, ms);
+    M.timers.push(id);
+    return id;
+  }
+
+  function clearHostTimers() {
+    for (var i = 0; i < M.timers.length; i++) clearTimeout(M.timers[i]);
+    M.timers = [];
+    if (M.zaraTimer) { clearTimeout(M.zaraTimer); M.zaraTimer = null; }
+    clearPeekTimer();
+  }
+
+  function clearPeekTimer() {
+    if (M.peekTimer) { clearTimeout(M.peekTimer); M.peekTimer = null; }
+  }
+
+  function beginPeek() {
+    clearPeekTimer();
+    var token = ++M.peekToken;
+    S.phase = 'peek';
+    S.hand = null;
+    S.memory = null;
+    setHint('ŽIŪRĖK', PEEK_MS);
+    renderNow();
+    M.peekTimer = setTimeout(function () {
+      M.peekTimer = null;
+      if (M.peekToken !== token) return;
+      if (S.phase !== 'peek') return;
+      S.phase = 'play';
+      setHint('STATYK', HINT_MS);
+      renderNow();
+    }, PEEK_MS);
+  }
+
+  /* ---------------- MODELIAI ---------------- */
+
+  function models() {
+    if (ART && Array.isArray(ART.models) && ART.models.length) return ART.models;
+    return [];
+  }
+  function modelsCount() {
+    var n = models().length;
+    return n > 0 ? n : 1;
+  }
+
+  function modelData(nr, cycle) {
+    if (ART && typeof ART.modelData === 'function') {
+      try { return ART.modelData(nr, cycle); } catch (e) {}
+    }
+    var list = models();
+    if (!list.length) return { id: '', name: '', bricks: [], drawing: [] };
+    var m = list[((nr % list.length) + list.length) % list.length];
+    var shift = ((cycle || 0) * 3) % 6;
+    var pal = (m.pal || []).map(function (cid) {
+      var i = COLORS.indexOf(cid);
+      return COLORS[((i < 0 ? 0 : i) + shift) % 6];
+    });
+    var bricks = (m.pl || []).map(function (r) {
+      return { c: r[0], e: r[1], color: pal[r[2]] };
+    });
+    return { id: m.id, name: m.v, bricks: bricks, drawing: (m.p || []).slice() };
+  }
+
+  function nameOf(code) {
+    var list = models();
+    for (var i = 0; i < list.length; i++) if (list[i].id === code) return list[i].v;
+    for (var k = 0; k < modelsCount(); k++) {
+      var m = modelData(k, 0);
+      if (m.id === code) return m.name;
+    }
+    return '';
+  }
+
+  /* ---------------- PADĖKLAS ---------------- */
+
+  function makeTray(model, placed) {
+    var taken = {};
+    (placed || []).forEach(function (p) { taken[p.c + ',' + p.e] = 1; });
+
+    var list = [], k = 0, needColors = {};
+    model.bricks.forEach(function (b) {
+      needColors[b.color] = 1;
+      if (taken[b.c + ',' + b.e]) return;
+      list.push({ id: 'b' + (k++), color: b.color });
+    });
+    var needCount = list.length;
+
+    /* ~9 kaladėlės → patogiai 3 eilės; bent 3 klaidingos */
+    var decoys = Math.max(3, 9 - needCount);
+    var cand = COLORS.filter(function (c) { return !needColors[c]; });
+    if (!cand.length) cand = COLORS;
+    for (var d = 0; d < decoys; d++) {
+      var cid = cand[Math.floor(Math.random() * cand.length)];
+      list.push({ id: 'x' + (k++), color: cid });
+    }
+
+    // sumėtymas
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+
+    // bent viena reikiama plyta – arčiausiai apatinio krašto (paskutinė eilėje)
+    var lastNeed = -1;
+    for (var q = list.length - 1; q >= 0; q--) {
+      if (needColors[list[q].color]) { lastNeed = q; break; }
+    }
+    if (lastNeed >= 0 && lastNeed !== list.length - 1) {
+      var tmp = list[lastNeed];
+      list[lastNeed] = list[list.length - 1];
+      list[list.length - 1] = tmp;
+    }
+    return list;
+  }
+
+  /* ---------------- ŽVAIGŽDĖS ---------------- */
+
+  function starSpot(stars, hasZara) {
+    var yMin = hasZara ? 0.24 : 0.19;
+    var best = null, bestD = -1;
+    for (var t = 0; t < 90; t++) {
+      var y = yMin + Math.random() * (0.78 - yMin);
+      var f = Math.min(1, Math.pow(y / 0.46, 0.7));
+      var half = 0.46 * f;
+      var x = clamp(0.08, 0.5 + (Math.random() * 2 - 1) * half * 0.9, 0.92);
+
+      var minD = 1;
+      for (var i = 0; i < stars.length; i++) {
+        var dx = stars[i].x - x;
+        var dy = (stars[i].y - y) * 0.42;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d < minD) minD = d;
+      }
+      if (minD >= STAR_GAP) return { x: x, y: y };
+      if (minD > bestD) { bestD = minD; best = { x: x, y: y }; }
+    }
+    return best || { x: 0.5, y: 0.42 };
+  }
+
+  function commitStar(code, letter) {
+    var before = S.stars.length + (S.zara ? 1 : 0);
+    var pos = starSpot(S.stars, !!S.zara);
+
+    if (S.stars.length >= MAX_LIVE) {
+      var old = S.stars.shift();
+      if (!S.zara) S.zara = { letters: [], codes: [], y: 0.08 };
+      S.zara.letters.push(old.letter);
+      S.zara.codes.push(old.code);
+      if (S.zara.letters.length > MAX_ZARA_LETTERS) {
+        S.zara.letters = S.zara.letters.slice(-MAX_ZARA_LETTERS);
+        S.zara.codes = S.zara.codes.slice(-MAX_ZARA_LETTERS);
+      }
+    }
+
+    S.stars.push({ code: code, letter: letter, x: pos.x, y: pos.y });
+
+    var after = S.stars.length + (S.zara ? 1 : 0);
+    if (before === after) {
+      // ta pati elementų aikštė, bet žara pasikeitė – priverčiam persidėlioti
+      var full = S.stars.slice();
+      S.stars = full.slice(0, Math.max(0, full.length - 1));
+      renderNow();
+      S.stars = full;
+    }
+    renderNow();
+  }
+
+  /* ---------------- SĄSAJA SU KOMPONENTU ---------------- */
+
+  function renderNow() {
+    if (!API || typeof API.render !== 'function') return;
+    var len = S.tray.length;
+    API.render(S);
+    if (M.lastTrayLen !== len) {
+      M.lastTrayLen = len;
+      var ev;
+      try { ev = new Event('resize'); }
+      catch (e) { ev = document.createEvent('Event'); ev.initEvent('resize', false, false); }
+      global.dispatchEvent(ev);   // komponentas perskaičiuoja padėklo tinklelį
+    }
+  }
+
+  function setHint(text, ms) {
+    var token = ++M.hintToken;
+    S.hint = text;
+    later(ms || HINT_MS, function () {
+      if (M.hintToken !== token) return;
+      S.hint = null;
+      renderNow();
+    });
+  }
+
+  /* ---------------- VEIKSMAI ---------------- */
+
+  function handle(action, payload) {
+    var p = payload || {};
+    switch (action) {
+      case 'select':        return onSelect(p);
+      case 'place':         return onPlace(p);
+      case 'complete':      return onComplete(p);
+      case 'done':          return onDone(p);
+      case 'star':          return onStar(p);
+      case 'memory-close':  return onMemoryClose(p);
+      case 'sound':         return onSound(p);
+      case 'zara':          return onZara(p);
+      case 'help':          return onHelp(p);
+    }
+  }
+
+  function onHelp() {
+    if (S.phase !== 'play') return;
+    beginPeek();
+  }
+
+  function onSelect(p) {
+    if (S.phase !== 'play') return;
+    var id = p.id;
+    if (!id) return;
+    var ok = false;
+    for (var i = 0; i < S.tray.length; i++) {
+      if (S.tray[i].id === id) { ok = true; break; }
+    }
+    if (!ok) return;
+
+    S.hand = id;
+
+    if (!M.seen.firstHint) {
+      M.seen.firstHint = true;
+      setHint('PLYTA, TADA LANGAS');
+      writeSave();
+    }
+    renderNow();
+  }
+
+  function onPlace(p) {
+    if (S.phase !== 'play') return;
+    var c = p.c, e = p.e;
+    if (typeof c !== 'number' || typeof e !== 'number') return;
+    c = Math.round(c); e = Math.round(e);
+    if (c < 0 || c > 2 || e < 0 || e > 2) return;
+    if (!S.hand) return;
+
+    var handB = null;
+    for (var i = 0; i < S.tray.length; i++) {
+      if (S.tray[i].id === S.hand) { handB = S.tray[i]; break; }
+    }
+    if (!handB) { S.hand = null; renderNow(); return; }
+
+    var target = null;
+    for (var j = 0; j < S.model.bricks.length; j++) {
+      var b = S.model.bricks[j];
+      if (b.c === c && b.e === e) { target = b; break; }
+    }
+    var taken = false;
+    for (var t = 0; t < S.placed.length; t++) {
+      if (S.placed[t].c === c && S.placed[t].e === e) { taken = true; break; }
+    }
+
+    // netinkama vieta arba jau užimta – nieko neatimam, plyta lieka rankoje
+    if (!target || taken) { renderNow(); return; }
+
+    if (target.color === handB.color) {
+      S.placed.push({ c: c, e: e, color: handB.color });
+      S.tray = S.tray.filter(function (brick) { return brick.id !== handB.id; });
+      S.hand = null;
+      S.warmth = Math.min(1, S.warmth + 0.03);
+      renderNow();
+      writeSave();
+    } else {
+      // neteisinga spalva: grafikos komponentas pats atšokins, būsena nesikeičia
+    }
+  }
+
+  function bumpAndrejaiStars() {
+    try {
+      var v = parseInt(global.localStorage.getItem('andrejai-stars') || '0', 10);
+      if (!isFinite(v) || v < 0) v = 0;
+      global.localStorage.setItem('andrejai-stars', String(v + 1));
+    } catch (e) {}
+  }
+
+  function onComplete(p) {
+    var key = M.cycle + ':' + M.modelNr;
+    if (M.awarded === key) return;           // ta pati žvaigždė nešviečia du kartus
+    M.awarded = key;
+
+    var code = p.code || S.model.id;
+    var letter = p.letter || (S.model.name.charAt(0) || '?');
+
+    if (S.hand) S.hand = null;
+    commitStar(code, letter);
+    bumpAndrejaiStars();
+    S.warmth = Math.min(1, S.warmth + 0.02);
+    renderNow();
+    writeSave();
+  }
+
+  function onDone() {
+    M.modelNr++;
+    if (M.modelNr >= modelsCount()) { M.modelNr = 0; M.cycle++; }
+    startModel(M.modelNr, M.cycle, []);
+
+    if (!M.seen.starHint && (S.stars.length + (S.zara ? S.zara.letters.length : 0)) > 0) {
+      M.seen.starHint = true;
+      setHint('BAKSTELK ŽVAIGŽDĘ');
+    }
+    writeSave();
+  }
+
+  function onStar(p) {
+    var idx = p.index;
+    if (typeof idx !== 'number' || idx < 0 || idx >= S.stars.length) return;
+    var st = S.stars[idx];
+    if (S.hand) S.hand = null;
+    cancelZara();
+    openMemory(st.code, st.letter);
+    writeSave();
+  }
+
+  function onMemoryClose() {
+    cancelZara();
+    if (S.phase === 'memory') {
+      S.phase = 'play';
+      S.memory = null;
+      renderNow();
+    }
+    writeSave();
+  }
+
+  function onSound(p) {
+    S.sound = !!p.on;
+    renderNow();
+    writeSave();
+  }
+
+  function onZara() {
+    var z = S.zara;
+    if (!z || !Array.isArray(z.codes) || !z.codes.length) return;
+    if (S.hand) S.hand = null;
+    cancelZara();
+    playZara(0);
+  }
+
+  /* ---------------- PRISIMINIMAI ---------------- */
+
+  function openMemory(code, letter) {
+    var name = nameOf(code);
+    var mem = {
+      code: code,
+      letter: letter || (name.charAt(0) || '?'),
+      name: name
+    };
+    showMemory(mem);
+  }
+
+  function showMemory(mem) {
+    if (S.phase === 'memory') {
+      S.phase = 'play';
+      S.memory = null;
+      renderNow();
+    }
+    S.phase = 'memory';
+    S.memory = mem;
+    renderNow();
+  }
+
+  function cancelZara() {
+    if (M.zaraTimer) { clearTimeout(M.zaraTimer); M.zaraTimer = null; }
+  }
+
+  function playZara(i) {
+    var z = S.zara;
+    if (!z || !Array.isArray(z.codes) || i >= z.codes.length) {
+      cancelZara();
+      if (S.phase === 'memory') {
+        S.phase = 'play';
+        S.memory = null;
+        renderNow();
+      }
+      return;
+    }
+    var code = z.codes[i];
+    var letter = z.letters[i] || (nameOf(code).charAt(0) || '?');
+    showMemory({ code: code, letter: letter, name: nameOf(code) });
+    cancelZara();
+    M.zaraTimer = setTimeout(function () {
+      M.zaraTimer = null;
+      playZara(i + 1);
+    }, 4000);
+  }
+
+  /* ---------------- MODELIO PRADŽIA ---------------- */
+
+  function startModel(nr, cycle, savedPlaced) {
+    var m = modelData(nr, cycle);
+    S.model = { id: m.id, name: m.name, bricks: m.bricks, drawing: m.drawing };
+
+    var placed = [];
+    if (Array.isArray(savedPlaced) && savedPlaced.length) {
+      var seen = {};
+      savedPlaced.forEach(function (p) {
+        if (!p || typeof p.c !== 'number' || typeof p.e !== 'number') return;
+        var c = Math.round(p.c), e = Math.round(p.e);
+        if (c < 0 || c > 2 || e < 0 || e > 2) return;
+        var k = c + ',' + e;
+        if (seen[k]) return;
+        var slot = null;
+        for (var i = 0; i < S.model.bricks.length; i++) {
+          if (S.model.bricks[i].c === c && S.model.bricks[i].e === e) { slot = S.model.bricks[i]; break; }
+        }
+        if (!slot) return;
+        if (typeof p.color !== 'string' || slot.color !== p.color) return;
+        seen[k] = 1;
+        placed.push({ c: c, e: e, color: slot.color });
+      });
+    }
+
+    S.placed = placed;
+    S.hand = null;
+    S.tray = makeTray(m, placed);
+    S.memory = null;
+    /* Jei jau buvo padėta (grįžimas) — iškart statom; kitaip pirmiausia ŽIŪRĖK */
+    if (placed.length > 0) {
+      clearPeekTimer();
+      S.phase = 'play';
+      renderNow();
+    } else {
+      beginPeek();
+    }
+  }
+
+  /* ---------------- SAUGYKLA ---------------- */
+
+  function readSave() {
+    try {
+      var raw = global.localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return null;
+      return d;
+    } catch (e) { return null; }
+  }
+
+  function migrate(d) {
+    var out = {
+      v: SAVE_V, modelNr: 0, cycle: 0, placed: [], stars: [], zara: null,
+      warmth: 0.12, sound: true, seen: {}, awarded: null, last: 0
+    };
+    if (!d || typeof d !== 'object') return out;
+    if (typeof d.modelNr === 'number') out.modelNr = d.modelNr;
+    if (typeof d.cycle === 'number') out.cycle = d.cycle;
+    if (Array.isArray(d.placed)) out.placed = d.placed;
+    if (Array.isArray(d.stars)) out.stars = d.stars;
+    if (d.zara && Array.isArray(d.zara.letters) && Array.isArray(d.zara.codes)) out.zara = d.zara;
+    if (typeof d.warmth === 'number') out.warmth = d.warmth;
+    if (typeof d.sound === 'boolean') out.sound = d.sound;
+    if (d.seen && typeof d.seen === 'object') out.seen = d.seen;
+    if (typeof d.awarded === 'string') out.awarded = d.awarded;
+    if (typeof d.last === 'number') out.last = d.last;
+    return out;
+  }
+
+  function writeSave() {
+    try {
+      var d = {
+        v: SAVE_V,
+        modelNr: M.modelNr,
+        cycle: M.cycle,
+        placed: S.placed.map(function (p) { return { c: p.c, e: p.e, color: p.color }; }),
+        stars: S.stars.map(function (s) { return { code: s.code, letter: s.letter, x: s.x, y: s.y }; }),
+        zara: S.zara ? { letters: S.zara.letters.slice(), codes: S.zara.codes.slice(), y: S.zara.y } : null,
+        warmth: S.warmth,
+        sound: S.sound,
+        seen: {
+          intro: !!M.seen.intro,
+          firstHint: !!M.seen.firstHint,
+          starHint: !!M.seen.starHint
+        },
+        awarded: M.awarded,
+        last: Date.now()
+      };
+      global.localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+    } catch (e) { /* saugykla neleidžia – žaidimas tęsia atmintyje */ }
+  }
+
+  function applySave(d) {
+    M.modelNr = clamp(0, Math.round(d.modelNr || 0), modelsCount() - 1);
+    M.cycle = Math.max(0, Math.round(d.cycle || 0));
+    M.savedAt = typeof d.last === 'number' ? d.last : 0;
+
+    if (Array.isArray(d.stars)) {
+      S.stars = d.stars.slice(0, MAX_LIVE).filter(function (s) {
+        return s && typeof s.code === 'string' && typeof s.letter === 'string';
+      }).map(function (s) {
+        return { code: s.code, letter: s.letter, x: clamp(0, +s.x || 0.5, 1), y: clamp(0, +s.y || 0.4, 1) };
+      });
+    }
+
+    if (d.zara && Array.isArray(d.zara.letters) && Array.isArray(d.zara.codes)) {
+      S.zara = {
+        letters: d.zara.letters.filter(function (x) { return typeof x === 'string'; }).slice(-MAX_ZARA_LETTERS),
+        codes: d.zara.codes.filter(function (x) { return typeof x === 'string'; }).slice(-MAX_ZARA_LETTERS),
+        y: typeof d.zara.y === 'number' ? d.zara.y : 0.08
+      };
+    }
+
+    if (typeof d.warmth === 'number') S.warmth = clamp(0, d.warmth, 1);
+    if (typeof d.sound === 'boolean') S.sound = d.sound;
+
+    if (d.seen && typeof d.seen === 'object') {
+      M.seen.intro = !!d.seen.intro;
+      M.seen.firstHint = !!d.seen.firstHint;
+      M.seen.starHint = !!d.seen.starHint;
+    }
+    if (typeof d.awarded === 'string') M.awarded = d.awarded;
+
+    M.pendingPlaced = Array.isArray(d.placed) ? d.placed : [];
+  }
+
+  /* ---------------- GRĮŽIMAS PO TYLOS ---------------- */
+
+  function greetIfNeeded() {
+    if (!M.savedAt) return;
+    var away = Date.now() - M.savedAt;
+    if (away < LONG_ABSENCE) return;
+    var target = S.warmth;
+    if (target < 0.06) return;
+    var start = Math.max(0.12, target * 0.85);
+    if (start >= target) return;
+
+    S.warmth = start;
+    renderNow();
+
+    var i = 0;
+    function step() {
+      i++;
+      S.warmth = Math.min(target, S.warmth + (target - S.warmth) * 0.35 + 0.008);
+      renderNow();
+      if (i < 8 && S.warmth < target - 0.005) later(1000, step);
+      else {
+        if (S.warmth !== target) { S.warmth = target; renderNow(); }
+        writeSave();
+      }
+    }
+    later(1000, step);
+  }
+
+  /* ---------------- IŠORINIAI ĮVYKIAI ---------------- */
+
+  function onDocPointer() {
+    if (!M.booted) return;
+    if (S.phase === 'memory') {
+      handle('memory-close', {});
+      return;
+    }
+    if (S.intro && !M.seen.intro) {
+      M.seen.intro = true;
+      S.intro = false;
+      writeSave();
+    }
+  }
+
+  /* ---------------- PALEIDIMAS ---------------- */
+
+  function start(root, art) {
+    if (!root || !art || typeof art.mount !== 'function') return null;
+
+    ROOT = root;
+    ART = art;
+
+    API = art.mount(root, handle);
+
+    var d = readSave();
+    if (d) {
+      var safe = (d.v === SAVE_V) ? d : migrate(d);
+      applySave(safe || migrate(d));
+    } else {
+      S.stars = [];
+      S.zara = null;
+      S.warmth = 0.12;
+      S.sound = true;
+      M.modelNr = 0;
+      M.cycle = 0;
+      M.pendingPlaced = [];
+    }
+
+    S.intro = !M.seen.intro;
+
+    startModel(M.modelNr, M.cycle, M.pendingPlaced);
+    M.pendingPlaced = [];
+
+    document.addEventListener('pointerdown', onDocPointer, { passive: true });
+
+    M.booted = true;
+    writeSave();
+    greetIfNeeded();
+
+    return {
+      destroy: function () {
+        M.booted = false;
+        clearHostTimers();
+        document.removeEventListener('pointerdown', onDocPointer);
+        if (API && typeof API.destroy === 'function') API.destroy();
+        M.lastTrayLen = -1;
+        S.hand = null;
+        S.phase = 'play';
+        S.memory = null;
+      },
+      state: S,
+      meta: M
+    };
+  }
+
+  /* ---------------- EKSPORTAS ---------------- */
+
+  global.GenesisGame = {
+    start: start,
+    /* pagalbinė, jei kažkas nori pažiūrėti būseną be paleidimo */
+    snapshot: function () {
+      return {
+        model: S.model.id,
+        placed: S.placed.length,
+        stars: S.stars.length,
+        warmth: S.warmth
+      };
+    }
+  };
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+(()=>{const root=document.getElementById('genesis-root');const art=window.GenesisArt, game=window.GenesisGame;if(!root||typeof art?.mount!=='function'||typeof art?.render!=='function'||typeof game?.start!=='function')throw Error('Genesis III: netinkama komponentų sąsaja');game.start(root,art);})();
+</script>
+</body>
+</html>

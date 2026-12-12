@@ -824,7 +824,8 @@ const ICONS={
   bugnas:[['ellipse',12,8,7,3],['ellipse',12,16,7,3],['line',5,8,5,16],['line',19,8,19,16]],
   dviKorteles:[['rect',4,5,10,14,2],['rect',10,7,10,14,2]],
   robotas:[['rect',6,8,12,10,2],['circle',9.5,12,1.1],['circle',14.5,12,1.1],['line',12,4,12,8],['line',18,13,21,13]],
-  spinta:[['path','M7 5h10v16H7z'],['line',12,5,12,21],['circle',10.2,12.5,0.7],['circle',13.8,12.5,0.7]]
+  spinta:[['path','M7 5h10v16H7z'],['line',12,5,12,21],['circle',10.2,12.5,0.7],['circle',13.8,12.5,0.7]],
+  lego:[['rect',4,15,16,5,1],['rect',6,9,12,5,1],['rect',8,3,8,5,1],['circle',10,5.2,0.7],['circle',14,5.2,0.7]]
 };
 
 function ic(name){
@@ -879,6 +880,7 @@ const RINGS=[
       { id:'piesimas',  name:'PIEŠIMAS',  hint:'PIEŠK MAGIŠKĄ PASAULĮ',   icon:'teptukas', url:GAMES_ROOT+'?g=draw' },
       { id:'muzika',    name:'MUZIKA',    hint:'GROK IR KARTOK',          icon:'bugnas',   url:GAMES_ROOT+'?g=music' },
       { id:'atmintis',  name:'ATMINTIS',  hint:'RASK PORAS',              icon:'dviKorteles', url:GAMES_ROOT+'?g=memory' },
+      { id:'lego',      name:'LEGO',      hint:'STATYK IŠ ATMINTIES',     icon:'lego',     url:GAMES_ROOT+'lego/' },
       { id:'robotukas', name:'ROBOTUKAS', hint:'PROGRAMUOK RODYKLĖMIS',   icon:'robotas',  url:GAMES_ROOT+'?g=robot' }
     ]}
 ];
@@ -1689,6 +1691,7 @@ const GAME_IMG={
   piesimas: MENU_IMG_BASE+'menu-draw.jpg',
   muzika: MENU_IMG_BASE+'menu-music.jpg',
   atmintis: MENU_IMG_BASE+'menu-memory.jpg',
+  lego: MENU_IMG_BASE+'menu-memory.jpg',
   robotukas: MENU_IMG_BASE+'menu-robot.jpg'
 };
 
