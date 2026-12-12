@@ -1841,9 +1841,53 @@ function layoutPearlField(field){
 let pearlShipRaf=0;
 let pearlShipGen=0;
 let pearlThreadRetry=0;
+let pearlDrawGen=0;
+let pearlFieldObserver=null;
 function stopPearlShips(){
   pearlShipGen++;
   if(pearlShipRaf){ cancelAnimationFrame(pearlShipRaf); pearlShipRaf=0; }
+}
+
+/** Patikimas perpiešimas kai meniu JAU matomas (po refresh/goMenu) */
+function refreshPearlTraffic(){
+  const field=document.querySelector('.pearl-field');
+  if(!field) return;
+  clearTimeout(pearlThreadRetry);
+  const gen=++pearlDrawGen;
+  const tryDraw=(n)=>{
+    if(gen!==pearlDrawGen) return;
+    if(!field.isConnected) return;
+    // Meniu dar paslėptas — laukiam (boot metu field dydis = 0)
+    if(S.screen!=='meniu'){
+      if(n<40) pearlThreadRetry=setTimeout(()=>tryDraw(n+1), 50);
+      return;
+    }
+    layoutPearlField(field);
+    const svg=field.querySelector('svg.pearl-thread');
+    const ok=!!(svg && (svg.querySelector('.lane-ship') || svg.querySelector('path[id^="lane-"]')));
+    if(!ok && n<40){
+      pearlThreadRetry=setTimeout(()=>tryDraw(n+1), 70+Math.min(n*15,200));
+    }
+  };
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>tryDraw(0));
+  });
+}
+
+function watchPearlField(field){
+  if(!field || typeof ResizeObserver==='undefined') return;
+  if(pearlFieldObserver){
+    try{ pearlFieldObserver.disconnect(); }catch(_){}
+  }
+  let t=0;
+  pearlFieldObserver=new ResizeObserver(()=>{
+    if(S.screen!=='meniu') return;
+    clearTimeout(t);
+    t=setTimeout(()=>{
+      if(field.isConnected) refreshPearlTraffic();
+    }, 80);
+  });
+  pearlFieldObserver.observe(field);
 }
 
 const PEARL_SHIP_COLORS=[
@@ -1857,10 +1901,9 @@ const PEARL_SHIP_COLORS=[
   {hull:'#f0fdf4', wing:'#4ade80', glow:'#86efac', flame:'#facc15'}
 ];
 
-/** Takai + erdvėlaiviai tarp meniu karoliukų */
-function drawPearlThread(field, attempt){
-  if(!field || !field.isConnected) return;
-  const tryN=attempt||0;
+/** Takai + erdvėlaiviai tarp meniu karoliukų. Grąžina true jei nupiešta. */
+function drawPearlThread(field){
+  if(!field || !field.isConnected) return false;
   let svg=field.querySelector('svg.pearl-thread');
   if(!svg){
     svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -1870,24 +1913,12 @@ function drawPearlThread(field, attempt){
   }
 
   const nodes=[...field.querySelectorAll('.mplanet')];
-  if(nodes.length<2){
-    if(tryN<10){
-      clearTimeout(pearlThreadRetry);
-      pearlThreadRetry=setTimeout(()=>drawPearlThread(field, tryN+1), 100+tryN*50);
-    }
-    return;
-  }
+  if(nodes.length<2) return false;
 
-  // viewBox = tikslus lauko dydis (ne meet!) — kitaip takai „dingdavo“
+  // viewBox = tikslus lauko dydis (ne meet!)
   const fw=Math.max(field.clientWidth||0, 1);
   const fh=Math.max(field.clientHeight||0, 1);
-  if(fw<60 || fh<60){
-    if(tryN<10){
-      clearTimeout(pearlThreadRetry);
-      pearlThreadRetry=setTimeout(()=>drawPearlThread(field, tryN+1), 100+tryN*50);
-    }
-    return;
-  }
+  if(fw<60 || fh<60) return false;
 
   const fr=field.getBoundingClientRect();
   const pts=nodes.map((el)=>{
@@ -1900,13 +1931,7 @@ function drawPearlThread(field, attempt){
     return {x,y};
   }).filter(Boolean);
 
-  if(pts.length<2){
-    if(tryN<10){
-      clearTimeout(pearlThreadRetry);
-      pearlThreadRetry=setTimeout(()=>drawPearlThread(field, tryN+1), 100+tryN*50);
-    }
-    return;
-  }
+  if(pts.length<2) return false;
 
   const order=pts.map((p,i)=>({p,i})).sort((a,b)=>{
     const dy=a.p.y-b.p.y;
@@ -1948,13 +1973,7 @@ function drawPearlThread(field, attempt){
       if(d) segs.push(d);
     });
   }
-  if(!segs.length){
-    if(tryN<10){
-      clearTimeout(pearlThreadRetry);
-      pearlThreadRetry=setTimeout(()=>drawPearlThread(field, tryN+1), 120);
-    }
-    return;
-  }
+  if(!segs.length) return false;
 
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile=wantsScatterMenu();
@@ -2023,6 +2042,7 @@ function drawPearlThread(field, attempt){
   });
   svg.innerHTML=html;
   if(lanes.length) startPearlShips(svg);
+  return true;
 }
 
 function startPearlShips(svg){
@@ -2128,11 +2148,10 @@ function buildMenu(){
     field.appendChild(el);
   });
 
+  watchPearlField(field);
+  // Ne piešiam kol meniu paslėptas — goMenu / refreshPearlTraffic padarys kai matoma
   requestAnimationFrame(()=>{
-    layoutPearlField(field);
-    setTimeout(()=>{ layoutPearlField(field); drawPearlThread(field); }, 120);
-    setTimeout(()=>drawPearlThread(field), 450);
-    setTimeout(()=>drawPearlThread(field), 900);
+    if(S.screen==='meniu') refreshPearlTraffic();
   });
   if(!buildMenu._boundResize){
     buildMenu._boundResize=true;
@@ -2144,6 +2163,7 @@ function buildMenu(){
         if(!f) return;
         // jei perjungėm PC↔telefonas — perstatom meniu, kad shuffle/tvarka atitiktų
         buildMenu();
+        if(S.screen==='meniu') refreshPearlTraffic();
       },160);
     });
   }
@@ -2360,6 +2380,8 @@ function goMenu(){
   if(S.screen!=='darzelis') return;
   sSet('andrejai-orbit',S.orbitAngle.toFixed(5));
   setScreen('meniu');
+  // Po to, kai meniu tampa matomas — piešiam takus/laivus (boot metu field buvo 0×0)
+  refreshPearlTraffic();
   ringsRoot.querySelectorAll('.ring').forEach((r,i)=>{
     r.animate(
       [{transform:'translateY(28px)',opacity:0},{transform:'translateY(0)',opacity:1}],
