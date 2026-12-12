@@ -1826,13 +1826,17 @@ function layoutPearlField(field){
     itemH=Math.max(itemH, m.h);
   });
   const {placed, height}=packPearlPositions(nodes.length, fieldW, itemW, itemH);
-  field.style.height=height+'px';
+  const nextH=Math.round(height)+'px';
+  // Nekeičiam height jei tas pats — kitaip nuolatinis perpiešimo ciklas
+  if(field.style.height!==nextH) field.style.height=nextH;
   nodes.forEach((el,i)=>{
     const p=placed[i];
     const px=p.x, py=p.y;
-    el.style.setProperty('--px', px.toFixed(1)+'px');
-    el.style.setProperty('--py', py.toFixed(1)+'px');
-    el.style.transform='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px)';
+    const pxS=px.toFixed(1)+'px', pyS=py.toFixed(1)+'px';
+    if(el.style.getPropertyValue('--px')!==pxS) el.style.setProperty('--px', pxS);
+    if(el.style.getPropertyValue('--py')!==pyS) el.style.setProperty('--py', pyS);
+    const tr='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px)';
+    if(el.style.transform!==tr) el.style.transform=tr;
     el.style.zIndex=String(10+(i%9));
   });
   drawPearlThread(field);
@@ -1842,13 +1846,13 @@ let pearlShipRaf=0;
 let pearlShipGen=0;
 let pearlThreadRetry=0;
 let pearlDrawGen=0;
-let pearlFieldObserver=null;
+let pearlLastDrawKey='';
 function stopPearlShips(){
   pearlShipGen++;
   if(pearlShipRaf){ cancelAnimationFrame(pearlShipRaf); pearlShipRaf=0; }
 }
 
-/** Patikimas perpiešimas kai meniu JAU matomas (po refresh/goMenu) */
+/** Vienkartinis (ne cikliniame) perpiešimas kai meniu matomas */
 function refreshPearlTraffic(){
   const field=document.querySelector('.pearl-field');
   if(!field) return;
@@ -1857,37 +1861,20 @@ function refreshPearlTraffic(){
   const tryDraw=(n)=>{
     if(gen!==pearlDrawGen) return;
     if(!field.isConnected) return;
-    // Meniu dar paslėptas — laukiam (boot metu field dydis = 0)
     if(S.screen!=='meniu'){
-      if(n<40) pearlThreadRetry=setTimeout(()=>tryDraw(n+1), 50);
+      if(n<30) pearlThreadRetry=setTimeout(()=>tryDraw(n+1), 60);
       return;
     }
     layoutPearlField(field);
     const svg=field.querySelector('svg.pearl-thread');
-    const ok=!!(svg && (svg.querySelector('.lane-ship') || svg.querySelector('path[id^="lane-"]')));
-    if(!ok && n<40){
-      pearlThreadRetry=setTimeout(()=>tryDraw(n+1), 70+Math.min(n*15,200));
-    }
+    const ok=!!(svg && svg.querySelector('.lane-ship'));
+    // Pavyko — STOP. Jokio ResizeObserver / jokio tolimesnio perpiešimo.
+    if(ok) return;
+    if(n<25) pearlThreadRetry=setTimeout(()=>tryDraw(n+1), 100+n*30);
   };
   requestAnimationFrame(()=>{
     requestAnimationFrame(()=>tryDraw(0));
   });
-}
-
-function watchPearlField(field){
-  if(!field || typeof ResizeObserver==='undefined') return;
-  if(pearlFieldObserver){
-    try{ pearlFieldObserver.disconnect(); }catch(_){}
-  }
-  let t=0;
-  pearlFieldObserver=new ResizeObserver(()=>{
-    if(S.screen!=='meniu') return;
-    clearTimeout(t);
-    t=setTimeout(()=>{
-      if(field.isConnected) refreshPearlTraffic();
-    }, 80);
-  });
-  pearlFieldObserver.observe(field);
 }
 
 const PEARL_SHIP_COLORS=[
@@ -1920,18 +1907,32 @@ function drawPearlThread(field){
   const fh=Math.max(field.clientHeight||0, 1);
   if(fw<60 || fh<60) return false;
 
-  const fr=field.getBoundingClientRect();
+  // Stabilūs centrai (ne animuotas getBoundingClientRect — float keičia kiekvieną kadrą)
+  const scatter=wantsScatterMenu();
   const pts=nodes.map((el)=>{
     const disc=el.querySelector('.mp-disc')||el;
-    const r=disc.getBoundingClientRect();
-    if(r.width<4 || r.height<4) return null;
-    const x=(r.left+r.right)/2 - fr.left;
-    const y=(r.top+r.bottom)/2 - fr.top;
+    const dw=disc.offsetWidth||99;
+    const dh=disc.offsetHeight||99;
+    if(dw<4 || dh<4) return null;
+    let x,y;
+    if(scatter){
+      const px=parseFloat(el.style.getPropertyValue('--px'))||0;
+      const py=parseFloat(el.style.getPropertyValue('--py'))||0;
+      const mw=el.offsetWidth||dw;
+      x=px+mw/2;
+      y=py+dh/2;
+    }else{
+      x=el.offsetLeft+(el.offsetWidth||dw)/2;
+      y=el.offsetTop+dh/2;
+    }
     if(!Number.isFinite(x)||!Number.isFinite(y)) return null;
     return {x,y};
   }).filter(Boolean);
 
   if(pts.length<2) return false;
+
+  const drawKey=fw+'x'+fh+'|'+pts.map(p=>Math.round(p.x)+','+Math.round(p.y)).join(';');
+  if(drawKey===pearlLastDrawKey && field.querySelector('.lane-ship')) return true;
 
   const order=pts.map((p,i)=>({p,i})).sort((a,b)=>{
     const dy=a.p.y-b.p.y;
@@ -2041,6 +2042,7 @@ function drawPearlThread(field){
       '</g>';
   });
   svg.innerHTML=html;
+  pearlLastDrawKey=drawKey;
   if(lanes.length) startPearlShips(svg);
   return true;
 }
@@ -2148,8 +2150,8 @@ function buildMenu(){
     field.appendChild(el);
   });
 
-  watchPearlField(field);
   // Ne piešiam kol meniu paslėptas — goMenu / refreshPearlTraffic padarys kai matoma
+  pearlLastDrawKey='';
   requestAnimationFrame(()=>{
     if(S.screen==='meniu') refreshPearlTraffic();
   });
@@ -2161,7 +2163,7 @@ function buildMenu(){
       rt=setTimeout(()=>{
         const f=document.querySelector('.pearl-field');
         if(!f) return;
-        // jei perjungėm PC↔telefonas — perstatom meniu, kad shuffle/tvarka atitiktų
+        pearlLastDrawKey='';
         buildMenu();
         if(S.screen==='meniu') refreshPearlTraffic();
       },160);
