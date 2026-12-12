@@ -1920,8 +1920,13 @@ function drawPearlThread(field, attempt){
   let html='';
   segs.forEach((d,i)=>{
     const id='lane-'+i;
-    html+='<path class="thread-halo" d="'+d+'" fill="none"/>';
-    html+='<path id="'+id+'" class="thread-core" d="'+d+'" fill="none"/>';
+    // PC: takų nerodom (tik nematomi bėgiai laivams); telefone — matomi takai
+    if(mobile){
+      html+='<path class="thread-halo" d="'+d+'" fill="none"/>';
+      html+='<path id="'+id+'" class="thread-core" d="'+d+'" fill="none"/>';
+    }else{
+      html+='<path id="'+id+'" d="'+d+'" fill="none" stroke="none" opacity="0"/>';
+    }
   });
   uniq.forEach((si,k)=>{ html+=shipGroup(si, k); });
   svg.innerHTML=html;
