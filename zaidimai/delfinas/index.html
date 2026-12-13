@@ -1,0 +1,4685 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1, minimum-scale=1">
+  <meta name="theme-color" content="#062B45">
+  <meta name="description" content="„Delfino daina“ – interaktyvus 3D vandenyno tyrinėjimas šešiamečiui. Brauk pirštu, piešk srovę, iššok virš vandens, dainuok ir pažadink rifo stebuklus.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Delfinas">
+  <meta name="format-detection" content="telephone=no,address=no,email=no">
+  <meta name="robots" content="index,follow">
+  <title>Delfinas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23062B45'/%3E%3Cpath d='M8 40c8-12 18-16 32-14 7 1 13 5 17 9 4-6 10-8 19-7-4 5-7 11-10 15-8 8-20 9-30 6-9-3-16-6-28-9Z' fill='%2324507D'/%3E%3Cpath d='M40 12c3-6 6-8 10-8-2 4-4 8-6 11' fill='%237C9AB0'/%3E%3Ccircle cx='42' cy='24' r='2' fill='%23FFE8B0'/%3E%3C/svg%3E">
+  <style>
+    /* ----------------------------------------------------------------
+       Apvalkalas: tik resursų, išdėstymo ir gedimo atvejo taisyklės.
+       Visą pasaulio, delfino, vandens ir mygtukų vaizdą piešia pats
+       grafikos komponentas (window.GenesisArt) savo CSS viduje.
+       ---------------------------------------------------------------- */
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      height: 100%;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      background-color: #062B45;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      overscroll-behavior-x: none;
+      overscroll-behavior-y: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      font-family: "SF Pro Rounded", "Segoe UI Variable Display", ui-rounded, "Varela Round", "Nunito", system-ui, sans-serif;
+      color: #FFF4E0;
+      background-color: #062B45;
+      background-image: radial-gradient(130% 120% at 50% 0%, #8FE9E0 0%, #3FC8C0 26%, #0E7C86 64%, #062B45 100%);
+      background-repeat: no-repeat;
+    }
+
+    #genesis-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      isolation: isolate;
+      touch-action: none;
+      background-color: #062B45;
+      background-image: radial-gradient(130% 120% at 50% 0%, #8FE9E0 0%, #3FC8C0 26%, #0E7C86 64%, #062B45 100%);
+      background-repeat: no-repeat;
+    }
+
+    @supports not (height: 100dvh) {
+      #genesis-root { height: 100vh; }
+    }
+
+    /* Desktop pointer: pirštas-metafora aiški ir su pele */
+    @media (hover: hover) and (pointer: fine) {
+      #genesis-root canvas { cursor: crosshair; }
+    }
+
+    /* Pagarba lėtesniam judesiui */
+    @media (prefers-reduced-motion: reduce) {
+      #genesis-root { animation: none; transition: none; }
+      .genesis-fallback svg { animation: none; }
+    }
+
+    /* ----------------------------------------------------------------
+       Kraštutinis atvejis: jei žaidimo komponentai išvis neatsirado.
+       Grafikos komponentas turi savo vidinį CDN / WebGL klaidos ekraną
+       (.dd-fallback), todėl šis sluoksnis – tik trečioji apsauga.
+       Ramus, lietuviškas, be techninių žodžių.
+       ---------------------------------------------------------------- */
+    .genesis-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding:
+        max(28px, env(safe-area-inset-top, 0px) + 16px)
+        max(28px, env(safe-area-inset-right, 0px) + 16px)
+        max(28px, env(safe-area-inset-bottom, 0px) + 16px)
+        max(28px, env(safe-area-inset-left, 0px) + 16px);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .genesis-fallback svg {
+      width: min(220px, 55vw);
+      height: auto;
+      max-height: 45vh;
+      filter: drop-shadow(0 10px 30px rgba(2, 18, 43, 0.5));
+      animation: genesis-fallback-float 8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+    }
+
+    .genesis-fallback p {
+      max-width: 420px;
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+      color: #FFF4E0;
+    }
+
+    @keyframes genesis-fallback-float {
+      0%, 100% { transform: translate(0, 0); }
+      50%      { transform: translate(10px, -6px); }
+    }
+
+    /* Very small screens: mygtukai niekada nesumažinami žemiau 44px
+       lietimo taško – tai daro komponentas savo CSS viduje. */
+    @media (max-width: 359px) {
+      .genesis-fallback p { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="genesis-root" aria-label="Delfinas"></main>
+  <script>
+(function () {
+'use strict';
+
+/* ============================================================================
+   „Delfino daina“ – GenesisArt komponentas
+   Tikras Three.js / WebGL. Vienas failas, be build žingsnio.
+
+   ── state laukai (render(state)) ────────────────────────────────────────────
+   started    boolean        – pirmas vaiko palietimas įvyko
+   soundOn    boolean        – ar garsas įjungtas
+   helpOpen   boolean        – ar atidaryta kortelė „Kaip žaisti“
+   dolphin    {x,y,z,yaw,pitch} – autoritetinga delfino poza (neprivaloma)
+   awakened   boolean[10]    – kurie rifo stebuklai jau pažadinti
+   marks      [{x,z,type}]   – vaiko tako ženklai ant smėlio
+   warmth     number 0..1    – rifo šiluma (auksinė valanda)
+   ── emit(action, payload) ──────────────────────────────────────────────────
+   'start'                 – vaikas pirmą kartą palietė vandenį
+   'song'                  – delfinas išleido auksinį žiedą
+   'jump' {cls}            – šuolis (tip|low|mid|high)
+   'discover' {i,count}    – pažadintas stebuklas
+   'mark' {x,z,type}       – naujas tako ženklas
+   'help' {open}           – kortelės būsena
+   'sound' {on}            – garso būsena
+   'newReef'               – vaikas ilgai palaikė „Naujas rifas“
+   ============================================================================ */
+
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+const THREE_BACKUP_URL = 'https://unpkg.com/three@0.161.0/build/three.module.js';
+
+/* ------------- pagalbinės ------------- */
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp  = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const noise2 = (x, z) =>
+  Math.sin(x * 0.21 + z * 0.13) * 0.6 +
+  Math.sin(x * 0.07 - z * 0.19) * 0.4 +
+  Math.sin(x * 0.53 + z * 0.41) * 0.18;
+
+/* dugno profilis pagal spindulį */
+const R_KEYS = [0, 16, 24, 34, 46, 60, 74, 88, 105, 130, 160];
+const Y_KEYS = [-4.2, -5.0, -7.4, -11.5, -15.5, -21.5, -29.5, -40.0, -49.0, -56.0, -60.0];
+const ISLAND = {x:55,z:54,rx:27,rz:23};
+function islandRadius(x,z) {
+  const u=(x-ISLAND.x)/ISLAND.rx, v=(z-ISLAND.z)/ISLAND.rz;
+  const a=Math.atan2(v,u);
+  return Math.hypot(u,v)/(1+0.075*Math.sin(3*a+0.8)+0.045*Math.cos(5*a-0.4));
+}
+function sandY(x, z) {
+  const r = Math.hypot(x, z);
+  let y = Y_KEYS[Y_KEYS.length - 1];
+  for (let i = 0; i < R_KEYS.length - 1; i++) {
+    if (r <= R_KEYS[i + 1]) {
+      const t = clamp((r - R_KEYS[i]) / (R_KEYS[i + 1] - R_KEYS[i]), 0, 1);
+      y = lerp(Y_KEYS[i], Y_KEYS[i + 1], t);
+      break;
+    }
+  }
+  const amp = 0.35 + 1.6 * smooth(20, 110, r);
+  const bed=y+noise2(x,z)*amp;
+  const q=islandRadius(x,z);
+  if(q>=1.42) return bed;
+  // One continuous heightfield: summit, green slopes, beach and submerged shelf.
+  const qs=[0,.22,.40,.56,.70,.81,.90,1.08,1.42];
+  const hs=[17,15,10,4.0,1.7,.65,-1.7,-9,bed];
+  let h=bed;
+  for(let i=0;i<qs.length-1;i++) if(q<=qs[i+1]) {
+    h=lerp(hs[i],hs[i+1],smooth(qs[i],qs[i+1],q));break;
+  }
+  const detail=noise2(x*1.6,z*1.6)*.65*smooth(.0,.30,q)*(1-smooth(.53,.69,q));
+  return h+detail;
+}
+
+/* ============================================================================
+   ŠABLONAS / KONSTANTOS
+   ============================================================================ */
+const W_TITLE = 'Delfinas';
+const PAL = {
+  cream: 0xFFF4E0, honey: 0xFFD27A, gold: 0xE8A33C,
+  aqua: 0x9BE8E0, turq: 0x3FC8C0, mid: 0x0E7C86, deep: 0x062B45,
+  back: 0x24507D, flank: 0x7C9AB0, belly: 0xDED8CE, pink: 0xE9C9C3,
+  coralRed: 0xFF6B5E, coralOrange: 0xFF9A4D, coralViolet: 0xB36BFF,
+  grass: 0x6FCB8E, plankton: 0x7CF2B0, jelly: 0x7FB4FF, silver: 0xDCEFF5,
+  sand: 0xF3DDA6, sun: 0xFFE8B0
+};
+
+/* 10 stebuklų vietos (pasaulio koordinatės) */
+const PLACES = [
+  { id: 'coralGarden', pos: [34, -13, 18], radius: 9,  glintY: -9,  voice: 'varpelis',   kind: 'coral',    name: 'rausvas koralas' },
+  { id: 'moray',       pos: [-62, -25, 40], radius: 8, glintY: -21, voice: 'medis',      kind: 'moray',    name: 'murėna' },
+  { id: 'turtle',      pos: [48, -19, -52], radius: 10, glintY: -15, voice: 'humas',      kind: 'turtle',   name: 'vėžlys' },
+  { id: 'seahorse',    pos: [-28, -8, 26], radius: 6,  glintY: -5,  voice: 'pikolo',     kind: 'seahorse', name: 'jūrų arkliukas' },
+  { id: 'octopus',     pos: [24, -29, -66], radius: 7, glintY: -25, voice: 'marimba',    kind: 'octopus',  name: 'aštuonkojis' },
+  { id: 'silverPocket',pos: [-46, -11, -18], radius: 10, glintY: -7, voice: 'zvangučiai', kind: 'silver',   name: 'sidabrinė kišenė' },
+  { id: 'shellLagoon', pos: [12, -4, -40],  radius: 9, glintY: -2,  voice: 'stiklas',    kind: 'shells',   name: 'švytintys kiaukutai' },
+  { id: 'kelpFish',    pos: [-18, -21, -78], radius: 7, glintY: -17, voice: 'fleita',     kind: 'blueFish', name: 'mėlyna žuvis' },
+  { id: 'jellyRing',   pos: [66, -44, 0],   radius: 12, glintY: -40, voice: 'gilusHumas', kind: 'jelly',    name: 'medūzų ratas' },
+  { id: 'whale',       pos: [-74, -51, -34], radius: 14, glintY: -46, voice: 'banginis',  kind: 'whale',    name: 'banginis' }
+];
+const VOICES = ['varpelis','medis','humas','pikolo','marimba','zvangučiai','stiklas','fleita','gilusHumas','banginis'];
+
+/* ============================================================================
+   CSS – įpurškiama vieną kartą
+   ============================================================================ */
+const CSS = `
+.dd-shell{position:absolute;inset:0;overflow:hidden;background:radial-gradient(130% 120% at 50% 0%,#8FE9E0 0%,#3FC8C0 26%,#0E7C86 64%,#062B45 100%);touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"SF Pro Rounded","Segoe UI Variable Display",ui-rounded,"Varela Round","Nunito",system-ui,sans-serif;color:#FFF4E0}
+.dd-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+    .dd-overlay{position:absolute;inset:0;pointer-events:none;z-index:3}
+.dd-back{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));z-index:6;pointer-events:auto;text-decoration:none;display:flex;align-items:center;height:44px;padding:0 14px;border-radius:22px;background:rgba(6,43,69,.62);color:#FFE8B0;font-size:14px;font-weight:700;letter-spacing:.04em;border:1px solid rgba(255,210,122,.4)}
+.dd-btn{position:absolute;display:flex;align-items:center;justify-content:center;flex-direction:column;border:0;border-radius:50%;padding:0;cursor:pointer;background:radial-gradient(circle at 34% 26%,#FFFBF0 0%,#FFF0CB 36%,#FFD27A 80%,#F2B85A 100%);box-shadow:0 10px 30px rgba(255,210,122,.35),inset 0 0 26px rgba(255,244,224,.8);color:#0E7C86;transition:transform .18s cubic-bezier(.22,.61,.36,1),opacity .45s cubic-bezier(.22,.61,.36,1),box-shadow .3s;outline:none;pointer-events:auto}
+.dd-btn:active{transform:scale(.95)}
+.dd-help{left:calc(14px + env(safe-area-inset-left,0px));top:calc(68px + env(safe-area-inset-top,0px));width:54px;height:54px;font-size:25px;font-weight:600}
+.dd-sound{right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));width:54px;height:54px}
+.dd-sound svg{width:32px;height:32px}
+.dd-sound .dd-mute{display:none}
+.dd-sound.muted .dd-wave{display:none}
+.dd-sound.muted .dd-mute{display:block}
+.dd-invite-wrap{position:absolute;left:50%;bottom:calc(9% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .45s cubic-bezier(.22,.61,.36,1)}
+.dd-invite-wrap.on{opacity:1}
+.dd-invite{position:relative;left:0;top:0;width:148px;height:148px;animation:ddbreathe 2.4s cubic-bezier(.22,.61,.36,1) infinite}
+.dd-invite svg{width:76px;height:54px;margin-bottom:4px}
+.dd-invite span{font-size:22px;letter-spacing:.02em}
+@keyframes ddbreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.dd-song{right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:92px;height:92px;opacity:0;transform:scale(.72);transition:opacity .45s cubic-bezier(.22,.61,.36,1),transform .45s cubic-bezier(.22,.61,.36,1)}
+.dd-song.on{opacity:1;transform:scale(1)}
+.dd-song svg{width:46px;height:46px}
+.dd-song.hit{box-shadow:0 0 0 18px rgba(255,210,122,.18),0 10px 30px rgba(255,210,122,.4)}
+.dd-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.94);width:min(520px,86vw);padding:22px 24px 20px;border-radius:28px;background:linear-gradient(160deg,rgba(9,58,78,.93),rgba(6,43,69,.95));border:1px solid rgba(255,210,122,.35);box-shadow:0 24px 60px rgba(2,18,43,.55),inset 0 0 40px rgba(155,232,224,.08);opacity:0;pointer-events:none;transition:opacity .5s cubic-bezier(.22,.61,.36,1),transform .5s cubic-bezier(.22,.61,.36,1);z-index:8;color:#FFF4E0}
+.dd-card.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.dd-card h2{font-size:18px;font-weight:600;letter-spacing:.02em;margin:0 0 14px;color:#FFE8B0}
+.dd-ills{display:flex;gap:10px;justify-content:space-between;margin-bottom:14px}
+.dd-ill{flex:1;border-radius:18px;background:rgba(255,244,224,.07);padding:8px 4px 6px;text-align:center}
+.dd-ill svg{width:100%;height:56px;display:block}
+.dd-ill span{font-size:13px;letter-spacing:.02em;color:#FFF4E0;opacity:.9}
+.dd-new{position:relative;margin:4px auto 0;width:190px;height:52px;border-radius:26px;border:0;background:rgba(255,244,224,.1);color:#FFE8B0;font-size:15px;letter-spacing:.02em;cursor:pointer;overflow:hidden;transition:background .3s,color .3s;display:flex;align-items:center;justify-content:center;gap:2px}
+.dd-new .dd-ring{position:absolute;inset:0;border-radius:26px;background:conic-gradient(from -90deg,rgba(155,232,224,.5) calc(var(--p,0)*360deg),transparent 0);opacity:.9;pointer-events:none}
+.dd-new span{position:relative;z-index:1}
+.dd-toast{position:absolute;left:50%;bottom:calc(22% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;letter-spacing:.03em;color:#FFF4E0;background:rgba(6,43,69,.55);border-radius:18px;padding:8px 16px;opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}
+.dd-toast.on{opacity:.95}
+.dd-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.dd-fallback p{max-width:420px;font-size:16px;line-height:1.45;color:#FFF4E0;margin:0}
+.dd-pearl-hud{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 138px);padding:8px 13px;border-radius:20px;background:rgba(6,43,69,.82);border:1px solid rgba(255,244,224,.55);box-shadow:0 4px 20px rgba(0,20,45,.28);text-align:center;pointer-events:none;color:#FFF4E0;line-height:1.15;display:none}
+.dd-pearl-hud.on{display:block}.dd-pearl-main{display:flex;align-items:center;justify-content:center;gap:7px;font-size:18px;font-weight:800;white-space:nowrap}.dd-pearl-icon{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff 0%,#fff6d8 25%,#ffca75 55%,#ad76c0 100%);box-shadow:0 0 9px #ffe0a2}.dd-pearl-dir{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px;font-size:12px;color:#ffe8b0}.dd-pearl-arrow{display:inline-block;font-size:20px;line-height:1;transform-origin:50% 50%}.dd-pearl-hud.done .dd-pearl-dir{color:#fff;font-weight:700}.dd-pearl-hud.done .dd-pearl-arrow{display:none}
+@media(max-width:380px){.dd-pearl-hud{padding:7px 8px}.dd-pearl-main{font-size:15px}.dd-pearl-dir{font-size:11px}}
+.dd-fallback svg{width:220px;height:auto;filter:drop-shadow(0 10px 30px rgba(2,18,43,.5))}
+`;
+
+/* ============================================================================
+   BŪSENA
+   ============================================================================ */
+let THREE = null;
+let threeLoading = null;
+
+let rootEl = null, emitFn = null;
+let shell = null, canvas = null, overlay = null;
+let uiInviteWrap = null, uiSong = null, uiHelp = null, uiSound = null, uiCard = null, uiToast = null, uiNewReef = null;
+
+let renderer = null, scene = null, camera = null;
+let ready = false, failed = false;
+
+const pendingState = { current: null };
+
+const W = {
+  started: false,
+  soundOn: true,
+  helpOpen: false,
+  time: 0,
+  warmth: 0.28,
+  warmthTarget: 0.28,
+  awakened: new Array(10).fill(false),
+  count: 0,
+  marks: [],
+  inviteVisible: true,
+  toastTimer: 0,
+  hintTimer: -99,
+  jumpSeen: false,
+  newReefHold: 0,
+  lastWhale: -99,
+  firsts: new Set(),
+  reefTint: null,
+  reefFogBoost: 0,
+  fishGlow: 0.08,
+  forceJellies: false
+};
+
+/* delfinas */
+const D = {
+  pos: null, // Vector3 sukuriamas initEngine(), kai Three.js jau įkelta.
+  yaw: 0, pitch: 0, roll: 0, bank: 0,
+  speed: 1.4, targetSpeed: 1.4,
+  vy: 0, airSpeed: 0,
+  jump: 'none',            // none | charge | air
+  charge: 0,
+  jumpClass: 'none',
+  glide: 0,
+  phase: 0,
+  idle: 0,
+  prevY: -6,
+  above: false,
+  lastPoke: -9,
+  lastChirp: -1,
+  lastBubble: -1,
+  bellyUp: 0
+};
+/* (Vector3 bus sukurtas po Three įkėlimo) */
+
+const input = {
+  active: false, id: null, sx: 0, sy: 0, x: 0, y: 0, t0: 0, moved: false,
+  keys: { left: false, right: false, up: false, down: false, forward: false },
+  startedThisGesture: false,
+  trail: [],
+  trailLine: null,
+  pointerWorld: null,
+  lastMoveT: -99
+};
+
+const audio = {
+  ctx: null, ready: false, enabled: true, unlocked: false,
+  master: null, bus: null, under: null, above: null,
+  voices: [], drone: null, noise: null
+};
+
+/* ============================================================================
+   MENAS / PASAULIS (sukuriama po Three įkėlimo)
+   ============================================================================ */
+let dolphinGroup = null, dolphinMesh = null, dolphinMat = null, dolphinEyes = [];
+let waterMesh = null, waterU = null;
+let archGroup = null, archGlowLights = [], archCore = null, archCoreMat = null;
+let glints = [];
+let ringMeshes = [];
+let fxPool = [];
+let sandMarkGroup = null;
+let schools = [];
+let pearls = [], pearlCount = 0, pearlHud = null, pearlNumber = null, pearlArrow = null, pearlHint = null;
+let reefLevel = 0, totalPearlsCollected = 0, reefTransition = false;
+const PEARLS_PER_LEVEL = 5;
+const REEF_LEVELS = [
+  { name: 'Saulėtas rifas', start: 0, end: 5, spawn: [0, -6, 2], yaw: 0.0, pitch: -0.05, animals: ['seahorse', 'turtle'], warmth: 0.30, tint: 0x74dff2, fogBoost: 0.0005, fishGlow: 0.10, dayPhase: 'day', jellys: false },
+  { name: 'Vakaro koralų rifas', start: 5, end: 10, spawn: [-14, -8, -12], yaw: 0.8, pitch: -0.08, animals: ['octopus', 'moray'], warmth: 0.42, tint: 0xff9d6b, fogBoost: 0.0015, fishGlow: 0.26, dayPhase: 'sunset', jellys: false },
+  { name: 'Naktinis gilumos rifas', start: 10, end: 15, spawn: [24, -10, 10], yaw: -0.7, pitch: -0.05, animals: ['whale', 'turtle'], warmth: 0.16, tint: 0x3d67ff, fogBoost: 0.0035, fishGlow: 0.72, dayPhase: 'night', jellys: true }
+];
+let creatures = {};
+let bubbleSys = null, snowSys = null, planktonSys = null, sandSparkles = [];
+let lightShafts = [];
+let skyMesh = null, sunSprite = null;
+let islandGroup = null, birdsGroup = null, rainbowMesh = null;
+let trailLineMesh = null;
+let dummyObj = null;
+let keyboard = { canvas: null };
+let glowTex = null, bubbleTex = null, softTex = null;
+
+/* ============================================================================
+   ĮKĖLIMAS
+   ============================================================================ */
+function loadThree() {
+  if (!threeLoading) {
+    threeLoading = import(THREE_URL).catch(err => {
+      console.warn('Three.js: pagrindinis CDN nepasiekiamas', err);
+      return import(THREE_BACKUP_URL);
+    });
+  }
+  return threeLoading;
+}
+
+function mount(root, emit) {
+  rootEl = root;
+  emitFn = typeof emit === 'function' ? emit : function () {};
+
+  try {
+    if (rootEl.clientHeight < 20) {
+      rootEl.style.position = 'absolute';
+      rootEl.style.inset = '0';
+    } else {
+      rootEl.style.position = rootEl.style.position || 'relative';
+    }
+    rootEl.style.overflow = 'hidden';
+  } catch (e) {}
+
+  if (!document.getElementById('dd-style')) {
+    const st = document.createElement('style');
+    st.id = 'dd-style';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  shell = document.createElement('div');
+  shell.className = 'dd-shell';
+  canvas = document.createElement('canvas');
+  canvas.className = 'dd-canvas';
+  overlay = document.createElement('div');
+  overlay.className = 'dd-overlay';
+
+  overlay.innerHTML = `
+    <a class="dd-back" href="/#meniu">← ŽAIDIMAI</a>
+    <button class="dd-btn dd-help" id="dd-help" aria-label="Kaip žaisti">?</button>
+    <button class="dd-btn dd-sound" id="dd-sound" aria-label="Garsas">
+      <svg class="dd-wave" viewBox="0 0 40 40" fill="none">
+        <path d="M4 24c5-8 9-8 14 0s9 8 14 0" stroke="#0E7C86" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M6 16c4-5 7-5 11 0" stroke="#0E7C86" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+        <path d="M6 32c4 5 7 5 11 0" stroke="#0E7C86" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+      </svg>
+      <svg class="dd-mute" viewBox="0 0 40 40" fill="none">
+        <path d="M4 24c5-8 9-8 14 0s9 8 14 0" stroke="#0E7C86" stroke-width="3.2" stroke-linecap="round" opacity=".35"/>
+        <path d="M10 10l20 20" stroke="#0E7C86" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="dd-invite-wrap" id="dd-invite-wrap">
+      <button class="dd-btn dd-invite" id="dd-invite" aria-label="Plaukti">
+        <svg viewBox="0 0 90 60" fill="none">
+          <path d="M18 43c7-9 15-13 27-13 6 0 11 2 15 5 4-5 9-7 15-7-4 5-6 10-9 14-7 8-18 11-28 9-8-2-14-5-20-8Z" fill="#24507D"/>
+          <path d="M42 17c3-6 6-8 10-8-2 4-4 8-6 11" fill="#7C9AB0"/>
+          <path d="M2 49c8 6 16 7 24 3s14-5 22-1 16 5 24 1" stroke="#9BE8E0" stroke-width="3.4" stroke-linecap="round"/>
+        </svg>
+        <span>Plaukti</span>
+      </button>
+    </div>
+    <button class="dd-btn dd-song" id="dd-song" aria-label="Dainuoti">
+      <svg viewBox="0 0 60 60" fill="none">
+        <path d="M8 36c7-11 12-11 19 0s12 11 19 0" stroke="#0E7C86" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M12 24c5-7 10-7 15 0" stroke="#0E7C86" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+        <path d="M33 46c5 7 10 7 15 0" stroke="#0E7C86" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+        <circle cx="30" cy="18" r="3.4" fill="#FFE8B0"/>
+      </svg>
+    </button>
+    <div class="dd-card" id="dd-card">
+      <h2>Kaip žaisti</h2>
+      <div class="dd-ills">
+        <div class="dd-ill">
+          <svg viewBox="0 0 90 60" fill="none">
+            <path d="M10 44c14-14 33-16 50-8 8 4 13 1 20-7" stroke="#9BE8E0" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="58" cy="12" r="6" fill="#FFD27A"/>
+            <path d="M66 10l10 4" stroke="#FFF4E0" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <span>plaukti</span>
+        </div>
+        <div class="dd-ill">
+          <svg viewBox="0 0 90 60" fill="none">
+            <path d="M45 54V18" stroke="#FFE8B0" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M36 26l9-11 9 11" stroke="#FFE8B0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M30 44c8 6 16 6 24 0" stroke="#9BE8E0" stroke-width="3.4" stroke-linecap="round"/>
+            <circle cx="60" cy="18" r="4" fill="#FFF4E0"/>
+          </svg>
+          <span>iššokti</span>
+        </div>
+        <div class="dd-ill">
+          <svg viewBox="0 0 90 60" fill="none">
+            <circle cx="44" cy="30" r="19" stroke="#FFD27A" stroke-width="3.4" opacity=".9"/>
+            <circle cx="44" cy="30" r="11" stroke="#FFE8B0" stroke-width="2.4" opacity=".7"/>
+            <path d="M14 50c7-9 12-9 19 0s12 9 19 0" stroke="#9BE8E0" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+          <span>dainuoti</span>
+        </div>
+      </div>
+      <p style="font-size:14px;line-height:1.35;text-align:center;margin:8px 0 13px">Surink 15 švytinčių perlų! Tiesiog priplauk prie jų. Rodyklė viršuje padės rasti artimiausią. Laikyk pirštą arba pelę – plauk greičiau, brauk – pasuk. Klaviatūra: F – pirmyn, rodyklės – kryptis.</p>
+      <button class="dd-new" id="dd-new"><span class="dd-ring"></span><span>Naujas rifas</span></button>
+    </div>
+    <div class="dd-pearl-hud" id="dd-pearl-hud" role="status" aria-label="Jūros perlai">
+      <div class="dd-pearl-main"><span class="dd-pearl-icon" aria-hidden="true"></span><span id="dd-pearl-number">Rifas 1 · 0 / 5</span><span>perlų</span></div>
+      <div class="dd-pearl-dir"><span id="dd-pearl-arrow" class="dd-pearl-arrow" aria-hidden="true">↑</span><span id="dd-pearl-hint">Plauk prie perlo!</span></div>
+    </div>
+    <div class="dd-toast" id="dd-toast"></div>
+  `;
+
+  shell.appendChild(canvas);
+  shell.appendChild(overlay);
+  rootEl.appendChild(shell);
+
+  uiInviteWrap = overlay.querySelector('#dd-invite-wrap');
+  uiSong = overlay.querySelector('#dd-song');
+  uiHelp = overlay.querySelector('#dd-help');
+  uiSound = overlay.querySelector('#dd-sound');
+  uiCard = overlay.querySelector('#dd-card');
+  uiToast = overlay.querySelector('#dd-toast');
+  pearlHud = overlay.querySelector('#dd-pearl-hud');
+  pearlNumber = overlay.querySelector('#dd-pearl-number');
+  pearlArrow = overlay.querySelector('#dd-pearl-arrow');
+  pearlHint = overlay.querySelector('#dd-pearl-hint');
+  uiNewReef = overlay.querySelector('#dd-new');
+
+  uiInviteWrap.classList.add('on');
+
+  bindUIEvents();
+  bindInput();
+  window.addEventListener('resize', onResize, { passive: true });
+
+  loadThree().then(m => {
+    THREE = m;
+    initEngine();
+  }).catch(err => {
+    showFallback('cdn', err);
+  });
+}
+
+/* ============================================================================
+   KLAJOS / FALLBACK
+   ============================================================================ */
+function showFallback(kind = 'runtime', err) {
+  console.error('[Delfino daina] ' + kind, err);
+  window.__DD_ERROR = { kind, message: String(err && (err.message || err) || 'Nežinoma klaida') };
+  window.__DD_READY = false;
+  failed = true;
+  ready = false;
+  if (pearlHud) pearlHud.classList.remove('on');
+  try { canvas.style.display = 'none'; } catch (e) {}
+  uiInviteWrap.classList.remove('on');
+  uiSong.classList.remove('on');
+  if (overlay.querySelector('.dd-fallback')) return;
+  const f = document.createElement('div');
+  f.className = 'dd-fallback';
+  f.innerHTML = `
+    <svg viewBox="0 0 240 140" fill="none">
+      <path d="M42 92c18-24 38-32 68-28 15 2 27 9 35 19 9-13 22-17 42-16-9 12-14 25-23 33-18 16-43 19-65 13-19-5-34-12-57-21Z" fill="#24507D"/>
+      <path d="M118 44c8-16 16-20 26-18-5 10-9 19-14 26" fill="#7C9AB0"/>
+      <path d="M8 104c22 16 44 16 66 6s46-10 68-2 44 8 66-4" stroke="#9BE8E0" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="118" cy="58" r="6" fill="#FFE8B0"/>
+    </svg>
+    <p></p><p style="font-size:12px;opacity:.8" class="dd-error-detail"></p>
+  `;
+  const messages = {
+    cdn: 'Nepavyko atsisiųsti Three.js grafikos bibliotekos. Patikrink interneto ryšį ir įkelk puslapį iš naujo.',
+    webgl: 'Nepavyko sukurti WebGL konteksto. Patikrink naršyklės grafikos greitinimą.',
+    runtime: 'Žaidimo programos klaida. Tai nebūtinai naršyklės problema.'
+  };
+  f.querySelector('p').textContent = messages[kind] || messages.runtime;
+  f.querySelector('.dd-error-detail').textContent = window.__DD_ERROR.message;
+  overlay.appendChild(f);
+}
+
+/* ============================================================================
+   UI RYŠIAI
+   ============================================================================ */
+function bindUIEvents() {
+  uiHelp.addEventListener('pointerdown', e => { e.stopPropagation(); toggleHelp(); });
+  uiSound.addEventListener('pointerdown', e => { e.stopPropagation(); toggleSound(); });
+  uiSong.addEventListener('pointerdown', e => { e.stopPropagation(); sing(); });
+  uiCard.addEventListener('pointerdown', e => { e.stopPropagation(); setHelp(false, true); });
+  uiNewReef.addEventListener('pointerdown', e => { e.stopPropagation(); W.newReefHold = 0.0001; });
+  uiNewReef.addEventListener('pointerup', e => { e.stopPropagation(); if (W.newReefHold < 1) W.newReefHold = 0; });
+  uiNewReef.addEventListener('pointercancel', () => { W.newReefHold = 0; });
+  uiNewReef.addEventListener('pointerleave', () => { W.newReefHold = 0; });
+
+  const inv = overlay.querySelector('#dd-invite');
+  inv.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    input.startedThisGesture = true;
+    startWorld(false);
+  });
+}
+
+function toggleHelp() {
+  setHelp(!W.helpOpen, false);
+}
+function setHelp(open, external) {
+  if (W.helpOpen === open) return;
+  W.helpOpen = open;
+  uiCard.classList.toggle('on', open);
+  if (!external) emitFn('help', { open });
+}
+function toggleSound() {
+  setSound(!W.soundOn, false);
+}
+function setSound(on, external) {
+  if (W.soundOn === on) return;
+  W.soundOn = on;
+  uiSound.classList.toggle('muted', !on);
+  audio.enabled = on;
+  if (audio.master && audio.ctx) {
+    const t = audio.ctx.currentTime;
+    audio.master.gain.cancelScheduledValues(t);
+    audio.master.gain.linearRampToValueAtTime(on ? 0.6 : 0.0, t + 0.6);
+  }
+  if (!external) emitFn('sound', { on });
+  if (on) showToast('Garsas įjungtas', 900);
+}
+
+/* ============================================================================
+   ĮVESTIS
+   ============================================================================ */
+function bindInput() {
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (input.active) return;
+    if (!W.started) {
+      input.startedThisGesture = true;
+      startWorld(false);
+    }
+    input.active = true;
+    input.id = e.pointerId;
+    input.sx = e.clientX; input.sy = e.clientY;
+    input.x = e.clientX; input.y = e.clientY;
+    input.t0 = performance.now();
+    input.moved = false;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  }, { passive: false });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!input.active || e.pointerId !== input.id) return;
+    input.x = e.clientX; input.y = e.clientY;
+    if (Math.hypot(input.x - input.sx, input.y - input.sy) > 8) input.moved = true;
+    if (ready) addTrailPoint(e.clientX, e.clientY);
+  }, { passive: false });
+
+  const release = e => {
+    if (!input.active || (e && e.pointerId !== input.id)) return;
+    const dt = (performance.now() - input.t0) / 1000;
+    const moved = input.moved;
+    input.active = false;
+    input.id = null;
+    if (!moved && dt < 0.45 && !input.startedThisGesture) sing();
+    input.startedThisGesture = false;
+    input.trail.length = 0;
+  };
+  canvas.addEventListener('pointerup', release, { passive: false });
+  canvas.addEventListener('pointercancel', release, { passive: false });
+  canvas.addEventListener('pointerleave', e => { if (input.active) input.x = e.clientX, input.y = e.clientY; });
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') { input.keys.left = true; e.preventDefault(); }
+    else if (k === 'arrowright' || k === 'd') { input.keys.right = true; e.preventDefault(); }
+    else if (k === 'arrowup' || k === 'w') { input.keys.up = true; e.preventDefault(); }
+    else if (k === 'arrowdown' || k === 's') { input.keys.down = true; e.preventDefault(); }
+    else if (k === 'f') { input.keys.forward = true; if (!W.started) startWorld(false); e.preventDefault(); }
+    else if (k === ' ' || k === 'enter') { e.preventDefault(); sing(); }
+    else if (k === '?' || k === 'h') { toggleHelp(); }
+  });
+  window.addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') input.keys.left = false;
+    else if (k === 'arrowright' || k === 'd') input.keys.right = false;
+    else if (k === 'arrowup' || k === 'w') input.keys.up = false;
+    else if (k === 'arrowdown' || k === 's') input.keys.down = false;
+    else if (k === 'f') input.keys.forward = false;
+  });
+
+  window.addEventListener('blur', () => {
+    for (const k of Object.keys(input.keys)) input.keys[k] = false;
+    input.active = false; input.id = null; input.startedThisGesture = false; input.trail.length = 0;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!audio.master) return;
+    const t = audio.ctx.currentTime;
+    audio.master.gain.cancelScheduledValues(t);
+    audio.master.gain.linearRampToValueAtTime(document.hidden ? 0.12 : (audio.enabled ? 0.6 : 0), t + 0.6);
+  });
+}
+
+function getIntent() {
+  let turn = 0, rise = 0, thrust = 0;
+  if (input.active) {
+    const dx = input.x - input.sx;
+    const dy = input.y - input.sy;
+    const ref = clamp(Math.min(window.innerWidth, window.innerHeight) * 0.24, 90, 190);
+    turn = clamp(dx / ref, -1, 1);
+    rise = clamp(-dy / ref, -1, 1);
+    // Holding without dragging is a forward swim, not a brake.
+    thrust = Math.max(0.8, clamp(Math.hypot(dx, dy) / ref, 0, 1));
+  } else {
+    if (input.keys.left) turn -= 1;
+    if (input.keys.right) turn += 1;
+    if (input.keys.up) rise += 1;
+    if (input.keys.down) rise -= 1;
+    thrust = input.keys.forward ? 1 : (turn !== 0 || rise !== 0) ? 0.65 : 0;
+  }
+  return { turn, rise, thrust };
+}
+
+function onResize() {
+  if (!renderer) return;
+  const w = rootEl.clientWidth || window.innerWidth;
+  const h = rootEl.clientHeight || window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w < h ? 62 : 55;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+}
+
+/* ============================================================================
+   TRŪKSTAČIO VARIKLIO UŽKROVIMAS
+   ============================================================================ */
+function initEngine() {
+  try {
+    const w = rootEl.clientWidth || window.innerWidth;
+    const h = rootEl.clientHeight || window.innerHeight;
+
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    } catch (err) {
+      showFallback('webgl', err);
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.setSize(w, h, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0E7C86, 0.0115);
+
+    camera = new THREE.PerspectiveCamera(w < h ? 62 : 55, w / h, 0.1, 900);
+    camera.position.set(20, -4, 30);
+    camera.lookAt(16, -6, 24);
+
+    D.pos = new THREE.Vector3(16, -6.2, 24);
+    D.yaw = Math.atan2(-D.pos.x, -D.pos.z);
+    D.pitch = 0;
+    dummyObj = new THREE.Object3D();
+
+    glowTex = makeGlowTexture();
+    bubbleTex = makeBubbleTexture();
+    softTex = glowTex;
+
+    buildEnvironmentMap();
+    buildLights();
+    buildSky();
+    buildWater();
+    buildFloor();
+    buildRocks();
+    buildCorals();
+    buildKelp();
+    buildLightShafts();
+    buildArch();
+    buildDolphin();
+    buildSchools();
+    buildAmbientCreatures();
+    buildDiscoveryCreatures();
+    buildSeaAdventure();
+    buildIslands();
+    buildParticles();
+    buildTrailLine();
+    buildUIWorld();
+
+    if (pendingState.current) applyState(pendingState.current);
+
+    ready = true;
+    try { window.__DD_READY = true; } catch (e) {}
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      try {
+        update(dt);
+        renderer.render(scene, camera);
+      } catch (err) {
+        showFallback('runtime', err);
+        return;
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  } catch (err) {
+    showFallback('runtime', err);
+  }
+}
+
+/* ============================================================================
+   APLINKOS ŽEMĖLAPIS / ŠVIESA
+   ============================================================================ */
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,244,224,.55)');
+  g.addColorStop(1, 'rgba(255,244,224,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function makeBubbleTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 64, 64);
+  x.fillStyle = 'rgba(220,239,245,.18)';
+  x.beginPath(); x.arc(32, 32, 28, 0, 6.283); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3;
+  x.beginPath(); x.arc(32, 32, 27, 0, 6.283); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.9)';
+  x.beginPath(); x.arc(24, 22, 5, 0, 6.283); x.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function buildEnvironmentMap() {
+  try {
+    const size = 128;
+    const faces = [];
+    for (let i = 0; i < 6; i++) {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const x = c.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 0, size);
+      if (i === 2) { g.addColorStop(0, '#FFF6DC'); g.addColorStop(0.45, '#8FE9E0'); g.addColorStop(1, '#3FC8C0'); }
+      else if (i === 3) { g.addColorStop(0, '#0E7C86'); g.addColorStop(1, '#04122B'); }
+      else { g.addColorStop(0, '#8FE9E0'); g.addColorStop(0.6, '#3FC8C0'); g.addColorStop(1, '#0E7C86'); }
+      x.fillStyle = g; x.fillRect(0, 0, size, size);
+      if (i === 2) {
+        const rg = x.createRadialGradient(size * 0.5, size * 0.5, 0, size * 0.5, size * 0.5, size * 0.35);
+        rg.addColorStop(0, 'rgba(255,255,240,1)'); rg.addColorStop(1, 'rgba(255,240,180,0)');
+        x.fillStyle = rg; x.fillRect(0, 0, size, size);
+      }
+      faces.push(c);
+    }
+    const cube = new THREE.CubeTexture(faces);
+    cube.needsUpdate = true;
+    cube.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = pmrem.fromCubemap(cube).texture;
+    pmrem.dispose();
+    scene.environment = env;
+  } catch (e) {}
+}
+
+function buildLights() {
+  const hemi = new THREE.HemisphereLight(0x8ED8F0, 0x0E7C86, 0.85);
+  scene.add(hemi);
+  W.hemi = hemi;
+
+  const sun = new THREE.DirectionalLight(0xFFE8B0, 2.1);
+  sun.position.set(60, 120, 40);
+  scene.add(sun);
+  W.sun = sun;
+
+  const fill = new THREE.DirectionalLight(0x9BE8E0, 0.55);
+  fill.position.set(-40, 30, -60);
+  scene.add(fill);
+  W.fill = fill;
+
+  const core = new THREE.PointLight(0xFFD27A, 2.2, 60, 2);
+  core.position.set(0, -1.6, 0);
+  scene.add(core);
+  archCore = core;
+}
+
+function buildSky() {
+  const geo = new THREE.SphereGeometry(700, 32, 20);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {},
+    vertexShader: `
+      varying vec3 vW;
+      void main(){ vW = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec3 vW;
+      void main(){
+        float y = clamp(vW.y, -0.2, 1.0);
+        vec3 horizon = vec3(1.0, 0.937, 0.788);
+        vec3 high = vec3(0.557, 0.847, 0.941);
+        vec3 col = mix(horizon, high, smoothstep(0.02, 0.55, y));
+        float sun = pow(max(0.0, dot(normalize(vW), normalize(vec3(0.42, 0.62, 0.66)))), 220.0);
+        col += vec3(1.0, 0.95, 0.82) * sun * 1.5;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  mat.uniforms.uTime = { value: 0 };
+  skyMesh = new THREE.Mesh(geo, mat);
+  skyMesh.renderOrder = -10;
+  scene.add(skyMesh);
+}
+
+function buildWater() {
+  const geo = new THREE.PlaneGeometry(600, 600, 90, 90);
+  geo.rotateX(-Math.PI / 2);
+  waterU = {
+    uTime: { value: 0 },
+    uWarm: { value: W.warmth },
+    uAmp: { value: 1.0 },
+    uRingR: { value: 0 },
+    uRingPos: { value: new THREE.Vector3(0, -100, 0) },
+    uRingAmp: { value: 0 }
+  };
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    toneMapped: true,
+    uniforms: waterU,
+    vertexShader: `
+      uniform float uTime; uniform float uAmp;
+      uniform float uRingR; uniform vec3 uRingPos; uniform float uRingAmp;
+      varying vec3 vW; varying vec3 vN; varying float vD;
+      float wv(vec2 p, float t){
+        return sin(p.x*0.22 + t*0.75)*0.16
+             + sin(p.y*0.19 - t*0.62)*0.12
+             + sin((p.x+p.y)*0.35 + t*1.10)*0.05
+             + sin(p.x*0.90 - p.y*0.70 + t*1.90)*0.022;
+      }
+      void main(){
+        vec4 wp = modelMatrix * vec4(position,1.0);
+        float h = wv(wp.xz, uTime) * uAmp;
+        float d = distance(wp.xz, uRingPos.xz);
+        if (uRingAmp > 0.001) h += sin(d*0.8 - uTime*3.0) * uRingAmp * exp(-abs(d-uRingR)*0.14) * 0.55;
+        wp.y += h;
+        vW = wp.xyz;
+        float e = 0.7;
+        float hx = wv(wp.xz + vec2(e,0.0), uTime) * uAmp;
+        float hz = wv(wp.xz + vec2(0.0,e), uTime) * uAmp;
+        vN = normalize(vec3(-(hx-h)/e, 1.0, -(hz-h)/e));
+        vD = length(wp.xz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime; uniform float uWarm;
+      varying vec3 vW; varying vec3 vN; varying float vD;
+      void main(){
+        vec3 V = normalize(cameraPosition - vW);
+        float fres = pow(1.0 - abs(dot(V, vN)), 3.0);
+        vec3 topTurq = vec3(0.34, 0.80, 0.78);
+        vec3 deep = vec3(0.02, 0.18, 0.29);
+        vec3 base = mix(topTurq, deep, smoothstep(18.0, 150.0, vD));
+        base = mix(base, vec3(1.0,0.82,0.48), uWarm * 0.32);
+        float c = sin(vW.x*0.7 + uTime*0.9) * sin(vW.z*0.8 - uTime*0.7)
+                + 0.6 * sin(vW.x*1.3 - uTime*1.4) * sin(vW.z*0.9 + uTime*1.1);
+        c = 0.5 + 0.25*c;
+        vec3 silver = vec3(0.80,0.94,0.98) * (0.55 + 0.55*c);
+        vec3 sunDir = normalize(vec3(0.42,0.62,0.66));
+        vec3 H = normalize(sunDir + V);
+        float spec = pow(max(dot(vN,H),0.0), 90.0) * 2.2;
+        vec3 col;
+        float alpha;
+        if (cameraPosition.y > 0.0) {
+          col = base + vec3(1.0,0.92,0.72)*spec*0.6 + vec3(0.55,0.9,0.9)*(pow(max(c,0.0),4.0)*0.5);
+          alpha = 0.62 + fres*0.28;
+        } else {
+          col = mix(base*0.55 + silver*0.8, silver, 0.55);
+          col += vec3(1.0,0.95,0.86) * spec * 0.45;
+          alpha = 0.60 + fres*0.35;
+        }
+        alpha *= 1.0 - smoothstep(190.0, 320.0, length(vW.xz));
+        gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  });
+  waterMesh = new THREE.Mesh(geo, mat);
+  waterMesh.position.y = 0;
+  waterMesh.renderOrder = 4;
+  scene.add(waterMesh);
+}
+
+function updateWater(dt) {
+  waterU.uTime.value = W.time;
+  waterU.uWarm.value = W.warmth;
+  const breath = Math.sin(W.time * Math.PI * 2 / 12);
+  waterU.uAmp.value = 1.0 + breath * 0.18;
+  if (W.ringRipple > 0) {
+    W.ringRipple = Math.max(0, W.ringRipple - dt);
+    waterU.uRingAmp.value = W.ringRipple * 0.8;
+    waterU.uRingPos.value.copy(W.ringPos);
+    waterU.uRingR.value = W.ringRadius;
+  } else {
+    waterU.uRingAmp.value = 0;
+  }
+  const camY = camera.position.y;
+  const depth = Math.max(0, -camY);
+  const fogCol = new THREE.Color(PAL.turq).lerp(new THREE.Color(PAL.deep), smooth(0, 40, depth));
+  fogCol.lerp(new THREE.Color(0xFFD27A), W.warmth * 0.22);
+  if (W.reefTint) fogCol.lerp(W.reefTint, 0.34);
+  scene.fog.color.copy(fogCol);
+  scene.fog.density = 0.0115 + smooth(0, 60, depth) * 0.006 + (W.reefFogBoost || 0);
+}
+
+/* ============================================================================
+   DUGNAS / UOLOS / KORALAI / KELPĖS
+   ============================================================================ */
+function makeSandTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#F3DDA6'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) {
+    const px = Math.random() * 512, py = Math.random() * 512;
+    const s = Math.random() * 2 + 0.5;
+    const lit = Math.random() > 0.45;
+    x.fillStyle = lit ? 'rgba(255,247,220,' + (0.12 + Math.random() * 0.35) + ')' : 'rgba(184,152,104,' + (0.08 + Math.random() * 0.25) + ')';
+    x.beginPath(); x.arc(px, py, s, 0, 6.283); x.fill();
+  }
+  for (let i = 0; i < 54; i++) {
+    const px = Math.random() * 512, py = Math.random() * 512;
+    x.strokeStyle = 'rgba(255,250,232,.5)';
+    x.lineWidth = 1.4;
+    x.beginPath(); x.arc(px, py, 2 + Math.random() * 3, 0.3, 3.4); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(38, 38);
+  t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function buildFloor() {
+  const geo = new THREE.PlaneGeometry(320, 320, 256, 256);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  const shallow = new THREE.Color(PAL.sand);
+  const deepCol = new THREE.Color(0x4d7a72);
+  const dark = new THREE.Color(0x24506a);
+  const grassland=new THREE.Color(0x63a848), forest=new THREE.Color(0x326c3a), cliff=new THREE.Color(0x797d69);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const y = sandY(x, z);
+    pos.setY(i, y);
+    const r = Math.hypot(x, z);
+    const depth = clamp(-y, 0, 60);
+    c.copy(shallow).lerp(deepCol, smooth(2, 22, depth)).lerp(dark, smooth(20, 55, depth) * 0.6);
+    if(y>0) {
+      const slope=Math.hypot(sandY(x+.5,z)-sandY(x-.5,z),sandY(x,z+.5)-sandY(x,z-.5));
+      c.copy(shallow).lerp(grassland,smooth(.7,2.4,y)).lerp(forest,smooth(4,15,y)*.65);
+      c.lerp(cliff,smooth(.9,2.8,slope)*smooth(2,5,y)*.85);
+    }
+    const speck = noise2(x * 2.3, z * 2.1) * 0.04;
+    c.offsetHSL(0, 0, speck);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    map: makeSandTexture(),
+    vertexColors: true,
+    roughness: 0.95,
+    metalness: 0.0
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = false;
+  scene.add(mesh);
+  W.ground = mesh;
+}
+
+// Convex rock colliders follow the exact rendered rock transforms.
+const rockColliders = [];
+function registerRock(geo, matrix) {
+  const pos = geo.attributes.position, ix = geo.index;
+  const center = new THREE.Vector3().setFromMatrixPosition(matrix);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const planes = [];
+  let radius = 0;
+  for (let i=0; i<(ix ? ix.count : pos.count); i+=3) {
+    a.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(matrix).sub(center);
+    b.fromBufferAttribute(pos, ix ? ix.getX(i+1) : i+1).applyMatrix4(matrix).sub(center);
+    c.fromBufferAttribute(pos, ix ? ix.getX(i+2) : i+2).applyMatrix4(matrix).sub(center);
+    radius=Math.max(radius,a.length(),b.length(),c.length());
+    const n=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    if(n.lengthSq()<0.5) continue;
+    if(n.dot(a)<0) n.negate();
+    const h=n.dot(a);
+    if(!planes.some(p=>p.n.dot(n)>0.99999 && Math.abs(p.h-h)<0.0001)) planes.push({n,h});
+  }
+  if(planes.length) rockColliders.push({center,radius,planes});
+}
+// Dolphin is approximated by a capsule: nose and tail are protected as well.
+function rockContact(point, rock, axis, padding=0.04) {
+  const x=point.x-rock.center.x, y=point.y-rock.center.y, z=point.z-rock.center.z;
+  const bound=rock.radius+1.50+padding;
+  if(x*x+y*y+z*z>bound*bound) return null;
+  let best=null, depth=Infinity;
+  for(const p of rock.planes) {
+    const n=p.n;
+    const extent=0.68+0.78*Math.abs(n.dot(axis))+padding;
+    const d=p.h+extent-(n.x*x+n.y*y+n.z*z);
+    if(d<=0) return null;
+    if(d<depth){depth=d;best=n;}
+  }
+  return best?{normal:best,depth}:null;
+}
+function constrainRockPosition(point, axis, inAir=false) {
+  for(let pass=0;pass<12;pass++) {
+    let changed=false;
+    for(const rock of rockColliders) {
+      const hit=rockContact(point,rock,axis);
+      if(!hit) continue;
+      // Do not push the dolphin under the terrain; prefer a side or the top.
+      let n=hit.normal, depth=hit.depth;
+      const candidate=point.clone().addScaledVector(n,depth+0.012);
+      if(candidate.y<sandY(candidate.x,candidate.z)+1.1) {
+        let best=Infinity, alternative=null;
+        for(const p of rock.planes) {
+          const extent=0.68+0.78*Math.abs(p.n.dot(axis))+0.04;
+          const d=p.h+extent-p.n.dot(point.clone().sub(rock.center));
+          const q=point.clone().addScaledVector(p.n,d+0.012);
+          if(d>=0 && d<best && q.y>=sandY(q.x,q.z)+1.1-0.0001){best=d;alternative=p.n;}
+        }
+        if(alternative){n=alternative;depth=best;}
+      }
+      point.addScaledVector(n,depth+0.012);
+      changed=true;
+    }
+    if(!changed) return true;
+    point.y=Math.max(point.y,sandY(point.x,point.z)+1.1);
+    if(!inAir) point.y=Math.min(point.y,waterY(point.x,point.z)-0.55);
+  }
+  return !rockColliders.some(r=>rockContact(point,r,axis));
+}
+function coastBlocked(p,axis) {
+  if(islandRadius(p.x,p.z)>1.1) return false;
+  for(const d of [-.85,0,.85]) {
+    const x=p.x+axis.x*d,z=p.z+axis.z*d;
+    if(sandY(x,z)>-1.85) return true;
+  }
+  return false;
+}
+function moveAroundRocks(from, target, axis, inAir) {
+  const delta=target.clone().sub(from);
+  const steps=Math.max(1,Math.ceil(delta.length()/0.18));
+  delta.multiplyScalar(1/steps);
+  const pos=from.clone();
+  constrainRockPosition(pos,axis,inAir);
+  for(let i=0;i<steps;i++) {
+    const next=pos.clone().add(delta);
+    if(!coastBlocked(next,axis) && constrainRockPosition(next,axis,inAir) && !coastBlocked(next,axis)) pos.copy(next);
+    else if(coastBlocked(next,axis)) {
+      for(const [dx,dz] of [[delta.x,0],[0,delta.z]]) {
+        const side=pos.clone();side.x+=dx;side.z+=dz;
+        if(!coastBlocked(side,axis)&&constrainRockPosition(side,axis,inAir)&&!coastBlocked(side,axis))pos.copy(side);
+      }
+    }
+  }
+  target.copy(pos);
+}
+function buildRocks() {
+  const geo = new THREE.DodecahedronGeometry(1, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x2c5c6b, roughness: 0.9, metalness: 0.05 });
+  const count = 46;
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const col = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const r = rnd(14, 120);
+    const a = rnd(0, 6.283);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const y = sandY(x, z);
+    if(y>-2.5){i--;continue;}
+    dummyObj.position.set(x, y + rnd(0.2, 1.4), z);
+    dummyObj.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));
+    dummyObj.scale.set(rnd(1.0, 3.4), rnd(0.7, 1.6), rnd(1.0, 3.4));
+    dummyObj.updateMatrix();
+    mesh.setMatrixAt(i, dummyObj.matrix);
+    registerRock(geo, dummyObj.matrix);
+    col.setHSL(0.52 + rnd(-0.04, 0.04), 0.3, 0.16 + rnd(0, 0.08));
+    mesh.setColorAt(i, col);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+}
+
+/* ----- koralų geometrijos ----- */
+function mergeRaw(geos) {
+  let n = 0, ic = 0;
+  for (const g of geos) { n += g.attributes.position.count; ic += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(n * 3);
+  const idx = new (n > 65535 ? Uint32Array : Uint16Array)(ic);
+  let vo = 0, io = 0;
+  for (const g of geos) {
+    const pa = g.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      pos[(vo + i) * 3] = pa.getX(i);
+      pos[(vo + i) * 3 + 1] = pa.getY(i);
+      pos[(vo + i) * 3 + 2] = pa.getZ(i);
+    }
+    if (g.index) { for (let k = 0; k < g.index.count; k++) idx[io++] = vo + g.index.getX(k); }
+    else { for (let k = 0; k < pa.count; k++) idx[io++] = vo + k; }
+    vo += pa.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  out.computeVertexNormals();
+  return out;
+}
+
+function makeBranchCoral() {
+  const geos=[];
+  // Every branch is built from its actual parent's centerline, with a rounded joint.
+  function branch(a,b,r0,r1) {
+    const direction=b.clone().sub(a), len=direction.length();
+    const g=new THREE.CylinderGeometry(r1,r0,len,9,1);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize()));
+    const mid=a.clone().add(b).multiplyScalar(0.5);
+    g.translate(mid.x,mid.y,mid.z);geos.push(g);
+    for(const [p,r] of [[a,r0],[b,r1]]) {
+      const joint=new THREE.SphereGeometry(r,9,6);joint.translate(p.x,p.y,p.z);geos.push(joint);
+    }
+  }
+  const root=new THREE.Vector3(0,-0.16,0), tip=new THREE.Vector3(0,1.22,0);
+  branch(root,tip,0.17,0.065);
+  for(let i=0;i<7;i++) {
+    const ang=i/7*Math.PI*2+rnd(-0.2,0.2), len=rnd(0.65,1.13);
+    const a=root.clone().lerp(tip,rnd(0.35,0.79));
+    const b=a.clone().add(new THREE.Vector3(Math.cos(ang)*len*0.68,len*0.83,Math.sin(ang)*len*0.68));
+    branch(a,b,0.085,0.033);
+    for(let k=0;k<2;k++) {
+      const c=a.clone().lerp(b,k===0?0.48:0.72), angle=ang+(k===0?-0.9:0.9), l=len*rnd(0.33,0.49);
+      const d=c.clone().add(new THREE.Vector3(Math.cos(angle)*l*0.76,l*0.77,Math.sin(angle)*l*0.76));
+      branch(c,d,0.043,0.018);
+    }
+  }
+  const merged=mergeRaw(geos); for(const g of geos) g.dispose();return merged;
+}
+
+function makeFanCoral() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.bezierCurveTo(-0.35, 0.35, -0.5, 0.8, -0.2, 1.15);
+  s.bezierCurveTo(-0.08, 1.24, 0.08, 1.24, 0.2, 1.15);
+  s.bezierCurveTo(0.5, 0.8, 0.35, 0.35, 0, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 12 });
+  g.translate(0, 0, -0.03);
+  return g;
+}
+
+function makeBrainCoral() {
+  const g = new THREE.IcosahedronGeometry(0.65, 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = 1 + Math.sin(x * 9) * Math.cos(z * 8) * 0.06 + Math.sin(y * 7) * 0.05;
+    p.setXYZ(i, x * n, y * n * 0.7, z * n);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function buildCorals() {
+  const sets = [
+    { geo: makeBranchCoral(), count: 170, scale: [0.9, 2.4], colors: [PAL.coralRed, PAL.coralOrange, PAL.coralViolet] },
+    { geo: makeFanCoral(),    count: 120, scale: [0.9, 2.0], colors: [PAL.coralViolet, PAL.coralRed, 0xFF9A4D] },
+    { geo: makeBrainCoral(),  count: 70,  scale: [0.8, 2.2], colors: [PAL.coralOrange, 0xFFC66B, PAL.coralRed] }
+  ];
+  const c = new THREE.Color();
+  for (const set of sets) {
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.02, emissive: 0x331100, emissiveIntensity: 0.1 });
+    const mesh = new THREE.InstancedMesh(set.geo, mat, set.count);
+    for (let i = 0; i < set.count; i++) {
+      const r = rnd(24, 86);
+      const a = rnd(0, 6.283);
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const y = sandY(x, z);
+      if(y>-3.0){i--;continue;}
+      dummyObj.position.set(x, y - 0.32, z);
+      dummyObj.rotation.set(rnd(-0.15, 0.15), rnd(0, 6.283), rnd(-0.15, 0.15));
+      dummyObj.scale.setScalar(rnd(set.scale[0], set.scale[1]));
+      dummyObj.updateMatrix();
+      mesh.setMatrixAt(i, dummyObj.matrix);
+      c.set(set.colors[i % set.colors.length]);
+      c.offsetHSL(rnd(-0.03, 0.03), rnd(-0.05, 0.05), rnd(-0.06, 0.1));
+      mesh.setColorAt(i, c);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    scene.add(mesh);
+  }
+  buildSpecialCoralGarden();
+}
+
+let specialCoral = null;
+function buildSpecialCoralGarden() {
+  const group = new THREE.Group();
+  const geo = makeFanCoral();
+  const mat = new THREE.MeshStandardMaterial({ color: PAL.coralRed, roughness: 0.55, emissive: 0xFF6B5E, emissiveIntensity: 0.0 });
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(geo, mat);
+    const a = i / 7 * Math.PI * 2;
+    const dx=Math.cos(a)*1.6,dz=Math.sin(a)*1.6;
+    m.position.set(dx,sandY(34+dx,18+dz)-sandY(34,18)-0.48,dz);
+    m.rotation.y = a;
+    m.rotation.z = rnd(-0.2, 0.2);
+    m.scale.setScalar(rnd(0.8, 1.5));
+    group.add(m);
+  }
+  group.position.set(34, sandY(34, 18) + 0.2, 18);
+  group.visible = false;
+  scene.add(group);
+  specialCoral = { group, mat };
+}
+
+/* ----- kelpės / jūros žolė ----- */
+function buildKelp() {
+  const geo = new THREE.PlaneGeometry(0.9, 8, 1, 12);
+  geo.translate(0, 4, 0);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x7A5A32, roughness: 0.85, metalness: 0.0,
+    side: THREE.DoubleSide, vertexColors: false
+  });
+  mat.onBeforeCompile = function (sh) {
+    sh.uniforms.uTime = { value: 0 };
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader;
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vec3 iPos = vec3(0.0);
+      #ifdef USE_INSTANCING
+        iPos = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+      #endif
+      float ph = uTime * 1.05 + iPos.x * 0.24 + iPos.z * 0.31;
+      float k = clamp(position.y / 8.0, 0.0, 1.0);
+      transformed.x += sin(ph + position.y * 0.55) * k * k * 1.05;
+      transformed.z += cos(ph * 0.8 + position.y * 0.4) * k * k * 0.6;
+    `);
+    this.userData.shader = sh;
+  };
+  const count = 110;
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const c = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const r = rnd(48, 105);
+    const a = rnd(0, 6.283);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const y = sandY(x, z);
+    if(y>-8){i--;continue;}
+    dummyObj.position.set(x, y - 0.1, z);
+    dummyObj.rotation.set(rnd(-0.1, 0.1), rnd(0, 6.283), rnd(-0.1, 0.1));
+    dummyObj.scale.set(rnd(0.7, 1.6), rnd(0.7, 1.5), 1);
+    dummyObj.updateMatrix();
+    mesh.setMatrixAt(i, dummyObj.matrix);
+    c.setHSL(0.09 + rnd(-0.02, 0.02), 0.55, 0.22 + rnd(0, 0.14));
+    mesh.setColorAt(i, c);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  scene.add(mesh);
+  W.kelpMesh = mesh;
+
+  /* šviesios jūros žolės seklyje */
+  const sg = new THREE.PlaneGeometry(0.35, 2.2, 1, 6);
+  sg.translate(0, 1.1, 0);
+  const sm = mat.clone();
+  sm.color.set(0x6FCB8E);
+  sm.onBeforeCompile = mat.onBeforeCompile;
+  const sMesh = new THREE.InstancedMesh(sg, sm, 140);
+  for (let i = 0; i < 140; i++) {
+    const r = rnd(4, 30), a = rnd(0, 6.283);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    dummyObj.position.set(x, sandY(x, z) - 0.05, z);
+    dummyObj.rotation.set(rnd(-0.1, 0.1), rnd(0, 6.283), rnd(-0.1, 0.1));
+    dummyObj.scale.setScalar(rnd(0.6, 1.3));
+    dummyObj.updateMatrix();
+    sMesh.setMatrixAt(i, dummyObj.matrix);
+    c.setHSL(rnd(0.25, 0.35), 0.55, rnd(0.35, 0.5));
+    sMesh.setColorAt(i, c);
+  }
+  sMesh.instanceMatrix.needsUpdate = true;
+  if (sMesh.instanceColor) sMesh.instanceColor.needsUpdate = true;
+  scene.add(sMesh);
+  W.grassMesh = sMesh;
+}
+
+function updateKelp() {
+  if (W.kelpMesh && W.kelpMesh.material.userData.shader) W.kelpMesh.material.userData.shader.uniforms.uTime.value = W.time;
+  if (W.grassMesh && W.grassMesh.material.userData.shader) W.grassMesh.material.userData.shader.uniforms.uTime.value = W.time;
+}
+
+/* ----- šviesos stulpai ----- */
+function buildLightShafts() {
+  const geo = new THREE.ConeGeometry(7, 52, 14, 1, true);
+  geo.translate(0, -26, 0);
+  for (let i = 0; i < 8; i++) {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uPhase: { value: rnd(0, 6.28) } },
+      vertexShader: `
+        varying vec3 vP;
+        void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
+      `,
+      fragmentShader: `
+        uniform float uTime; uniform float uPhase;
+        varying vec3 vP;
+        void main(){
+          float t = clamp((vP.y + 52.0) / 52.0, 0.0, 1.0);
+          float fade = smoothstep(0.0, 0.22, t) * (1.0 - smoothstep(0.72, 1.0, t));
+          float a = 0.055 * fade * (0.7 + 0.3 * sin(uTime * 0.7 + uPhase));
+          gl_FragColor = vec4(1.0, 0.92, 0.76, a);
+        }
+      `
+    });
+    const m = new THREE.Mesh(geo, mat);
+    const r = rnd(10, 70), ang = rnd(0, 6.283);
+    m.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+    m.rotation.z = rnd(-0.1, 0.1);
+    m.rotation.x = rnd(-0.08, 0.08);
+    scene.add(m);
+    lightShafts.push(m);
+  }
+}
+
+function updateShafts() {
+  for (const s of lightShafts) {
+    s.material.uniforms.uTime.value = W.time;
+    s.rotation.y = Math.sin(W.time * 0.07 + s.position.x) * 0.12;
+  }
+}
+
+/* ============================================================================
+   ARKA
+   ============================================================================ */
+function buildArch() {
+  archGroup = new THREE.Group();
+  const baseY = sandY(0, 0);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-4.8, baseY, 0),
+    new THREE.Vector3(-4.2, baseY + 1.7, 0),
+    new THREE.Vector3(-2.4, baseY + 3.1, 0),
+    new THREE.Vector3(0, baseY + 3.6, 0),
+    new THREE.Vector3(2.4, baseY + 3.1, 0),
+    new THREE.Vector3(4.2, baseY + 1.7, 0),
+    new THREE.Vector3(4.8, baseY, 0)
+  ]);
+  const tube = new THREE.TubeGeometry(curve, 48, 0.55, 10, false);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xE4553E, roughness: 0.6, metalness: 0.05, emissive: 0xFF6B5E, emissiveIntensity: 0.18 });
+  const arch = new THREE.Mesh(tube, mat);
+  archGroup.add(arch);
+
+  const knobGeo = new THREE.SphereGeometry(0.22, 8, 6);
+  const knobMat = new THREE.MeshStandardMaterial({ color: 0xFF9A4D, roughness: 0.5, emissive: 0xFF9A4D, emissiveIntensity: 0.25 });
+  const knobs = new THREE.InstancedMesh(knobGeo, knobMat, 60);
+  for (let i = 0; i < 60; i++) {
+    const t = i / 60;
+    const p = curve.getPoint(t);
+    dummyObj.position.set(p.x + rnd(-0.4, 0.4), p.y + rnd(-0.4, 0.4), p.z + rnd(-0.4, 0.4));
+    dummyObj.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));
+    dummyObj.scale.setScalar(rnd(0.6, 1.5));
+    dummyObj.updateMatrix();
+    knobs.setMatrixAt(i, dummyObj.matrix);
+  }
+  knobs.instanceMatrix.needsUpdate = true;
+  archGroup.add(knobs);
+
+  // auksinis švytintis branduolys
+  const coreGeo = new THREE.SphereGeometry(0.62, 24, 18);
+  archCoreMat = new THREE.MeshBasicMaterial({ color: 0xFFF1C8, transparent: true, opacity: 0.95 });
+  const core = new THREE.Mesh(coreGeo, archCoreMat);
+  core.position.set(0, baseY + 2.0, 0);
+  archGroup.add(core);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xFFD27A, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.position.copy(core.position);
+  halo.scale.set(7, 7, 1);
+  archGroup.add(halo);
+  archGroup.userData.coreHalo = halo;
+
+  archGlowLights = [];
+  for (let i = 0; i < 10; i++) {
+    const t = (i + 0.5) / 10;
+    const p = curve.getPoint(t);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xFFE8B0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    spr.position.set(p.x, p.y + 0.15, p.z);
+    spr.scale.set(2.6, 2.6, 1);
+    spr.visible = false;
+    archGroup.add(spr);
+    archGlowLights.push(spr);
+  }
+
+  scene.add(archGroup);
+  W.archBaseY = baseY;
+}
+
+function updateArch(dt) {
+  if (!archGroup) return;
+  const dist = Math.hypot(D.pos.x, D.pos.z);
+  const period = lerp(2.4, 6.2, smooth(10, 120, dist));
+  const pulse = 0.5 + 0.5 * Math.sin(W.time * Math.PI * 2 / period);
+  const countBonus = 1 + W.count * 0.22;
+  if (archCore) {
+    archCore.intensity = (1.6 + W.count * 0.2) * (0.7 + pulse * 0.5);
+    archCore.color.set(PAL.gold).lerp(new THREE.Color(0xFFD27A), W.warmth);
+  }
+  const halo = archGroup.userData.coreHalo;
+  if (halo) {
+    halo.material.opacity = 0.62 + pulse * 0.3;
+    halo.scale.setScalar(6.4 + W.count * 0.16 + pulse * 0.7);
+  }
+  for (let i = 0; i < 10; i++) {
+    if (archGlowLights[i].visible) {
+      archGlowLights[i].material.opacity = 0.45 + 0.22 * Math.sin(W.time * 2 + i * 1.7);
+      archGlowLights[i].scale.setScalar(2.4 + 0.3 * Math.sin(W.time * 2 + i));
+    }
+  }
+}
+
+/* ============================================================================
+   DELFINAS
+   ============================================================================ */
+function makeBodyGeo() {
+  const N = 34, M = 16;
+  const pos = [], col = [], idx = [];
+  const tab = [[0, 0.02], [0.04, 0.07], [0.09, 0.128], [0.16, 0.18], [0.26, 0.22], [0.38, 0.236], [0.5, 0.228], [0.62, 0.196], [0.72, 0.152], [0.8, 0.112], [0.87, 0.078], [0.93, 0.05], [0.98, 0.032], [1, 0.014]];
+  const prof = t => {
+    for (let i = 0; i < tab.length - 1; i++) {
+      if (t <= tab[i + 1][0]) {
+        const k = (t - tab[i][0]) / (tab[i + 1][0] - tab[i][0]);
+        return lerp(tab[i][1], tab[i + 1][1], k);
+      }
+    }
+    return 0.014;
+  };
+  const cBack = new THREE.Color(PAL.back), cFlank = new THREE.Color(PAL.flank);
+  const cBelly = new THREE.Color(PAL.belly), cPink = new THREE.Color(PAL.pink);
+  const cTail = new THREE.Color(0xB9C6CE);
+  const c = new THREE.Color();
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const z = 1.30 - t * 2.6;
+    const r = prof(t);
+    for (let j = 0; j < M; j++) {
+      const a = j / M * Math.PI * 2;
+      const ny = Math.sin(a);
+      const x = Math.cos(a) * r;
+      const y = ny * r * 0.94 - 0.03 * Math.sin(Math.PI * t);
+      pos.push(x, y, z);
+      c.copy(cBelly).lerp(cFlank, smooth(-0.35, 0.18, ny)).lerp(cBack, smooth(0.12, 0.85, ny));
+      const pinkAmt = (1 - smooth(-0.5, 0.7, ny)) * (1 - smooth(0.3, 0.85, t)) * 0.35;
+      c.lerp(cPink, pinkAmt);
+      if (t > 0.8) c.lerp(cTail, (t - 0.8) * 0.6);
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < M; j++) {
+      const a = i * M + j, b = i * M + ((j + 1) % M);
+      const cc = (i + 1) * M + j, dd = (i + 1) * M + ((j + 1) % M);
+      idx.push(a, cc, b, b, cc, dd);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+function makePlate(shape, depth) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 12 });
+  return g;
+}
+
+function mirrorX(geo) {
+  const g = geo.clone();
+  g.scale(-1, 1, 1);
+  if (g.index) {
+    const idx = g.index.array;
+    for (let i = 0; i < idx.length; i += 3) {
+      const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t;
+    }
+    g.index.needsUpdate = true;
+  }
+  return g;
+}
+
+function mergeGeoList(items) {
+  let vTotal = 0, iTotal = 0;
+  for (const it of items) {
+    const g = it.geo;
+    vTotal += g.attributes.position.count;
+    iTotal += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const pos = new Float32Array(vTotal * 3);
+  const col = new Float32Array(vTotal * 3);
+  const spr = new Float32Array(vTotal);
+  const idx = new (vTotal > 65535 ? Uint32Array : Uint16Array)(iTotal);
+  let vo = 0, io = 0;
+  const c = new THREE.Color();
+  for (const it of items) {
+    const g = it.geo, pa = g.attributes.position, ca = g.attributes.color;
+    for (let i = 0; i < pa.count; i++) {
+      const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+      pos[(vo + i) * 3] = x; pos[(vo + i) * 3 + 1] = y; pos[(vo + i) * 3 + 2] = z;
+      if (ca) {
+        col[(vo + i) * 3] = ca.getX(i); col[(vo + i) * 3 + 1] = ca.getY(i); col[(vo + i) * 3 + 2] = ca.getZ(i);
+      } else if (it.colorFn) {
+        it.colorFn(x, y, z, c);
+        col[(vo + i) * 3] = c.r; col[(vo + i) * 3 + 1] = c.g; col[(vo + i) * 3 + 2] = c.b;
+      } else {
+        col[(vo + i) * 3] = 1; col[(vo + i) * 3 + 1] = 1; col[(vo + i) * 3 + 2] = 1;
+      }
+      spr[vo + i] = clamp((1.28 - z) / 2.55, 0, 1);
+    }
+    if (g.index) { for (let k = 0; k < g.index.count; k++) idx[io++] = vo + g.index.getX(k); }
+    else { for (let k = 0; k < pa.count; k++) idx[io++] = vo + k; }
+    vo += pa.count;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('aSpine', new THREE.BufferAttribute(spr, 1));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function finColor(x, y, z, c) {
+  const belly = new THREE.Color(PAL.belly), flank = new THREE.Color(PAL.flank), back = new THREE.Color(PAL.back);
+  c.copy(belly).lerp(flank, smooth(-0.14, 0.08, y)).lerp(back, smooth(0.02, 0.30, y));
+}
+
+function buildDolphinGeometry() {
+  const items = [];
+  items.push({ geo: makeBodyGeo() });
+
+  // nugarinis pelekas – (x=z, y=y), išspaustas x kryptimi
+  const sD = new THREE.Shape();
+  sD.moveTo(0.24, 0.02);
+  sD.bezierCurveTo(0.05, 0.34, -0.18, 0.42, -0.44, 0.62);
+  sD.bezierCurveTo(-0.32, 0.38, -0.20, 0.18, -0.36, 0.03);
+  sD.lineTo(0.24, 0.02);
+  const gD = makePlate(sD, 0.055);
+  gD.rotateY(-Math.PI / 2);
+  gD.translate(0.0275, 0, 0);
+  items.push({ geo: gD, colorFn: finColor });
+
+  // krūtinės pelekai
+  const sP = new THREE.Shape();
+  sP.moveTo(0.62, 0.06);
+  sP.bezierCurveTo(0.40, -0.02, 0.22, -0.18, 0.10, -0.40);
+  sP.bezierCurveTo(0.20, -0.32, 0.42, -0.16, 0.58, -0.06);
+  sP.lineTo(0.62, 0.06);
+  const gP = makePlate(sP, 0.045);
+  gP.rotateY(-Math.PI / 2);
+  gP.translate(0.0225, 0, 0);
+  const gP2 = gP.clone().translate(0.155, -0.02, 0);
+  const gP3 = gP.clone().translate(-0.2, -0.02, 0);
+  items.push({ geo: gP2, colorFn: finColor });
+  items.push({ geo: gP3, colorFn: finColor });
+
+  // uodegos skeltys
+  const sF = new THREE.Shape();
+  sF.moveTo(0.0, 0.02);
+  sF.bezierCurveTo(0.22, -0.06, 0.42, -0.28, 0.52, -0.40);
+  sF.bezierCurveTo(0.36, -0.34, 0.14, -0.22, 0.0, -0.12);
+  sF.lineTo(0.0, 0.02);
+  const gF = makePlate(sF, 0.05);
+  gF.rotateX(Math.PI / 2);
+  gF.translate(0, 0.025, -1.12);
+  const gF2 = mirrorX(gF);
+  items.push({ geo: gF, colorFn: finColor });
+  items.push({ geo: gF2, colorFn: finColor });
+
+  // nosies kūgelis – snapo smaigalys
+  const tip = new THREE.ConeGeometry(0.075, 0.22, 10, 1);
+  tip.rotateX(Math.PI / 2);
+  tip.translate(0, 0.005, 1.24);
+  items.push({ geo: tip, colorFn: finColor });
+
+  return mergeGeoList(items);
+}
+
+function buildDolphin() {
+  dolphinGroup = new THREE.Group();
+  const geo = buildDolphinGeometry();
+  dolphinMat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true,
+    roughness: 0.28,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    iridescence: 0.28,
+    iridescenceIOR: 1.35,
+    metalness: 0.0,
+    envMapIntensity: 1.25
+  });
+  dolphinMat.emissive = new THREE.Color(0xFFD27A);
+  dolphinMat.emissiveIntensity = 0.0;
+  dolphinMat.onBeforeCompile = function (sh) {
+    sh.uniforms.uTime = { value: 0 };
+    sh.uniforms.uAmp = { value: 0.6 };
+    sh.vertexShader = 'attribute float aSpine;\nuniform float uTime;\nuniform float uAmp;\n' + sh.vertexShader;
+    sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      float sp = clamp(aSpine, 0.0, 1.0);
+      float ph = uTime * 6.28318;
+      float amp = uAmp * (0.02 + sp*sp*0.62);
+      /* Delfinas turi mosuoti uodega aukštyn–žemyn, ne kaip ryklys į šonus. */
+      transformed.y += sin(ph - sp*7.0) * amp * 0.58;
+      transformed.x += sin(ph*0.5 - sp*5.0) * amp * 0.10;
+    `);
+    this.userData.shader = sh;
+  };
+  dolphinMesh = new THREE.Mesh(geo, dolphinMat);
+  dolphinGroup.add(dolphinMesh);
+
+  // akys
+  dolphinEyes = [];
+  const eyeGeo = new THREE.SphereGeometry(0.030, 10, 8);
+  for (const sx of [-1, 1]) {
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x081018, roughness: 0.2, emissive: 0xFFE8B0, emissiveIntensity: 0.25 });
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(sx * 0.156, 0.045, 0.945);
+    dolphinGroup.add(eye);
+    dolphinEyes.push(eye);
+  }
+  // pūkelis viršugalvyje
+  const bh = new THREE.Mesh(new THREE.CircleGeometry(0.022, 10), new THREE.MeshBasicMaterial({ color: 0x10161c }));
+  bh.rotation.x = -Math.PI / 2;
+  bh.position.set(0, 0.212, 0.42);
+  dolphinGroup.add(bh);
+
+  // įsibėgėjimo žiedas prie snapo
+  const ringGeo = new THREE.RingGeometry(0.16, 0.20, 32);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xFFF1C8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+  const chargeRing = new THREE.Mesh(ringGeo, ringMat);
+  chargeRing.position.set(0, 0, 1.42);
+  dolphinGroup.add(chargeRing);
+  dolphinGroup.userData.chargeRing = chargeRing;
+  const chargeHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xFFE8B0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  chargeHalo.position.set(0, 0, 1.45);
+  chargeHalo.scale.setScalar(0.1);
+  dolphinGroup.add(chargeHalo);
+  dolphinGroup.userData.chargeHalo = chargeHalo;
+
+  dolphinGroup.position.copy(D.pos);
+  scene.add(dolphinGroup);
+}
+
+/* ============================================================================
+   SPIEČIAI
+   ============================================================================ */
+function makeFishGeometry() {
+  const N = 9, M = 8;
+  const pos = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const z = 0.55 - t * 1.1;
+    const r = 0.26 * Math.sin(Math.PI * Math.pow(t, 0.55)) * (1 - 0.25 * t);
+    for (let j = 0; j < M; j++) {
+      const a = j / M * Math.PI * 2;
+      pos.push(Math.cos(a) * r, Math.sin(a) * r * 0.62, z);
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < M; j++) {
+      const a = i * M + j, b = i * M + ((j + 1) % M);
+      const c = (i + 1) * M + j, d = (i + 1) * M + ((j + 1) % M);
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  // Dvišakė vertikali uodega, už kūno (-Z). Dvi pusės, be netinkamų indeksų.
+  const base = pos.length / 3;
+  pos.push(0,-0.035,-0.48, 0,0.035,-0.48, 0,0.22,-0.86,
+           0,0,-0.68, 0,-0.22,-0.86);
+  for (const tri of [[0,1,3],[1,2,3],[0,3,4]]) {
+    idx.push(...tri.map(i=>base+i));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function buildSchools() {
+  const fishGeo = makeFishGeometry();
+  const defs = [
+    { color: PAL.coralOrange, count: 26, home: new THREE.Vector3(34, -10, 20), driftR: 5, radius: 2.6, orbit: 0.9, scale: [0.6, 0.95], phase: 1.2 },
+    { color: 0xFFE8B0, count: 44, home: new THREE.Vector3(-26, -10, -20), driftR: 7, radius: 4, orbit: 0.5, scale: [0.7, 1.0], phase: 2.4 },
+    { color: PAL.plankton, count: 36, home: new THREE.Vector3(6, -4, -30), driftR: 6, radius: 3, orbit: 0.8, scale: [0.55, 0.85], phase: 3.7 },
+    { color: 0x7FB4FF, count: 22, home: new THREE.Vector3(-50, -20, 28), driftR: 8, radius: 4, orbit: 0.45, scale: [0.7, 1.0], phase: 5.0 },
+    { color: 0xFFF4E0, count: 26, home: new THREE.Vector3(62, -40, 2), driftR: 9, radius: 4.5, orbit: 0.4, scale: [0.6, 0.9], phase: 5.9 }
+  ];
+  for (const def of defs) {
+    const mat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.45, metalness: 0.25, emissive: def.color, emissiveIntensity: 0.08, side: THREE.DoubleSide });
+    const mesh = new THREE.InstancedMesh(fishGeo, mat, def.count);
+    mesh.frustumCulled = false;
+    const parts = [];
+    const c = new THREE.Color();
+    for (let i = 0; i < def.count; i++) {
+      parts.push({ phase: rnd(0, 6.283), rr: rnd(0.35, 1.0), scale: rnd(def.scale[0], def.scale[1]), bob: rnd(0, 6.283) });
+      c.set(def.color);
+      c.offsetHSL(rnd(-0.02, 0.02), rnd(-0.06, 0.06), rnd(-0.1, 0.12));
+      mesh.setColorAt(i, c);
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    scene.add(mesh);
+    schools.push({
+      def, mesh, parts,
+      center: def.home.clone(),
+      spiral: 0
+    });
+  }
+}
+
+function updateSchools(dt) {
+  for (const sc of schools) {
+    const def = sc.def;
+    const t = W.time;
+    const ang = t * 0.06 + def.phase;
+    const cx = def.home.x + Math.cos(ang) * def.driftR;
+    const cz = def.home.z + Math.sin(ang) * def.driftR;
+    const cy = def.home.y + Math.sin(t * 0.12 + def.phase) * 1.2;
+    sc.center.set(cx, cy, cz);
+    const breath = Math.sin(t * Math.PI * 2 / 12);
+    const baseR = def.radius * (0.9 + breath * 0.1);
+    const spiralBoost = sc.spiral > 0 ? 1.0 + sc.spiral * 0.9 : 1.0;
+    sc.spiral = Math.max(0, sc.spiral - dt * 0.6);
+    for (let i = 0; i < def.count; i++) {
+      const p = sc.parts[i];
+      const a = t * def.orbit + p.phase + i * 0.11;
+      const r = baseR * p.rr * spiralBoost;
+      const x = cx + Math.cos(a) * r;
+      const z = cz + Math.sin(a) * r;
+      const y = Math.min(-1.25, cy + Math.sin(a * 1.7 + p.bob) * r * 0.32);
+      dummyObj.position.set(x, y, z);
+      // Modelio galva +Z. Orientacija pagal tikrą judėjimo tangentę.
+      const dr = def.radius * 0.1 * (Math.PI * 2 / 12) * Math.cos(t * Math.PI * 2 / 12) * p.rr * spiralBoost
+                 - (sc.spiral > 0 ? baseR * p.rr * 0.54 : 0);
+      const vx = -Math.sin(ang) * def.driftR * 0.06 - Math.sin(a) * r * def.orbit + Math.cos(a) * dr;
+      const vz = Math.cos(ang) * def.driftR * 0.06 + Math.cos(a) * r * def.orbit + Math.sin(a) * dr;
+      dummyObj.rotation.set(0, Math.atan2(vx, vz), Math.sin(a * 2.0) * 0.12);
+      dummyObj.scale.setScalar(p.scale);
+      dummyObj.updateMatrix();
+      sc.mesh.setMatrixAt(i, dummyObj.matrix);
+    }
+    sc.mesh.instanceMatrix.needsUpdate = true;
+    if (sc.mesh.material) {
+      const glowBoost = (W.fishGlow || 0.08) + (def.home.y < -15 ? 0.10 : 0);
+      sc.mesh.material.emissiveIntensity = glowBoost;
+      sc.mesh.material.roughness = W.forceJellies ? 0.32 : 0.45;
+    }
+  }
+}
+
+/* ============================================================================
+   GYVŪNAI
+   ============================================================================ */
+function matStd(color, extra) {
+  return new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.6, metalness: 0.05 }, extra || {}));
+}
+
+
+/* ============================================================================
+   SALOS / PAPLŪDIMIAI
+   ============================================================================ */
+function makePalmTree(height, lean) {
+  const g = new THREE.Group();
+  const trunkMat = matStd(0x8B5A2B, { roughness: 0.95 });
+  const leafMat = matStd(0x2E9D57, { roughness: 0.82, side: THREE.DoubleSide });
+  const segs = 6;
+  const h = height || rnd(4.5, 7.2);
+  let y = 0;
+  for (let i = 0; i < segs; i++) {
+    const segH = h / segs;
+    const t = i / (segs - 1);
+    const piece = new THREE.Mesh(new THREE.CylinderGeometry(0.16 + (1 - t) * 0.12, 0.18 + (1 - t) * 0.12, segH, 7), trunkMat);
+    piece.position.set((lean || 0.18) * t * t * 1.6, y + segH * 0.5, 0);
+    piece.rotation.z = (lean || 0.18) * 0.52;
+    g.add(piece);
+    y += segH;
+  }
+  const top = new THREE.Vector3((lean || 0.18) * 1.6, h, 0);
+  const leafGeo = new THREE.PlaneGeometry(2.6, 0.62, 1, 4);
+  leafGeo.translate(1.15, 0, 0);
+  for (let i = 0; i < 6; i++) {
+    const frond = new THREE.Mesh(leafGeo, leafMat);
+    frond.position.copy(top);
+    frond.rotation.y = i / 6 * Math.PI * 2;
+    frond.rotation.z = -0.32 + Math.sin(i * 1.3) * 0.08;
+    frond.rotation.x = Math.cos(i) * 0.08;
+    g.add(frond);
+  }
+  const coconuts = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const nut = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), matStd(0x6B4122, { roughness: 0.9 }));
+    nut.position.set(top.x + rnd(-0.18, 0.18), top.y - 0.25 + rnd(-0.1, 0.1), rnd(-0.18, 0.18));
+    coconuts.add(nut);
+  }
+  g.add(coconuts);
+  return g;
+}
+
+function makeBeachCrab() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), matStd(0xE3644A, { roughness: 0.8 }));
+  body.scale.set(1.4, 0.6, 1.0);
+  g.add(body);
+  for (const s of [-1, 1]) {
+    const claw = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), matStd(0xF28B54));
+    claw.position.set(s * 0.28, 0.05, 0.14);
+    claw.rotation.z = s * -0.85;
+    claw.rotation.x = Math.PI / 2;
+    g.add(claw);
+    for (let k = 0; k < 3; k++) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.25, 5), matStd(0xC45B40));
+      leg.position.set(s * (0.14 + k * 0.08), -0.04, -0.12 + k * 0.1);
+      leg.rotation.z = s * (0.95 - k * 0.18);
+      g.add(leg);
+    }
+  }
+  return g;
+}
+
+function makeBeachTurtle() {
+  const g = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10), matStd(0x5C8F54, { roughness: 0.85 }));
+  shell.scale.set(1.2, 0.55, 1.5);
+  g.add(shell);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), matStd(0xD8C28A, { roughness: 0.9 }));
+  belly.scale.set(1.0, 0.25, 1.2);
+  belly.position.y = -0.06;
+  g.add(belly);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), matStd(0x7FB36C));
+  head.position.set(0, 0.03, 0.56);
+  g.add(head);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const fin = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), matStd(0x7FB36C));
+      fin.scale.set(1.0, 0.18, 0.55);
+      fin.position.set(sx * 0.34, -0.06, sz * 0.34);
+      fin.rotation.z = sx * 0.35;
+      fin.rotation.x = sz > 0 ? 0.3 : -0.3;
+      g.add(fin);
+    }
+  }
+  return g;
+}
+
+function makeSeagull() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), matStd(0xF6F7FB, { roughness: 0.8 }));
+  body.scale.set(1.4, 0.9, 1.0);
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), matStd(0xF6F7FB));
+  head.position.set(0, 0.08, 0.18);
+  g.add(head);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.16, 6), matStd(0xF0B245));
+  beak.position.set(0, 0.05, 0.33);
+  beak.rotation.x = Math.PI / 2;
+  g.add(beak);
+  for (const s of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), matStd(0xDFE3EA));
+    wing.scale.set(1.8, 0.12, 0.7);
+    wing.position.set(s * 0.2, 0.03, 0.0);
+    wing.rotation.z = s * 0.22;
+    g.add(wing);
+  }
+  return g;
+}
+
+// Land decorations are attached to the same heightfield as the seabed.
+const islandLife=[], islandPalms=[], waterfallFoam=[];
+let waterfallTexture=null, waterfallOutlet=null;
+function islandAt(a,h) {
+  let lo=0,hi=1.5;
+  for(let k=0;k<24;k++) {
+    const m=(lo+hi)*.5, x=ISLAND.x+Math.cos(a)*ISLAND.rx*m,z=ISLAND.z+Math.sin(a)*ISLAND.rz*m;
+    if(sandY(x,z)>h)lo=m;else hi=m;
+  }
+  const q=(lo+hi)*.5,x=ISLAND.x+Math.cos(a)*ISLAND.rx*q,z=ISLAND.z+Math.sin(a)*ISLAND.rz*q;
+  return new THREE.Vector3(x,sandY(x,z),z);
+}
+function buildWaterfall() {
+  const c=document.createElement('canvas');c.width=64;c.height=256;
+  const ctx=c.getContext('2d');
+  const bg=ctx.createLinearGradient(0,0,64,0);bg.addColorStop(0,'rgba(75,204,238,.35)');bg.addColorStop(.25,'#b7f4ff');bg.addColorStop(.65,'#71d8ed');bg.addColorStop(1,'rgba(95,210,239,.35)');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,64,256);
+  for(let i=0;i<65;i++){ctx.strokeStyle='rgba(255,255,255,'+rnd(.18,.8)+')';ctx.lineWidth=rnd(1,3);const x=rnd(1,63),y=rnd(0,256);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+rnd(12,65));ctx.stroke();}
+  waterfallTexture=new THREE.CanvasTexture(c);waterfallTexture.wrapS=THREE.ClampToEdgeWrapping;waterfallTexture.wrapT=THREE.RepeatWrapping;waterfallTexture.repeat.set(1,3);waterfallTexture.colorSpace=THREE.SRGBColorSpace;
+  // A flowing ribbon follows the front mountainside from spring to ocean.
+  const pos=[],uv=[],idx=[],N=90;
+  const source=islandAt(-Math.PI*.61,13.4), outlet=islandAt(-Math.PI*.61,-.3);
+  for(let i=0;i<=N;i++) {
+    const t=i/N,x=lerp(source.x,outlet.x,t)+Math.sin(t*7)*.55*Math.sin(t*Math.PI),z=lerp(source.z,outlet.z,t);
+    const width=lerp(.55,1.25,t)+.3*Math.sin(t*5)**2;
+    for(const side of [-1,1]){const xx=x+side*width;pos.push(xx,Math.max(-.12,sandY(xx,z)+.48),z);uv.push((side+1)/2,1-t);}
+    if(i<N){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const mat=new THREE.MeshBasicMaterial({map:waterfallTexture,color:0xd9faff,transparent:true,opacity:.92,side:THREE.DoubleSide,depthWrite:false});
+  const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=5;scene.add(mesh);
+  waterfallOutlet=outlet;
+  for(let i=0;i<18;i++){
+    const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xc9f7ff,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending}));
+    scene.add(f);waterfallFoam.push({mesh:f,phase:i/18,angle:rnd(0,6.283),r:rnd(.3,2.4)});
+  }
+}
+function buildIslands() {
+  buildWaterfall();
+  // A grove of palms and shrubs, not a separate raised island model.
+  for(let i=0;i<23;i++){
+    const a=i/23*6.283+rnd(-.12,.12);if(Math.abs(a-4.37)<.22)continue;
+    const p=islandAt(a,rnd(2.1,5.5));const palm=makePalmTree(rnd(4.3,7.8),rnd(-.2,.25));
+    palm.position.copy(p);palm.position.y-=.14;palm.rotation.y=rnd(0,6.283);scene.add(palm);islandPalms.push(palm);
+  }
+  const shrubGeo=new THREE.IcosahedronGeometry(1,1),shrubMat=matStd(0x418c42,{roughness:.92});
+  for(let i=0;i<38;i++){
+    const a=rnd(0,6.283);if(Math.abs(a-4.37)<.28)continue;
+    const p=islandAt(a,rnd(2.8,11));const shrub=new THREE.Mesh(shrubGeo,shrubMat);shrub.scale.set(rnd(.55,1.5),rnd(.5,1.25),rnd(.6,1.4));shrub.position.copy(p);shrub.position.y+=shrub.scale.y*.45;scene.add(shrub);
+  }
+  // Sea turtles and crabs walk on the actual beach; gulls circle overhead.
+  for(let i=0;i<12;i++){
+    const kind=i<5?'crab':i<9?'turtle':'gull';const g=kind==='crab'?makeBeachCrab():kind==='turtle'?makeBeachTurtle():makeSeagull();
+    const a=i/12*6.283;g.scale.setScalar(kind==='gull'?2.4:kind==='turtle'?1.65:1.55);scene.add(g);islandLife.push({g,kind,a,phase:rnd(0,6.283)});
+  }
+  for(let i=0;i<30;i++){
+    const p=islandAt(rnd(0,6.283),rnd(.35,1.3));const shell=new THREE.Mesh(new THREE.SphereGeometry(.10,6,5),matStd(i%2?0xffead0:0xffb5a2));shell.scale.set(1.3,.55,1);shell.position.copy(p);shell.position.y+=.10;scene.add(shell);
+  }
+  updateIslandLife(0);
+}
+function updateIslandLife(dt) {
+  const t=W.time;
+  if(waterfallTexture)waterfallTexture.offset.y=t*.95;
+  if(waterfallOutlet) for(const f of waterfallFoam){const k=(t*.7+f.phase)%1;f.mesh.position.set(waterfallOutlet.x+Math.cos(f.angle)*f.r*k,.12+k*.55,waterfallOutlet.z+Math.sin(f.angle)*f.r*k);f.mesh.scale.setScalar(.6+k*2.1);f.mesh.material.opacity=(1-k)*.65;}
+  for(const a of islandLife){
+    const angle=a.a+t*(a.kind==='gull'?.10:a.kind==='crab'?.035:.012);
+    if(a.kind==='gull'){
+      const x=ISLAND.x+Math.cos(angle)*ISLAND.rx*.86,z=ISLAND.z+Math.sin(angle)*ISLAND.rz*.86;
+      a.g.position.set(x,Math.max(7,sandY(x,z)+3)+Math.sin(t*1.3+a.phase)*.65,z);a.g.rotation.y=Math.atan2(-Math.sin(angle)*ISLAND.rx,Math.cos(angle)*ISLAND.rz);
+      for(let i=3;i<5;i++)a.g.children[i].rotation.z=(i===3?-1:1)*(.2+Math.sin(t*5+a.phase)*.55);
+    }else{
+      const h=a.kind==='crab'?.65:1.1,p=islandAt(angle,h),next=islandAt(angle+.01,h);a.g.position.copy(p);a.g.position.y+=.20+(a.kind==='turtle'?.05:0);a.g.rotation.y=Math.atan2(next.x-p.x,next.z-p.z)+(a.kind==='crab'?Math.PI/2:0);
+    }
+  }
+  for(let i=0;i<islandPalms.length;i++){
+    const g=islandPalms[i];for(let j=6;j<12;j++)g.children[j].rotation.z=-.32+Math.sin(j*1.3)*.08+Math.sin(t*1.7+i+j*.4)*.06;
+  }
+}
+
+function buildAmbientCreatures() {
+  // krabai
+  for (let i = 0; i < 3; i++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), matStd(PAL.coralRed));
+    body.scale.set(1.3, 0.6, 1.0);
+    g.add(body);
+    const clawGeo = new THREE.ConeGeometry(0.1, 0.28, 6);
+    for (const s of [-1, 1]) {
+      const claw = new THREE.Mesh(clawGeo, matStd(PAL.coralOrange));
+      claw.rotation.z = s * 0.7;
+      claw.position.set(s * 0.36, 0.06, 0.24);
+      g.add(claw);
+    }
+    for (let k = 0; k < 6; k++) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.3, 4), matStd(0x8FFF).clone ? matStd(0x8a5a3a) : matStd(0x8a5a3a));
+      leg.position.set((k % 2 === 0 ? 1 : -1) * 0.25, -0.1, -0.18 + (k >> 1) * 0.16);
+      leg.rotation.z = (k % 2 === 0 ? 1 : -1) * 0.9;
+      g.add(leg);
+    }
+    const r = rnd(10, 28), a = rnd(0, 6.283);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    g.position.set(x, sandY(x, z) + 0.25, z);
+    g.rotation.y = rnd(0, 6.283);
+    scene.add(g);
+    creatures['crab' + i] = { group: g, base: g.position.clone(), mode: 0, timer: rnd(0, 6), cool: 0 };
+  }
+  // jūrų žvaigždės
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.Group();
+    for (let k = 0; k < 5; k++) {
+      const arm = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.5, 5), matStd(0xFF9A4D));
+      arm.position.set(Math.cos(k / 5 * 6.283) * 0.22, 0.02, Math.sin(k / 5 * 6.283) * 0.22);
+      arm.rotation.z = Math.PI / 2;
+      arm.rotation.y = -k / 5 * 6.283;
+      arm.rotation.x = Math.PI / 2;
+      g.add(arm);
+      arm.position.set(Math.cos(k / 5 * 6.283) * 0.24, 0.02, Math.sin(k / 5 * 6.283) * 0.24);
+    }
+    const r = rnd(8, 30), a = rnd(0, 6.283);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    g.position.set(x, sandY(x, z) + 0.05, z);
+    g.rotation.y = rnd(0, 6.283);
+    scene.add(g);
+    creatures['star' + i] = { group: g, timer: rnd(0, 8), arm: g.children[0], baseRot: g.children[0].rotation.x };
+  }
+  // pūtikai
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 10), matStd(0xE9E2A8));
+    g.add(body);
+    const spikeGeo = new THREE.ConeGeometry(0.045, 0.2, 5);
+    for (let k = 0; k < 12; k++) {
+      const a = rnd(0, 6.283), b = rnd(-1.2, 1.2);
+      const sp = new THREE.Mesh(spikeGeo, matStd(0xC8B96A));
+      sp.position.set(Math.cos(a) * Math.cos(b) * 0.34, Math.sin(b) * 0.34, Math.sin(a) * Math.cos(b) * 0.34);
+      sp.lookAt(new THREE.Vector3(0, 0, 0));
+      sp.rotateX(Math.PI);
+      g.add(sp);
+    }
+    const r = rnd(14, 32), a = rnd(0, 6.283);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    g.position.set(x, sandY(x, z) + 1.1, z);
+    g.rotation.y = rnd(0, 6.283);
+    scene.add(g);
+    creatures['puffer' + i] = { group: g, mesh: body, base: g.position.clone(), puff: 0, cool: 0 };
+  }
+}
+
+/* ============================================================================
+   10 STEBUKLŲ GYVŪNAI (pasirodo tik pažadinti)
+   ============================================================================ */
+function makeTurtle() {
+  const g = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.9, 14, 10), matStd(0x3E7C6A, { roughness: 0.7 }));
+  shell.scale.set(1.5, 0.55, 1.15);
+  g.add(shell);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), matStd(0x91B49C));
+  head.position.set(0, 0.05, 1.3);
+  g.add(head);
+  const flipGeo = new THREE.SphereGeometry(0.3, 8, 6);
+  const flips = [];
+  for (const s of [-1, 1]) {
+    for (const zz of [0.55, -0.55]) {
+      const f = new THREE.Mesh(flipGeo, matStd(0x6A9C8A));
+      f.scale.set(1.5, 0.18, 1.1);
+      f.position.set(s * 1.25, -0.1, zz);
+      g.add(f);
+      flips.push(f);
+    }
+  }
+  g.userData.flips = flips;
+  g.userData.head = head;
+  return g;
+}
+
+function makeSeahorse() {
+  const g = new THREE.Group();
+  const bodyMat = matStd(0xF4C25E, { emissive: 0x8a5c15, emissiveIntensity: 0.2 });
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.12 * (1 - t * 0.5), 8, 6), bodyMat);
+    s.position.set(Math.sin(t * 3.4) * 0.16, t * 0.7 - 0.25, 0);
+    g.add(s);
+  }
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 6, 12, Math.PI * 1.4), bodyMat);
+  tail.position.set(0.05, -0.32, 0);
+  tail.rotation.z = -0.6;
+  g.add(tail);
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 6), bodyMat);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, 0.42, 0.2);
+  g.add(snout);
+  return g;
+}
+
+function makeOctopus() {
+  const g = new THREE.Group();
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), matStd(0x9C6BC0, { roughness: 0.5, emissive: 0x441a55, emissiveIntensity: 0.12 }));
+  head.scale.set(1.1, 1.0, 1.1);
+  g.add(head);
+  const armGeo = new THREE.CylinderGeometry(0.05, 0.02, 1.1, 5, 1);
+  const arms = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * 6.283;
+    const arm = new THREE.Mesh(armGeo, matStd(0xC08BE0));
+    arm.position.set(Math.cos(a) * 0.32, -0.55, Math.sin(a) * 0.32);
+    arm.rotation.z = Math.cos(a) * 0.5;
+    arm.rotation.x = Math.sin(a) * 0.5;
+    g.add(arm);
+    arms.push(arm);
+  }
+  g.userData.head = head;
+  g.userData.arms = arms;
+  return g;
+}
+
+function makeMoray() {
+  const g = new THREE.Group();
+  const pts = [];
+  for (let i = 0; i < 7; i++) {
+    pts.push(new THREE.Vector3(Math.sin(i * 0.8) * 0.3, i * 0.18, Math.cos(i * 0.5) * 0.5));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const tube = new THREE.TubeGeometry(curve, 24, 0.11, 6, false);
+  const body = new THREE.Mesh(tube, matStd(0x4F7A4E, { roughness: 0.55, emissive: 0x123, emissiveIntensity: 0.1 }));
+  g.add(body);
+  const eyeGeo = new THREE.SphereGeometry(0.035, 6, 6);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xFFE8B0 });
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(eyeGeo, eyeMat);
+    e.position.set(s * 0.07, 1.26, 0.08);
+    g.add(e);
+    eyes.push(e);
+  }
+  g.userData.eyes = eyes;
+  g.userData.body = body;
+  return g;
+}
+
+function makeJelly() {
+  const g = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12, 0, 6.283, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({
+    color: 0x8FC4FF, transparent: true, opacity: 0.75, roughness: 0.1, transmission: 0.5, emissive: 0x7FB4FF, emissiveIntensity: 0.55, side: THREE.DoubleSide
+  }));
+  g.add(dome);
+  const tentGeo = new THREE.CylinderGeometry(0.012, 0.004, 0.9, 4, 1);
+  const tents = [];
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * 6.283;
+    const t = new THREE.Mesh(tentGeo, new THREE.MeshBasicMaterial({ color: 0xA8D4FF, transparent: true, opacity: 0.5 }));
+    t.position.set(Math.cos(a) * 0.22, -0.42, Math.sin(a) * 0.22);
+    g.add(t);
+    tents.push(t);
+  }
+  g.userData.dome = dome;
+  g.userData.tents = tents;
+  return g;
+}
+
+function makeWhale() {
+  const g = new THREE.Group();
+  const geo = new THREE.SphereGeometry(1, 16, 12);
+  const body = new THREE.Mesh(geo, matStd(0x2C4C63, { roughness: 0.75 }));
+  body.scale.set(1.8, 1.4, 5.5);
+  g.add(body);
+  const flukes = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.0, 4), matStd(0x223D50));
+  flukes.rotation.z = Math.PI / 2;
+  flukes.position.set(0, 0, -5.5);
+  flukes.scale.set(0.6, 1, 0.5);
+  g.add(flukes);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), matStd(0xC8D8DE));
+  jaw.scale.set(1.5, 0.5, 1.4);
+  jaw.position.set(0, -0.5, 3.4);
+  g.add(jaw);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFE8B0 }));
+  eye.position.set(1.4, 0.2, 3.0);
+  g.add(eye);
+  return g;
+}
+
+function makeManta() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), matStd(0x3B4E6A, { roughness: 0.7 }));
+  body.scale.set(2.2, 0.22, 1.6);
+  g.add(body);
+  const wingGeo = new THREE.SphereGeometry(1, 10, 6);
+  const wings = [];
+  for (const s of [-1, 1]) {
+    const w = new THREE.Mesh(wingGeo, matStd(0x4A5F7C));
+    w.scale.set(1.9, 0.1, 0.9);
+    w.position.set(s * 1.9, 0, -0.2);
+    g.add(w);
+    wings.push(w);
+  }
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.01, 3.0, 4), matStd(0x3B4E6A));
+  tail.rotation.x = Math.PI / 2;
+  tail.position.set(0, 0, -2.6);
+  g.add(tail);
+  g.userData.wings = wings;
+  return g;
+}
+
+
+function makeOrca() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), matStd(0x171c22, { roughness: 0.45 }));
+  body.scale.set(1.35, 1.0, 3.9);
+  g.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10), matStd(0xEEF4FA, { roughness: 0.52 }));
+  belly.scale.set(0.78, 0.44, 2.6);
+  belly.position.set(0, -0.34, 0.25);
+  g.add(belly);
+  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.55, 8), matStd(0x171c22));
+  dorsal.position.set(0, 1.0, -0.15);
+  g.add(dorsal);
+  const finGeo = new THREE.SphereGeometry(0.4, 10, 8);
+  for (const s of [-1, 1]) {
+    const fin = new THREE.Mesh(finGeo, matStd(0x171c22));
+    fin.scale.set(1.25, 0.10, 0.55);
+    fin.position.set(s * 1.1, -0.12, 0.2);
+    fin.rotation.z = s * 0.48;
+    g.add(fin);
+  }
+  const tailStem = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.08, 1.25, 7), matStd(0x171c22));
+  tailStem.rotation.x = Math.PI / 2;
+  tailStem.position.set(0, 0, -4.0);
+  g.add(tailStem);
+  for (const s of [-1, 1]) {
+    const fluke = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), matStd(0x171c22));
+    fluke.scale.set(1.45, 0.08, 0.55);
+    fluke.position.set(s * 0.65, 0, -4.65);
+    fluke.rotation.z = s * 0.12;
+    g.add(fluke);
+  }
+  for (const s of [-1, 1]) {
+    const patch = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), matStd(0xFFF8EB));
+    patch.scale.set(0.55, 0.25, 0.12);
+    patch.position.set(s * 0.44, 0.36, 2.5);
+    g.add(patch);
+  }
+  g.userData.phase = rnd(0, 6.283);
+  return g;
+}
+
+function makeShark() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), matStd(0x6B879A, { roughness: 0.58 }));
+  body.scale.set(1.0, 0.72, 3.6);
+  g.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.92, 12, 10), matStd(0xDCE7EF, { roughness: 0.6 }));
+  belly.scale.set(0.72, 0.36, 2.2);
+  belly.position.set(0, -0.28, 0.35);
+  g.add(belly);
+  const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.0, 7), matStd(0x607A8D));
+  dorsal.position.set(0, 0.72, -0.15);
+  g.add(dorsal);
+  for (const s of [-1, 1]) {
+    const fin = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), matStd(0x607A8D));
+    fin.scale.set(1.5, 0.08, 0.55);
+    fin.position.set(s * 0.95, -0.08, 0.1);
+    fin.rotation.z = s * 0.62;
+    g.add(fin);
+  }
+  const tailStem = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.06, 1.15, 6), matStd(0x607A8D));
+  tailStem.rotation.x = Math.PI / 2;
+  tailStem.position.set(0, 0, -3.7);
+  g.add(tailStem);
+  const tail = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const fluke = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.88, 6), matStd(0x607A8D));
+    fluke.position.set(0, s * 0.42, -4.18);
+    fluke.rotation.x = Math.PI / 2 + s * 0.45;
+    tail.add(fluke);
+  }
+  g.add(tail);
+  g.userData.tail = tail;
+  g.userData.phase = rnd(0, 6.283);
+  return g;
+}
+
+function makeBuddyDolphin(color) {
+  const g = new THREE.Group();
+  const buddy = new THREE.Mesh(buildDolphinGeometry(), new THREE.MeshStandardMaterial({ color: color || 0xA9D7E5, roughness: 0.34, metalness: 0.04 }));
+  g.add(buddy);
+  g.scale.setScalar(0.68);
+  g.userData.mesh = buddy;
+  g.userData.phase = rnd(0, 6.283);
+  return g;
+}
+
+// Papildomi rifo atradimai: jokio sekimo, atakų ar bausmių.
+let seaAdventure = null;
+function adventureMesh(parent, geo, mat, x=0,y=0,z=0,sx=1,sy=1,sz=1){
+  const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.scale.set(sx,sy,sz); parent.add(m); return m;
+}
+function adventureBox(parent,mat,x,y,z,w,h,d){return adventureMesh(parent,new THREE.BoxGeometry(w,h,d),mat,x,y,z);}
+function adventureEllipsoid(parent,mat,x,y,z,sx,sy,sz){return adventureMesh(parent,new THREE.SphereGeometry(1,18,12),mat,x,y,z,sx,sy,sz);}
+function adventureRod(parent,mat,a,b,r1,r2){
+  const p=new THREE.Vector3(...a), q=new THREE.Vector3(...b), v=q.clone().sub(p);
+  const m=adventureMesh(parent,new THREE.CylinderGeometry(r2,r1,v.length(),8),mat);
+  m.position.copy(p).addScaledVector(v,.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize()); return m;
+}
+function buildPirateWreck(){
+  const g=new THREE.Group(), wood=matStd(0x754a32), dark=matStd(0x382a26), trim=matStd(0xb78a50), iron=matStd(0x39515b);
+  // Atvira medinio laivo korpuso geometrija, nuo siauro kilio iki denio.
+  const sections=[[-6,.15],[-5,1.4],[-3,2.1],[0,2.25],[3,1.85],[5,.9],[6,.07]];
+  const vertices=[], indices=[];
+  for(const [z,w] of sections){for(let j=0;j<=12;j++){const a=Math.PI*j/12;vertices.push(Math.cos(a)*w,1.75-Math.sin(a)*1.75,z);}}
+  for(let i=0;i<sections.length-1;i++)for(let j=0;j<12;j++){let a=i*13+j,b=a+13;indices.push(a,b,a+1,b,b+1,a+1);}
+  const hullGeo=new THREE.BufferGeometry();hullGeo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));hullGeo.setIndex(indices);hullGeo.computeVertexNormals();
+  const hullMat=wood.clone();hullMat.side=THREE.DoubleSide;adventureMesh(g,hullGeo,hullMat);
+  // Lentų siūlės, išlikę bortai ir skylė denyje.
+  for(let s of [-1,1]){
+    for(let i=0;i<sections.length-1;i++){
+      const [z,w]=sections[i], [z2,w2]=sections[i+1];
+      adventureRod(g,trim,[s*w,1.76,z],[s*w2,1.76,z2],.085,.085);
+      adventureRod(g,dark,[s*w*.86,.86,z],[s*w2*.86,.86,z2],.035,.035);
+    }
+    for(let z=-3.6;z<4;z+=1.2) adventureRod(g,wood,[s*1.76,1.65,z],[s*1.76,2.35,z],.085,.075);
+    adventureRod(g,trim,[s*1.76,2.35,-3.6],[s*1.76,2.35,3.8],.07,.07);
+  }
+  for(let i=0;i<21;i++){const z=-4.5+i*.45,w=1.96*(1-.65*Math.pow(Math.abs(z)/5.5,2));if(i>=9&&i<=12){for(let s of [-1,1]) adventureBox(g,i%2?wood:trim,s*w*.68,1.69,z,w*.63,.14,.41);}else adventureBox(g,i%3===0?trim:wood,0,1.69,z,w*2,.14,.41);}
+  adventureBox(g,dark,0,2.04,-3.5,2.8,.7,2.0);
+  const mast=new THREE.Group();mast.position.set(0,1.75,.4);mast.rotation.z=.19;g.add(mast);
+  adventureRod(mast,wood,[0,0,0],[0,5.1,0],.17,.09);
+  adventureRod(mast,dark,[-2.8,3.65,0],[2.65,3.65,0],.09,.07);
+  const sail=new THREE.Shape();sail.moveTo(-2.6,3.55);sail.lineTo(2.55,3.55);sail.lineTo(1.95,1.4);sail.lineTo(.9,1.75);sail.lineTo(.35,.8);sail.lineTo(-.45,1.55);sail.lineTo(-2.2,1.2);sail.closePath();
+  adventureMesh(mast,new THREE.ShapeGeometry(sail),matStd(0xcbb68a,{side:THREE.DoubleSide,roughness:1}),0,0,.03);
+  // Piratų vėliava su baltu kaukolės simboliu (be grėsmingų detalių).
+  const flag=adventureBox(mast,dark,0.64,4.78,0,1.3,.7,.045);
+  const white=matStd(0xe9e1d3);adventureEllipsoid(mast,white,.64,4.83,.04,.16,.15,.025);
+  for(let s of [-1,1]){adventureEllipsoid(mast,dark,.64+s*.06,4.85,.068,.035,.038,.015);const cross=adventureBox(mast,white,.64,4.61,.045,.36,.045,.025);cross.rotation.z=s*.48;}
+  for(let s of [-1,1]) adventureRod(g,iron,[s*1.5,1.72,-1.7],[s*1.5,1.72,-2.8],.11,.12);
+  g.rotation.y=.72;g.rotation.z=-.12;g.scale.setScalar(.85);
+  g.position.set(-31,sandY(-31,18)+.6,18);scene.add(g);return g;
+}
+function buildTreasureChest(){
+  const g=new THREE.Group(), wood=matStd(0x94502c), dark=matStd(0x4c2b1d), gold=matStd(0xffcb49,{metalness:.65,roughness:.27,emissive:0xa65a05,emissiveIntensity:.3});
+  adventureBox(g,wood,0,.53,0,1.75,1.06,1.18);adventureBox(g,dark,0,.99,0,1.5,.07,.95);
+  for(let s of [-1,1]){adventureBox(g,gold,s*.66,.53,.61,.12,1.05,.06);adventureBox(g,gold,s*.66,.53,-.61,.12,1.05,.06);}
+  adventureBox(g,gold,0,.13,.61,1.79,.11,.08);adventureBox(g,gold,0,.75,.63,.24,.25,.08);
+  const lid=new THREE.Group();lid.position.set(0,1.05,-.59);g.add(lid);
+  adventureBox(lid,wood,0,.14,.59,1.78,.28,1.21);
+  for(let s of [-1,1]) adventureBox(lid,gold,s*.66,.29,.59,.13,.055,1.21);
+  const treasure=new THREE.Group();g.add(treasure);treasure.visible=false;
+  for(let i=0;i<12;i++){const coin=adventureMesh(treasure,new THREE.CylinderGeometry(.13,.13,.045,12),gold,Math.sin(i*2.4)*.60,.99+(i%3)*.06,Math.cos(i*2.4)*.37);coin.rotation.x=Math.sin(i)*.45;}
+  const gemMat=new THREE.MeshBasicMaterial({color:0x70ffe5});adventureMesh(treasure,new THREE.OctahedronGeometry(.30),gemMat,0,1.22,0);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffcd52,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));glow.position.y=1.25;glow.scale.setScalar(3.2);g.add(glow);
+  g.scale.setScalar(1.3);g.position.set(-24,sandY(-24,17)+.25,17);g.rotation.y=.6;scene.add(g);return {group:g,lid,treasure,glow,opened:false,progress:0};
+}
+function buildGiantSquid(){
+  const g=new THREE.Group(), red=matStd(0xb65897,{roughness:.44,emissive:0x4b164e,emissiveIntensity:.35}), armMat=matStd(0xdb87be,{emissive:0x401342,emissiveIntensity:.33}), white=matStd(0xffe6c6), black=matStd(0x17253b);
+  adventureEllipsoid(g,red,0,0,.85,1.04,.80,2.45);
+  adventureEllipsoid(g,red,0,0,-1.48,.83,.72,.83);
+  for(let s of [-1,1]){const fin=adventureEllipsoid(g,armMat,s*.82,0,2.0,1.12,.13,1.32);fin.rotation.y=s*.37;adventureEllipsoid(g,white,s*.65,.22,-1.63,.24,.28,.29);adventureEllipsoid(g,black,s*.79,.23,-1.76,.12,.17,.16);}
+  const arms=[];
+  const segmentGeo=new THREE.CylinderGeometry(.075,.12,.74,8);
+  for(let i=0;i<10;i++){
+    const a=i/10*Math.PI*2, len=i>=8?8:5;
+    const root=new THREE.Group();root.position.set(Math.cos(a)*.56,Math.sin(a)*.45,-1.95);g.add(root);root.rotation.z=a;
+    const chain=[];let parent=root;
+    for(let j=0;j<len;j++){const pivot=new THREE.Group();parent.add(pivot);if(j) pivot.position.z=-.69;
+      const m=adventureMesh(pivot,segmentGeo,armMat,0,0,-.345);m.rotation.x=-Math.PI/2;const s=1-j/(len+2)*.7;m.scale.set(s,1,s);chain.push(pivot);parent=pivot;}
+    arms.push({root,chain,a});
+  }
+  g.scale.setScalar(1.20);scene.add(g);return {group:g,arms};
+}
+function buildSeaFairy(){
+  const g=new THREE.Group(), skin=matStd(0xf4c7a6), hair=matStd(0xd89146), tail=matStd(0x34c7b9,{metalness:.14,emissive:0x169b86,emissiveIntensity:.35}), dress=matStd(0xbe8cff,{emissive:0x7143b0,emissiveIntensity:.3}), eyes=matStd(0x24445d), pearl=new THREE.MeshBasicMaterial({color:0xfff0a3});
+  adventureEllipsoid(g,skin,0,1.1,0,.38,.43,.34);
+  adventureEllipsoid(g,hair,0,1.20,-.16,.45,.46,.32);
+  for(let s of [-1,1]){adventureEllipsoid(g,hair,s*.29,1.03,-.05,.18,.40,.19);adventureEllipsoid(g,eyes,s*.125,1.12,.302,.042,.058,.022);}
+  const fringe=adventureEllipsoid(g,hair,-.09,1.38,.13,.31,.16,.21);fringe.rotation.z=-.25;
+  adventureEllipsoid(g,dress,0,.49,0,.30,.38,.22);
+  for(let s of [-1,1]){adventureRod(g,skin,[s*.25,.69,0],[s*.55,.44,.03],.075,.055);adventureRod(g,skin,[s*.55,.44,.03],[s*.70,.60,.12],.055,.046);adventureEllipsoid(g,skin,s*.71,.60,.12,.065,.09,.06);}
+  const tailPivot=new THREE.Group();tailPivot.position.y=.2;g.add(tailPivot);
+  adventureEllipsoid(tailPivot,tail,0,-.41,0,.27,.68,.20);adventureEllipsoid(tailPivot,tail,0,-.98,0,.16,.36,.12);
+  for(let s of [-1,1]){const fin=adventureEllipsoid(tailPivot,tail,s*.23,-1.31,0,.32,.14,.075);fin.rotation.z=s*.54;}
+  // Švytinti karūnėlė ir jūros fėjos sparnai.
+  const crown=adventureMesh(g,new THREE.TorusGeometry(.24,.035,8,24),pearl,0,1.55,0);crown.rotation.x=Math.PI/2;
+  const wingMat=new THREE.MeshBasicMaterial({color:0x9beee9,transparent:true,opacity:.46,side:THREE.DoubleSide,depthWrite:false});const wings=[];
+  for(let s of [-1,1]){const pivot=new THREE.Group();pivot.position.set(s*.16,.66,-.16);g.add(pivot);const w=adventureEllipsoid(pivot,wingMat,s*.44,.2,0,.48,.68,.05);w.rotation.z=-s*.55;wings.push(pivot);}
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x8fffe9,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));glow.scale.setScalar(3.4);glow.position.y=.45;g.add(glow);
+  g.scale.setScalar(1.25);scene.add(g);return {group:g,wings,tail:tailPivot,greeted:false};
+}
+function buildSeaAdventure(){
+  seaAdventure={ship:buildPirateWreck(),chest:buildTreasureChest(),squid:buildGiantSquid(),fairy:buildSeaFairy()};
+  setSeaAdventureLevel(reefLevel);
+}
+function setSeaAdventureLevel(level){
+  if(!seaAdventure)return;
+  const {ship,chest,squid,fairy}=seaAdventure;
+  ship.visible=chest.group.visible=level===1;
+  fairy.group.visible=level===0;
+  squid.group.visible=level===2;
+}
+function resetSeaAdventure(){
+  if(!seaAdventure)return;
+  const {chest,fairy}=seaAdventure;chest.opened=false;chest.progress=0;chest.lid.rotation.x=0;chest.treasure.visible=false;chest.glow.material.opacity=.85;fairy.greeted=false;setSeaAdventureLevel(reefLevel);
+}
+function updateSeaAdventure(dt){
+  if(!seaAdventure||!D.pos)return;
+  const {chest,squid,fairy}=seaAdventure,t=W.time;
+  if(chest.group.visible){
+    const d=D.pos.distanceTo(chest.group.position.clone().add(new THREE.Vector3(0,1.15,0)));
+    if(!chest.opened&&W.started&&!W.helpOpen&&!reefTransition&&D.jump!=='air'&&d<3.2){chest.opened=true;chest.treasure.visible=true;audio.chime(1);spawnSpark(chest.group.position.clone().add(new THREE.Vector3(0,1.5,0)),0xffd658,5);showToast('Valio! Radai piratų lobį! 🏴‍☠️',3400);}
+    chest.progress=Math.min(1,chest.progress+(chest.opened?dt*1.5:0));chest.lid.rotation.x=-1.38*smooth(0,1,chest.progress);chest.glow.material.opacity=chest.opened?.42:.7+.15*Math.sin(t*2);
+  }
+  if(fairy.group.visible){
+    const x=6+Math.sin(t*.38)*1.1,z=9+Math.cos(t*.32)*1.3;
+    fairy.group.position.set(x,Math.min(-2.7,sandY(x,z)+3.0)+Math.sin(t*1.4)*.15,z);
+    fairy.group.rotation.y=t*.27;fairy.tail.rotation.x=.22*Math.sin(t*3);fairy.wings.forEach((w,i)=>w.rotation.y=(i?1:-1)*.43*Math.sin(t*3.2));
+    if(!fairy.greeted&&W.started&&!W.helpOpen&&!reefTransition&&D.jump!=='air'&&D.pos.distanceTo(fairy.group.position)<4){fairy.greeted=true;showToast('Jūros fėja sveikina tave! ✨',3000);audio.chime(.7);spawnSpark(fairy.group.position,0x9dffe7,4);}
+  }
+  if(squid.group.visible){
+    const a=t*.15,x=35+Math.cos(a)*6,z=-23+Math.sin(a)*7;
+    const y=clamp(-8+Math.sin(t*.5)*.8,sandY(x,z)+2.5,-4);
+    squid.group.position.set(x,y,z);squid.group.rotation.y=Math.atan2(-6*Math.sin(a),7*Math.cos(a));
+    squid.arms.forEach(({root,chain,a},i)=>{root.rotation.y=.18*Math.cos(t*2+a);for(let j=0;j<chain.length;j++){chain[j].rotation.x=.17*Math.sin(t*2.5-j*.6+a);chain[j].rotation.y=.12*Math.cos(t*2-j*.5+i);}});
+  }
+}
+
+let discoveriesRock = null;
+function buildDiscoveryCreatures() {
+  creatures.moray = { group: makeMoray(), awake: false };
+  creatures.moray.group.visible = false;
+  const p = PLACES[1].pos;
+  creatures.moray.group.position.set(p[0], sandY(p[0], p[2]) + 1.0, p[2]);
+  creatures.moray.group.rotation.y = 0.6;
+  scene.add(creatures.moray.group);
+
+  creatures.turtle = { group: makeTurtle(), awake: false };
+  creatures.turtle.group.visible = false;
+  creatures.turtle.group.position.set(PLACES[2].pos[0], PLACES[2].pos[1] + 1.5, PLACES[2].pos[2]);
+  scene.add(creatures.turtle.group);
+
+  creatures.seahorse = { group: makeSeahorse(), awake: false };
+  creatures.seahorse.group.visible = false;
+  creatures.seahorse.group.position.set(PLACES[3].pos[0], sandY(PLACES[3].pos[0], PLACES[3].pos[2]) + 1.4, PLACES[3].pos[2]);
+  scene.add(creatures.seahorse.group);
+
+  creatures.octopus = { group: makeOctopus(), awake: false };
+  creatures.octopus.group.visible = false;
+  creatures.octopus.group.position.set(PLACES[4].pos[0], sandY(PLACES[4].pos[0], PLACES[4].pos[2]) + 1.0, PLACES[4].pos[2]);
+  scene.add(creatures.octopus.group);
+
+  creatures.whale = { group: makeWhale(), awake: false };
+  creatures.whale.group.visible = false;
+  creatures.whale.group.position.set(PLACES[9].pos[0], PLACES[9].pos[1] + 4, PLACES[9].pos[2]);
+  scene.add(creatures.whale.group);
+
+  creatures.shark = { group: makeShark(), awake: true, timer: rnd(0, 20) };
+  creatures.shark.group.visible = false;
+  scene.add(creatures.shark.group);
+
+  creatures.orca = { group: makeOrca(), awake: true, timer: rnd(0, 20) };
+  creatures.orca.group.visible = false;
+  scene.add(creatures.orca.group);
+
+  creatures.buddyDolphins = [];
+  for (let i = 0; i < 2; i++) {
+    const bd = makeBuddyDolphin(i === 0 ? 0xA9D7E5 : 0x8EC7D8);
+    bd.visible = true;
+    scene.add(bd);
+    creatures.buddyDolphins.push({ group: bd, timer: rnd(0, 10), offset: i === 0 ? new THREE.Vector3(-4.2, 0.6, -2.8) : new THREE.Vector3(4.0, -0.2, -3.8) });
+  }
+
+  creatures.manta = { group: makeManta(), timer: 0, awake: true };
+  creatures.manta.group.visible = false;
+  scene.add(creatures.manta.group);
+
+  creatures.jellies = [];
+  for (let i = 0; i < 7; i++) {
+    const j = makeJelly();
+    j.visible = false;
+    const a = i / 7 * 6.283;
+    const r = 7;
+    j.position.set(PLACES[8].pos[0] + Math.cos(a) * r, PLACES[8].pos[1] + 2 + Math.sin(i) * 1.4, PLACES[8].pos[2] + Math.sin(a) * r);
+    scene.add(j);
+    creatures.jellies.push(j);
+  }
+
+  creatures.blueFish = { mesh: null, awake: false };
+  const bf = new THREE.Mesh(makeFishGeometry(), matStd(0x7FB4FF, { emissive: 0x2b6bd6, emissiveIntensity: 0.35 }));
+  bf.scale.setScalar(1.5);
+  bf.visible = false;
+  scene.add(bf);
+  creatures.blueFish.mesh = bf;
+
+  creatures.curiousFish = { mesh: null, timer: 0, active: false };
+  const cf = new THREE.Mesh(makeFishGeometry(), matStd(0xFFE8B0, { emissive: 0x6b5520, emissiveIntensity: 0.3 }));
+  cf.scale.setScalar(0.55);
+  cf.visible = false;
+  scene.add(cf);
+  creatures.curiousFish.mesh = cf;
+
+  creatures.shells = [];
+  for (let i = 0; i < 7; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFF4E0, transparent: true, opacity: 0.9 }));
+    s.visible = false;
+    s.position.set(PLACES[6].pos[0] + rnd(-4, 4), sandY(PLACES[6].pos[0], PLACES[6].pos[2]) + 0.3, PLACES[6].pos[2] + rnd(-4, 4));
+    scene.add(s);
+    creatures.shells.push({ mesh: s, t: -1 });
+  }
+
+  // padrikos uolos prie murėnos plyšio
+  if (!discoveriesRock) {
+    const rockMat = matStd(0x2B5763);
+    for (let i = 0; i < 5; i++) {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rockMat);
+      const p2 = PLACES[1].pos;
+      r.position.set(p2[0] + rnd(-4, 4), sandY(p2[0], p2[2]) + rnd(0.5, 1.8), p2[2] + rnd(-4, 4));
+      r.scale.set(rnd(1.4, 3), rnd(1.0, 2.2), rnd(1.2, 2.8));
+      r.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));
+      r.updateMatrix();
+      registerRock(r.geometry, r.matrix);
+      scene.add(r);
+    }
+    discoveriesRock = true;
+  }
+}
+
+function updateCreatures(dt) {
+  // krabai
+  for (let i = 0; i < 3; i++) {
+    const cr = creatures['crab' + i];
+    if (!cr) continue;
+    cr.timer += dt;
+    const d = D.pos.distanceTo(cr.group.position);
+    if (d < 6 && cr.cool <= 0) {
+      cr.cool = 12;
+      cr.mode = 1;
+    }
+    if (cr.mode === 1) {
+      cr.group.position.x = cr.base.x + Math.cos(cr.timer * 2.2) * 0.45;
+      cr.group.position.z = cr.base.z + Math.sin(cr.timer * 2.2) * 0.35;
+      cr.group.children[1].rotation.z = -0.7 - Math.abs(Math.sin(cr.timer * 3)) * 0.9;
+      cr.group.children[2].rotation.z = 0.7 + Math.abs(Math.sin(cr.timer * 3)) * 0.9;
+      if (cr.timer > 4) { cr.mode = 0; cr.group.position.copy(cr.base); }
+    } else {
+      cr.group.position.copy(cr.base);
+    }
+    cr.cool -= dt;
+  }
+  // žvaigždės
+  for (let i = 0; i < 4; i++) {
+    const st = creatures['star' + i];
+    if (!st) continue;
+    st.timer += dt;
+    const d = D.pos.distanceTo(st.group.position);
+    const wiggle = d < 5 ? Math.sin(st.timer * 1.4) * 0.25 * smooth(5, 2, d) : 0;
+    if (st.arm) st.arm.rotation.z = Math.PI / 2 + wiggle;
+  }
+  // pūtikai
+  for (let i = 0; i < 2; i++) {
+    const pf = creatures['puffer' + i];
+    if (!pf) continue;
+    const d = D.pos.distanceTo(pf.group.position);
+    if (d < 3.2) pf.puff = Math.min(1, pf.puff + dt * 1.2);
+    else pf.puff = Math.max(0, pf.puff - dt * 0.45);
+    const s = 1 + pf.puff * 0.55;
+    pf.mesh.scale.setScalar(s);
+    pf.mesh.material.color.setHex(pf.puff > 0.4 ? 0xF08C6E : 0xE9E2A8);
+  }
+  // murėna
+  if (creatures.moray && creatures.moray.awake) {
+    const mo = creatures.moray;
+    mo.timer = (mo.timer || 0) + dt;
+    const near = D.pos.distanceTo(mo.group.position) < 9;
+    const out = near ? (0.5 + 0.5 * Math.sin(mo.timer * 0.7)) : 0;
+    mo.group.children[0].scale.x = lerp(0.2, 1.0, out);
+    for (const e of mo.group.userData.eyes) e.material.color.setHex(out > 0.1 ? 0xFFE8B0 : 0x223322);
+  }
+  // vėžlys
+  if (creatures.turtle && creatures.turtle.awake) {
+    const t = creatures.turtle;
+    t.timer = (t.timer || 0) + dt;
+    const d = D.pos.distanceTo(t.group.position);
+    if (d < 10) {
+      t.group.rotation.y = Math.atan2(D.pos.x - t.group.position.x, D.pos.z - t.group.position.z);
+      const nod = Math.sin(t.timer * 1.2) * 0.12;
+      t.group.userData.head.rotation.x = nod;
+    }
+    for (const f of t.group.userData.flips) f.rotation.z = Math.sin(t.timer * 0.9) * 0.2;
+  }
+  // jūrų arkliukas
+  if (creatures.seahorse && creatures.seahorse.awake) {
+    const s = creatures.seahorse;
+    s.timer = (s.timer || 0) + dt;
+    s.group.rotation.y = Math.sin(s.timer * 1.1) * 0.85;
+    s.group.position.y += Math.sin(s.timer * 1.6) * 0.0015;
+  }
+  // aštuonkojis
+  if (creatures.octopus && creatures.octopus.awake) {
+    const o = creatures.octopus;
+    o.timer = (o.timer || 0) + dt;
+    const near = D.pos.distanceTo(o.group.position) < 8;
+    const green = near ? 0.5 + 0.5 * Math.sin(o.timer * 0.8) : 0;
+    o.group.userData.head.material.color.setHex(green > 0.3 ? 0x6FA08C : 0x9C6BC0);
+    for (let i = 0; i < o.group.userData.arms.length; i++) {
+      const arm = o.group.userData.arms[i];
+      arm.rotation.z += Math.sin(o.timer * 2 + i) * 0.006;
+    }
+  }
+  // draugiški delfinai
+  if (creatures.buddyDolphins) {
+    for (let i = 0; i < creatures.buddyDolphins.length; i++) {
+      const bd = creatures.buddyDolphins[i];
+      bd.timer += dt;
+      const ph = bd.timer + i * 1.7;
+      const off = bd.offset;
+      const tx = D.pos.x + Math.cos(D.yaw) * off.x + Math.sin(D.yaw) * off.z + Math.sin(ph * 0.9) * 1.2;
+      const ty = Math.min(-1.3, D.pos.y + off.y + Math.sin(ph * 1.6) * 0.55);
+      const tz = D.pos.z - Math.sin(D.yaw) * off.x + Math.cos(D.yaw) * off.z + Math.cos(ph * 0.8) * 1.2;
+      const target = new THREE.Vector3(tx, ty, tz);
+      bd.group.position.lerp(target, Math.min(1, dt * 1.4));
+      const dx = target.x - bd.group.position.x;
+      const dz = target.z - bd.group.position.z;
+      bd.group.rotation.y = Math.atan2(dx, dz);
+      bd.group.rotation.x = Math.sin(ph * 1.8) * 0.10;
+    }
+  }
+  // ryklys
+  if (creatures.shark) {
+    const sh = creatures.shark;
+    sh.timer += dt;
+    sh.group.visible = reefLevel >= 1;
+    if (sh.group.visible) {
+      const a = sh.timer * 0.18;
+      const r = 34 + Math.sin(sh.timer * 0.41) * 5;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const y = -12 + Math.sin(sh.timer * 0.63) * 2.5;
+      sh.group.position.set(x, y, z);
+      sh.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) + Math.PI / 2;
+      sh.group.rotation.x = Math.sin(sh.timer * 0.8) * 0.06;
+      if (sh.group.userData.tail) sh.group.userData.tail.rotation.z = Math.sin(sh.timer * 4.2) * 0.45;
+    }
+  }
+  // orka
+  if (creatures.orca) {
+    const oc = creatures.orca;
+    oc.timer += dt;
+    oc.group.visible = reefLevel >= 2;
+    if (oc.group.visible) {
+      const a = -oc.timer * 0.10;
+      const r = 58 + Math.sin(oc.timer * 0.31) * 6;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      const y = -18 + Math.sin(oc.timer * 0.27) * 4.5;
+      oc.group.position.set(x, y, z);
+      oc.group.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a)) - Math.PI / 2;
+      oc.group.rotation.x = Math.sin(oc.timer * 0.55) * 0.05;
+      oc.group.position.y = Math.min(-3.0, oc.group.position.y);
+    }
+  }
+  // manta
+  const mt = creatures.manta;
+  mt.timer = (mt.timer || 0) + dt;
+  mt.group.visible = mt.timer % 46 > 30;
+  if (mt.group.visible) {
+    const k = (mt.timer % 46 - 30) / 16;
+    const ang = k * Math.PI * 2;
+    mt.group.position.set(Math.cos(ang) * 70, -22 + Math.sin(k * 5) * 3, Math.sin(ang) * 70);
+    mt.group.rotation.y = -ang;
+    for (const w of mt.group.userData.wings) w.rotation.z = Math.sin(mt.timer * 2.4) * 0.25;
+  }
+  // medūzos
+  for (let i = 0; i < creatures.jellies.length; i++) {
+    const j = creatures.jellies[i];
+    j.visible = W.awakened[8] || W.forceJellies;
+    if (!j.visible) continue;
+    const ph = Math.sin(W.time * 1.2 + i);
+    j.userData.dome.scale.setScalar(0.85 + ph * 0.18);
+    j.userData.dome.material.emissiveIntensity = 0.35 + ph * 0.3;
+    for (const te of j.userData.ents || j.userData.tents) te.position.y = -0.42 + Math.sin(W.time * 1.5 + i + te.position.x) * 0.08;
+    j.position.y += Math.sin(W.time * 0.9 + i) * 0.004;
+  }
+  // mėlyna žuvis
+  if (creatures.blueFish.awake) {
+    const bf = creatures.blueFish.mesh;
+    bf.visible = true;
+    const target = new THREE.Vector3(
+      D.pos.x + Math.cos(W.time * 0.6) * 1.7,
+      D.pos.y + 0.35 + Math.sin(W.time * 0.9) * 0.35,
+      D.pos.z + Math.sin(W.time * 0.6) * 1.7
+    );
+    bf.position.lerp(target, Math.min(1, dt * 2.2));
+    bf.rotation.y = Math.atan2(D.pos.x - bf.position.x, D.pos.z - bf.position.z) + Math.PI;
+  }
+  // kiaukutai
+  for (const s of creatures.shells) {
+    if (s.t < 0) { s.mesh.visible = false; continue; }
+    s.t += dt;
+    const k = Math.min(1, s.t / 3.5);
+    s.mesh.visible = true;
+    s.mesh.position.y = s.startY + k * 22;
+    s.mesh.scale.setScalar(0.6 + k * 0.6);
+  }
+  // smalsi žuvelė
+  const cf = creatures.curiousFish;
+  if (D.jump === 'air' || D.pos.y > -1.5) {
+    cf.mesh.visible = false;
+    cf.active = false;
+    cf.timer = 0;
+  } else if (cf.active) {
+    cf.timer += dt;
+    const nose = new THREE.Vector3(
+      D.pos.x + Math.sin(D.yaw) * 1.6,
+      D.pos.y + 0.1,
+      D.pos.z + Math.cos(D.yaw) * 1.6
+    );
+    cf.mesh.visible = true;
+    if (cf.timer < 3.2) {
+      cf.mesh.position.lerp(nose.clone().add(new THREE.Vector3(0, 0.35, 0)), Math.min(1, dt * 1.6));
+    } else if (cf.timer < 6) {
+      cf.mesh.position.lerp(nose.clone().add(new THREE.Vector3(-Math.sin(D.yaw) * 2.2, 0.6, -Math.cos(D.yaw) * 2.2)), Math.min(1, dt * 0.8));
+    } else {
+      cf.mesh.visible = false;
+      cf.active = false;
+      cf.timer = 0;
+    }
+    cf.mesh.position.y = Math.min(-1.25, cf.mesh.position.y);
+    cf.mesh.rotation.y = D.yaw + Math.PI;
+  } else {
+    cf.mesh.visible = false;
+    if (D.speed < 0.8 && W.started && W.time - D.lastCuriousVisit > 8) {
+      cf.active = true;
+      cf.timer = 0;
+      D.lastCuriousVisit = W.time;
+      audio.blip();
+    }
+  }
+  // gelmės banginis
+  if (creatures.whale.awake) {
+    const w = creatures.whale;
+    w.timer = (w.timer || 0) + dt;
+    const k = clamp(w.timer / 22, 0, 1);
+    w.group.position.set(-74 + k * 30, -48 + Math.sin(k * 3) * 3, -34 + k * 10);
+    w.group.rotation.y = 1.2;
+    w.group.visible = k < 1.0;
+  }
+}
+
+/* ============================================================================
+   DALELĖS / RATAI / EFEKTAI
+   ============================================================================ */
+function buildParticles() {
+  const bubbleCount = 160;
+  const bp = new Float32Array(bubbleCount * 3);
+  const bgeo = new THREE.BufferGeometry();
+  bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+  const bmat = new THREE.PointsMaterial({
+    map: bubbleTex, size: 0.55, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0xDCEEF5, sizeAttenuation: true, opacity: 0.9
+  });
+  const bmesh = new THREE.Points(bgeo, bmat);
+  bmesh.frustumCulled = false;
+  scene.add(bmesh);
+  bubbleSys = { mesh: bmesh, pos: bp, parts: [] };
+  for (let i = 0; i < bubbleCount; i++) {
+    const r = rnd(5, 90), a = rnd(0, 6.283);
+    bp[i * 3] = Math.cos(a) * r;
+    bp[i * 3 + 1] = sandY(Math.cos(a) * r, Math.sin(a) * r) + rnd(0, 20);
+    bp[i * 3 + 2] = Math.sin(a) * r;
+    bubbleSys.parts.push({ vx: rnd(-0.2, 0.2), vy: rnd(0.4, 1.6), vz: rnd(-0.2, 0.2), life: rnd(0, 8) });
+  }
+
+  const snowCount = 520;
+  const sp = new Float32Array(snowCount * 3);
+  const sgeo = new THREE.BufferGeometry();
+  sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const smat = new THREE.PointsMaterial({ color: 0xEAF7F8, size: 0.10, transparent: true, opacity: 0.45, depthWrite: false, sizeAttenuation: true });
+  const smesh = new THREE.Points(sgeo, smat);
+  smesh.frustumCulled = false;
+  scene.add(smesh);
+  snowSys = { mesh: smesh, pos: sp, parts: [] };
+  for (let i = 0; i < snowCount; i++) {
+    const r = Math.pow(Math.random(), 0.7) * 130, a = rnd(0, 6.283);
+    sp[i * 3] = Math.cos(a) * r;
+    sp[i * 3 + 1] = sandY(Math.cos(a) * r, Math.sin(a) * r) + rnd(0.5, 40);
+    sp[i * 3 + 2] = Math.sin(a) * r;
+    snowSys.parts.push({ vx: rnd(-0.1, 0.1), vy: rnd(-0.08, 0.02), vz: rnd(-0.1, 0.1) });
+  }
+
+  const plCount = 260;
+  const plp = new Float32Array(plCount * 3);
+  const pgeo = new THREE.BufferGeometry();
+  pgeo.setAttribute('position', new THREE.BufferAttribute(plp, 3));
+  const pmat = new THREE.PointsMaterial({ color: PAL.plankton, size: 0.4, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const pmesh = new THREE.Points(pgeo, pmat);
+  pmesh.frustumCulled = false;
+  scene.add(pmesh);
+  planktonSys = { mesh: pmesh, pos: plp, parts: [], wave: 0 };
+  for (let i = 0; i < plCount; i++) {
+    const r = rnd(60, 120), a = rnd(0, 6.283);
+    plp[i * 3] = Math.cos(a) * r;
+    plp[i * 3 + 1] = sandY(Math.cos(a) * r, Math.sin(a) * r) + rnd(0, 10);
+    plp[i * 3 + 2] = Math.sin(a) * r;
+    planktonSys.parts.push({ vx: rnd(-0.1, 0.1), vy: rnd(-0.05, 0.05), vz: rnd(-0.1, 0.1), ph: rnd(0, 6.283) });
+  }
+
+  // saulės zuikučiai ant smėlio
+  const sparkGeo = new THREE.PlaneGeometry(1, 1);
+  const sparkMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xFFF4E0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  sandSparkles = [];
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Mesh(sparkGeo, sparkMat);
+    s.rotation.x = -Math.PI / 2;
+    s.position.set(0, -5, 0);
+    s.scale.setScalar(rnd(3, 7));
+    scene.add(s);
+    sandSparkles.push({ mesh: s, ph: rnd(0, 6.283), r: rnd(12, 40), a: rnd(0, 6.283) });
+  }
+}
+
+function updateParticles(dt) {
+  const t = W.time;
+  const bp = bubbleSys.pos;
+  for (let i = 0; i < bubbleSys.parts.length; i++) {
+    const p = bubbleSys.parts[i];
+    bp[i * 3] += p.vx * dt;
+    bp[i * 3 + 1] += p.vy * dt;
+    bp[i * 3 + 2] += p.vz * dt;
+    const wy = waterY(bp[i * 3], bp[i * 3 + 2]);
+    if (bp[i * 3 + 1] > wy - 0.2 || bp[i * 3 + 1] < sandY(bp[i * 3], bp[i * 3 + 2]) + 0.2) {
+      const r = Math.hypot(bp[i * 3], bp[i * 3 + 2]);
+      const a = rnd(0, 6.283);
+      bp[i * 3] = D.pos.x + Math.cos(a) * rnd(1, 12);
+      bp[i * 3 + 1] = sandY(bp[i * 3], bp[i * 3 + 2]) + rnd(0.5, 4);
+      bp[i * 3 + 2] = D.pos.z + Math.sin(a) * rnd(1, 12);
+    }
+  }
+  bubbleSys.mesh.geometry.attributes.position.needsUpdate = true;
+  bubbleSys.mesh.material.opacity = 0.6 + 0.15 * Math.sin(t * 1.3);
+
+  const sp = snowSys.pos;
+  for (let i = 0; i < snowSys.parts.length; i++) {
+    const p = snowSys.parts[i];
+    sp[i * 3] += p.vx * dt + Math.sin(t * 0.4 + i) * 0.004;
+    sp[i * 3 + 1] += p.vy * dt;
+    sp[i * 3 + 2] += p.vz * dt;
+    if (sp[i * 3 + 1] < -70) sp[i * 3 + 1] = -1;
+    if (sp[i * 3 + 1] > -0.5) sp[i * 3 + 1] = -60;
+  }
+  snowSys.mesh.geometry.attributes.position.needsUpdate = true;
+
+  const plp = planktonSys.pos;
+  for (let i = 0; i < planktonSys.parts.length; i++) {
+    const p = planktonSys.parts[i];
+    plp[i * 3] += p.vx * dt + Math.sin(t * 0.5 + p.ph) * 0.006;
+    plp[i * 3 + 1] += p.vy * dt + Math.cos(t * 0.7 + p.ph) * 0.006;
+    plp[i * 3 + 2] += p.vz * dt;
+  }
+  planktonSys.mesh.geometry.attributes.position.needsUpdate = true;
+  planktonSys.mesh.material.opacity = 0.45 + 0.3 * (0.5 + 0.5 * Math.sin(t * 0.8));
+  if (planktonSys.wave > 0) {
+    planktonSys.wave = Math.max(0, planktonSys.wave - dt * 0.3);
+    planktonSys.mesh.material.opacity += planktonSys.wave * 0.4;
+  }
+
+  for (const s of sandSparkles) {
+    s.a += dt * 0.15;
+    const cx = clamp(D.pos.x + Math.cos(s.a) * s.r, -110, 110);
+    const cz = clamp(D.pos.z + Math.sin(s.a * 0.8) * s.r, -90, 90);
+    s.mesh.position.set(cx, sandY(cx, cz) + 0.10, cz);
+    s.mesh.visible=sandY(cx,cz)<-0.5;
+    s.mesh.material.opacity = 0.10 + 0.14 * (0.5 + 0.5 * Math.sin(t * 1.2 + s.ph));
+    s.mesh.scale.setScalar(3 + Math.sin(t * 0.9 + s.ph) * 1.5);
+  }
+}
+
+/* ----- auksiniai žiedai / efektai ----- */
+// 15 stacionarių lobių. Pirmi trys – netoli pradinės plaukimo krypties.
+const PEARL_SITES = [[12,18,2.1],[8,12,2.3],[4,6,2.0],[0,-3,1.9],[-8,-10,2.8],[-17,-9,3.8],[-23,0,2.8],[-18,15,2.4],[-8,25,3.7],[8,30,3.0],[25,22,3.3],[34,10,4.0],[29,-12,5.4],[14,-26,4.0],[-8,-34,5.0]];
+// Penki ryškūs atspalviai, po tris kiekvienos spalvos.
+const PEARL_COLORS = [0xff398b, 0x45f264, 0xffc329, 0xbb59ff, 0x36baff];
+
+
+function applyReefMood(cfg) {
+  W.reefTint = new THREE.Color(cfg.tint || 0x74dff2);
+  W.reefFogBoost = cfg.fogBoost || 0;
+  W.fishGlow = cfg.fishGlow || 0.08;
+  W.forceJellies = !!cfg.jellys;
+  if (W.hemi && W.sun && W.fill) {
+    if (cfg.dayPhase === 'night') {
+      W.hemi.color.setHex(0x9dbbff);
+      W.hemi.groundColor.setHex(0x0b2244);
+      W.hemi.intensity = 0.48;
+      W.sun.color.setHex(0x7ea6ff);
+      W.sun.intensity = 0.55;
+      W.fill.color.setHex(0x59b8ff);
+      W.fill.intensity = 0.75;
+      if (archCore) { archCore.color.setHex(0x8dd8ff); archCore.intensity = 2.6; }
+    } else if (cfg.dayPhase === 'sunset') {
+      W.hemi.color.setHex(0xffddb8);
+      W.hemi.groundColor.setHex(0x185d68);
+      W.hemi.intensity = 0.78;
+      W.sun.color.setHex(0xffc17a);
+      W.sun.intensity = 1.3;
+      W.fill.color.setHex(0xff9e73);
+      W.fill.intensity = 0.48;
+      if (archCore) { archCore.color.setHex(0xffd27a); archCore.intensity = 2.4; }
+    } else {
+      W.hemi.color.setHex(0x8ED8F0);
+      W.hemi.groundColor.setHex(0x0E7C86);
+      W.hemi.intensity = 0.90;
+      W.sun.color.setHex(0xFFE8B0);
+      W.sun.intensity = 2.1;
+      W.fill.color.setHex(0x9BE8E0);
+      W.fill.intensity = 0.55;
+      if (archCore) { archCore.color.setHex(0xFFD27A); archCore.intensity = 2.2; }
+    }
+  }
+  if (skyMesh && skyMesh.material && skyMesh.material.color) {
+    skyMesh.material.color.setHex(cfg.dayPhase === 'night' ? 0x17315c : cfg.dayPhase === 'sunset' ? 0xffb27a : 0xffffff);
+  }
+}
+
+function setCreatureVisible(key, visible) {
+  if (!creatures || !creatures[key]) return;
+  creatures[key].awake = !!visible;
+  creatures[key].group.visible = !!visible;
+  if (visible && key === 'whale') creatures[key].timer = 0;
+}
+
+function applyReefLevel(nextLevel, announce) {
+  reefLevel = Math.max(0, Math.min(REEF_LEVELS.length - 1, nextLevel));
+  const cfg = REEF_LEVELS[reefLevel];
+  applyReefMood(cfg);
+  setSeaAdventureLevel(reefLevel);
+  reefTransition = false;
+  pearlCount = 0;
+  for (let i = 0; i < pearls.length; i++) {
+    const p = pearls[i];
+    const active = i >= cfg.start && i < cfg.end;
+    p.active = active;
+    p.collected = !active;
+    p.group.visible = active;
+    p.group.position.y = p.y;
+  }
+  if (specialCoral) { specialCoral.group.visible = false; specialCoral.mat.emissiveIntensity = 0; }
+  for (const key of ['moray', 'turtle', 'seahorse', 'octopus', 'whale']) setCreatureVisible(key, false);
+  for (const key of cfg.animals) setCreatureVisible(key, true);
+  W.warmthTarget = cfg.warmth || 0.30;
+  W.warmth = W.warmthTarget;
+  if (D.pos) {
+    D.pos.set(cfg.spawn[0], cfg.spawn[1], cfg.spawn[2]);
+    D.prevY = cfg.spawn[1];
+    D.yaw = cfg.yaw || 0;
+    D.pitch = cfg.pitch || 0;
+    D.roll = 0;
+    D.bank = 0;
+    D.speed = 3.2;
+    D.targetSpeed = 3.2;
+    D.vy = 0;
+    D.jump = 'none';
+    D.charge = 0;
+    D.glide = 0;
+    constrainRockPosition(D.pos,dirFromYawPitch(D.yaw,D.pitch));
+    D.prevY=D.pos.y;
+    if (dolphinGroup) dolphinGroup.position.copy(D.pos);
+    if (camera) {
+      camera.position.set(D.pos.x - Math.sin(D.yaw) * 8, D.pos.y + 3.5, D.pos.z - Math.cos(D.yaw) * 8);
+      camera.lookAt(D.pos.x, D.pos.y + 0.6, D.pos.z);
+    }
+  }
+  updatePearlHud();
+  if (announce) showToast('Naujas rifas: ' + cfg.name + '! ' + (reefLevel === 1 ? 'Ieškok laivo ir skrynios!' : 'Atrask milžinišką kalmarą!'), 3200);
+}
+
+function buildUIWorld() {
+  const coreGeo = new THREE.SphereGeometry(0.65, 24, 16);
+  const ringGeo = new THREE.TorusGeometry(1.02,0.085,10,40);
+  for (let i=0;i<PEARL_SITES.length;i++) {
+    const [x,z,height]=PEARL_SITES[i];
+    const site=new THREE.Vector3(x,Math.min(-1.6,sandY(x,z)+height),z);
+    const pearlAxis=new THREE.Vector3(0,0,1);
+    if(!constrainRockPosition(site,pearlAxis)) {
+      for(let k=1;k<=12;k++) {
+        site.set(x+Math.cos(k*2.4)*k,0,z+Math.sin(k*2.4)*k);
+        site.y=Math.min(-1.6,sandY(site.x,site.z)+height);
+        if(!rockColliders.some(r=>rockContact(site,r,pearlAxis))) break;
+      }
+    }
+    const y=site.y;
+    const color = PEARL_COLORS[i % PEARL_COLORS.length];
+    const group = new THREE.Group();
+    const gem = new THREE.Mesh(coreGeo,new THREE.MeshStandardMaterial({color,roughness:0.23,metalness:0.05,emissive:color,emissiveIntensity:0.85,fog:false,toneMapped:false}));
+    const ring = new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color,fog:false,toneMapped:false}));
+    group.add(gem); group.add(ring);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));
+    halo.scale.setScalar(3.5); group.add(halo);
+    group.position.copy(site); scene.add(group);
+    pearls.push({group,ring,halo,y,color,phase:i*1.7,collected:false,active:true});
+  }
+  applyReefLevel(0, false);
+}
+function updatePearlHud() {
+  if (!pearlHud) return;
+  pearlHud.classList.toggle('on',W.started && ready && !failed && !W.helpOpen);
+  pearlHud.classList.toggle('done',reefLevel===REEF_LEVELS.length-1 && pearlCount===PEARLS_PER_LEVEL);
+  pearlNumber.textContent = 'Rifas ' + (reefLevel + 1) + ' · ' + pearlCount + ' / ' + PEARLS_PER_LEVEL;
+  if (reefTransition) pearlHint.textContent = 'Keliaujam į kitą rifą...';
+  else if (reefLevel===REEF_LEVELS.length-1 && pearlCount===PEARLS_PER_LEVEL) pearlHint.textContent='Visi rifai įveikti!';
+  else pearlHint.textContent='Plauk prie perlo!';
+}
+function updatePearls(dt) {
+  if (!D.pos || !pearls.length) return;
+  let nearest = null, best = Infinity;
+  for (const p of pearls) {
+    if (!p.active || p.collected) continue;
+    p.group.position.y = p.y + 0.20 * Math.sin(W.time * 1.7 + p.phase);
+    p.ring.rotation.set(W.time * 0.65 + p.phase, W.time * 0.9 + p.phase, 0);
+    p.halo.material.opacity = 0.78 + 0.17 * Math.sin(W.time * 2 + p.phase);
+    const dist = D.pos.distanceTo(p.group.position);
+    if (!reefTransition && W.started && !W.helpOpen && D.jump !== 'air' && dist < 2.1) {
+      p.collected = true; p.group.visible = false; pearlCount++; totalPearlsCollected++;
+      spawnSpark(p.group.position, p.color, 4.0);
+      audio.ding();
+      updatePearlHud();
+      if (pearlCount >= PEARLS_PER_LEVEL) {
+        if (reefLevel < REEF_LEVELS.length - 1) {
+          reefTransition = true;
+          pearlHint.textContent = 'Keliaujam į kitą rifą...';
+          showToast('Puiku! Keliaujam į ' + REEF_LEVELS[reefLevel + 1].name + '!', 2400);
+          audio.chime(1);
+          const completedLevel = reefLevel;
+          setTimeout(() => { if (reefTransition && reefLevel === completedLevel) applyReefLevel(completedLevel + 1, true); }, 900);
+        } else {
+          showToast('Valio! Įveikei visus rifus ir surinkai 15 perlų!', 4800);
+          audio.chime(1);
+        }
+      } else {
+        showToast('Perlas! ' + pearlCount + ' / ' + PEARLS_PER_LEVEL, 1100);
+      }
+      continue;
+    }
+    if (dist < best) { best = dist; nearest = p; }
+  }
+  if (!reefTransition && nearest && pearlArrow && pearlHint && W.started) {
+    const dx = nearest.group.position.x - D.pos.x, dz = nearest.group.position.z - D.pos.z;
+    const dy = nearest.group.position.y - D.pos.y;
+    const forward = dx * Math.sin(D.yaw) + dz * Math.cos(D.yaw);
+    const right = -dx * Math.cos(D.yaw) + dz * Math.sin(D.yaw);
+    pearlArrow.style.transform = 'rotate(' + Math.atan2(right, forward) + 'rad)';
+    const vertical = dy > 1.2 ? ' · kilk' : dy < -1.2 ? ' · nerk' : '';
+    pearlHint.textContent = Math.max(1, Math.round(best)) + ' m' + vertical;
+  }
+  if (pearlHud) pearlHud.classList.toggle('on', W.started && ready && !failed && !W.helpOpen);
+}
+function resetPearls(){
+  totalPearlsCollected = 0;
+  applyReefLevel(0, false);
+  resetSeaAdventure();
+}
+
+function buildTrailLine() {
+  const maxPts = 24;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(maxPts * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.LineBasicMaterial({ color: 0xFFF4E0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  trailLineMesh = new THREE.Line(geo, mat);
+  trailLineMesh.frustumCulled = false;
+  trailLineMesh.visible = false;
+  scene.add(trailLineMesh);
+  input.trailMesh = trailLineMesh;
+  input.trailPos = pos;
+}
+
+function addTrailPoint(cx, cy) {
+  const rect = canvas.getBoundingClientRect();
+  const nx = ((cx - rect.left) / rect.width) * 2 - 1;
+  const ny = -((cy - rect.top) / rect.height) * 2 + 1;
+  const dir = new THREE.Vector3(nx, ny, 0.5).unproject(camera).sub(camera.position).normalize();
+  const p = camera.position.clone().addScaledVector(dir, 8.5);
+  input.trail.push({ p, t: W.time });
+  if (input.trail.length > 24) input.trail.shift();
+}
+
+function updateTrail(dt) {
+  if (!input.trailMesh) return;
+  const now = W.time;
+  input.trail = input.trail.filter(pt => now - pt.t < 0.55);
+  if (input.trail.length < 2) {
+    input.trailMesh.visible = false;
+    return;
+  }
+  input.trailMesh.visible = true;
+  for (let i = 0; i < 24; i++) {
+    const pt = input.trail[Math.min(i, input.trail.length - 1)];
+    input.trailPos[i * 3] = pt.p.x;
+    input.trailPos[i * 3 + 1] = pt.p.y;
+    input.trailPos[i * 3 + 2] = pt.p.z;
+  }
+  input.trailMesh.geometry.setDrawRange(0, input.trail.length);
+  input.trailMesh.geometry.attributes.position.needsUpdate = true;
+  input.trailMesh.material.opacity = 0.5;
+}
+
+function spawnRing(origin, isSong) {
+  const geo = new THREE.RingGeometry(0.92, 1.0, 72);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xFFD27A, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.copy(origin);
+  mesh.position.y -= 0.2;
+  scene.add(mesh);
+  const hit = new Set();
+  ringMeshes.push({ mesh, t: 0, life: 4.5, maxR: 34, origin: origin.clone(), hit });
+  audio.ding();
+  return ringMeshes[ringMeshes.length - 1];
+}
+
+function updateRings(dt) {
+  for (let i = ringMeshes.length - 1; i >= 0; i--) {
+    const r = ringMeshes[i];
+    r.t += dt;
+    const k = clamp(r.t / r.life, 0, 1);
+    const radius = 0.6 + k * r.maxR;
+    r.mesh.scale.setScalar(radius);
+    r.mesh.material.opacity = (1 - k) * 0.95;
+    r.mesh.position.copy(r.origin);
+    r.mesh.position.y = lerp(r.origin.y - 0.2, Math.min(r.origin.y + 2, -0.6), k);
+    if (!r.done) {
+      for (let p = 0; p < PLACES.length; p++) {
+        if (W.awakened[p] || r.hit.has(p)) continue;
+        const dx = PLACES[p].pos[0] - r.origin.x;
+        const dy = PLACES[p].pos[1] - r.origin.y;
+        const dz = PLACES[p].pos[2] - r.origin.z;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > 2.5 && Math.abs(d - radius) < 3.0) {
+          r.hit.add(p);
+          wakeMiracle(p, false);
+        }
+      }
+      for (const sc of schools) {
+        if (sc.spiral > 0) continue;
+        const cx = sc.center.x;
+        const cz = sc.center.z;
+        if (Math.hypot(cx - r.origin.x, cz - r.origin.z) < radius + 3) sc.spiral = 1.0;
+      }
+    }
+    if (r.t >= r.life) {
+      // kibirkštis grįžta ant delfino nugaros
+      spawnSpark(D.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 0xFFD27A, 0.5);
+      dolphinMat.emissiveIntensity = 1.0;
+      setTimeout(() => { if (dolphinMat) dolphinMat.emissiveIntensity = 0; }, 1400);
+      scene.remove(r.mesh);
+      r.mesh.geometry.dispose();
+      r.mesh.material.dispose();
+      ringMeshes.splice(i, 1);
+    }
+  }
+}
+
+function spawnSpark(pos, color, scale) {
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+  spr.position.copy(pos);
+  spr.scale.setScalar(scale || 0.4);
+  scene.add(spr);
+  fxPool.push({ type: 'spark', mesh: spr, t: 0, life: 1.2, startScale: spr.scale.x });
+}
+
+function spawnSplash(pos, big) {
+  const geo = new THREE.RingGeometry(0.5, 0.65, 40);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xEAF7F8, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.copy(pos);
+  m.position.y = waterY(pos.x, pos.z) + 0.03;
+  scene.add(m);
+  fxPool.push({ type: 'splash', mesh: m, t: 0, life: big ? 2.6 : 1.6, maxR: big ? 9 : 4.5 });
+  for (let i = 0; i < (big ? 18 : 8); i++) {
+    spawnDroplet(pos, big);
+  }
+  audio.splash(big);
+}
+
+function spawnDroplet(pos, big) {
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTex, color: 0xFFFFFF, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const v = new THREE.Vector3(rnd(-1, 1), rnd(2, 4.5) * (big ? 1.3 : 1), rnd(-1, 1));
+  spr.position.copy(pos).add(new THREE.Vector3(rnd(-0.7, 0.7), 0.2, rnd(-0.7, 0.7)));
+  spr.scale.setScalar(rnd(0.12, 0.3));
+  scene.add(spr);
+  fxPool.push({ type: 'drop', mesh: spr, t: 0, life: 1.6, v });
+}
+
+function updateFX(dt) {
+  for (let i = fxPool.length - 1; i >= 0; i--) {
+    const f = fxPool[i];
+    f.t += dt;
+    if (f.type === 'spark') {
+      const k = f.t / f.life;
+      f.mesh.material.opacity = 1 - k;
+      f.mesh.scale.setScalar(f.startScale * (0.6 + k * 1.4));
+    } else if (f.type === 'splash') {
+      const k = f.t / f.life;
+      f.mesh.scale.setScalar(0.7 + k * f.maxR);
+      f.mesh.material.opacity = (1 - k) * 0.85;
+    } else if (f.type === 'drop') {
+      f.v.y -= 9.8 * dt;
+      f.mesh.position.addScaledVector(f.v, dt);
+      f.mesh.material.opacity = Math.max(0, 0.8 - f.t / f.life);
+    }
+    if (f.t >= f.life) {
+      scene.remove(f.mesh);
+      if (f.mesh.material) f.mesh.material.dispose();
+      fxPool.splice(i, 1);
+    }
+  }
+}
+
+/* ============================================================================
+   NARIAI / SPŪGAS
+   ============================================================================ */
+function waterY(x, z) {
+  return Math.sin(x * 0.22 + W.time * 0.75) * 0.16
+       + Math.sin(z * 0.19 - W.time * 0.62) * 0.12
+       + Math.sin((x + z) * 0.35 + W.time * 1.10) * 0.05;
+}
+function waterYStatic(x, z, t) {
+  return Math.sin(x * 0.22 + t * 0.75) * 0.16
+       + Math.sin(z * 0.19 - t * 0.62) * 0.12
+       + Math.sin((x + z) * 0.35 + t * 1.10) * 0.05;
+}
+
+function dirFromYawPitch(yaw, pitch) {
+  return new THREE.Vector3(
+    Math.cos(pitch) * Math.sin(yaw),
+    Math.sin(pitch),
+    Math.cos(pitch) * Math.cos(yaw)
+  );
+}
+
+/* ============================================================================
+   DELFINO JUDĖJIMAS
+   ============================================================================ */
+function updateDolphin(dt) {
+  if (!dolphinGroup) return;
+  const inp = getIntent();
+  const previousPos = D.pos.clone();
+
+  const movedNow = input.active || input.keys.left || input.keys.right || input.keys.up || input.keys.down || input.keys.forward;
+  if (!movedNow) D.idle += dt;
+  else D.idle = 0;
+
+  // pasukimas
+  // Camera follows +Z; positive screen-right input needs decreasing yaw.
+  D.yaw -= inp.turn * 0.85 * dt * (0.75 + 0.25 * Math.min(1, D.speed / 3));
+  D.pitch += inp.rise * 1.0 * dt;
+  if (D.jump !== 'air') {
+    if (Math.abs(inp.rise) < 0.05) D.pitch *= Math.pow(0.22, dt);
+    D.pitch = clamp(D.pitch, -0.62, 0.68);
+  }
+  D.bank = lerp(D.bank, inp.turn * 0.55, 1 - Math.pow(0.001, dt));
+  D.roll = lerp(D.roll, D.bank + Math.sin(W.time * 0.5) * 0.05 * (D.speed < 2 ? 1 : 0.2), 1 - Math.pow(0.01, dt));
+
+  // Įsibėgėjimas prasideda po vandeniu, o ne laukimo režimu paviršiuje.
+  const depthToSurface = waterY(D.pos.x, D.pos.z) - D.pos.y;
+  if (D.jump !== 'air') {
+    if (inp.rise > 0.35 && depthToSurface < 5.5) {
+      if (D.jump !== 'charge') D.charge = 0;
+      D.jump = 'charge';
+    } else if (D.jump === 'charge' && (inp.rise <= 0.18 || depthToSurface > 6.5)) {
+      D.jump = 'none'; D.charge = 0;
+    }
+  }
+  // greitis
+  let target = W.started ? 3.2 + inp.thrust * 3.8 : 0.55 + inp.thrust * 4.6;
+  if (!W.started && D.idle > 3) target = 0.7;
+  if (!W.started && D.idle > 12) target = 1.35;
+  // Trumpas galingas spurtas prieš iššokant; įprastas greitis lieka 7 m/s.
+  if (D.jump === 'charge') target = 10.5;
+  if (D.jump === 'air') target = D.speed;
+  D.targetSpeed = target;
+  const response = D.jump === 'charge' ? 5.5 : 2.8134;
+  D.speed += (target - D.speed) * (1 - Math.exp(-response * dt));
+  // Po nusileidimo spurtas išnyksta palaipsniui, be staigaus stabdymo.
+  D.speed = clamp(D.speed, 0, 10.5);
+
+  // automatinis namų link
+  if (D.idle > 10) {
+    const ang = Math.atan2(-D.pos.x, -D.pos.z);
+    let diff = ang - D.yaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    D.yaw += diff * dt * 0.25;
+    D.pitch += clamp((-1.8 - D.pos.y) * 0.05 - D.pitch, -0.1, 0.1) * dt;
+  }
+
+  if (D.jump === 'air') {
+    D.vy -= 17.5 * dt;
+    D.pos.y += D.vy * dt;
+    D.pos.addScaledVector(dirFromYawPitch(D.yaw, 0), D.airSpeed * dt);
+    D.pitch = clamp(Math.atan2(D.vy, Math.max(1.2, D.airSpeed)), -1.0, 1.0);
+    const surf = waterY(D.pos.x, D.pos.z) + 0.2;
+    if (D.pos.y <= surf && D.vy < 0) {
+      D.pos.y = surf - 0.55;
+      D.jump = 'none';
+      D.vy = 0;
+      D.pitch = -0.25;
+      spawnSplash(D.pos.clone(), true);
+      W.jumpSeen = true;
+      // trys purslų žiedai
+      for (let i = 0; i < 2; i++) setTimeout(() => { if (ready) spawnSplash(D.pos.clone(), false); }, 240 + i * 260);
+      audio.plop();
+    }
+    if (D.pos.y > 8) D.pos.y = 8;
+    if (D.pos.y < -3 && D.jump === 'air') { D.jump = 'none'; D.vy = 0; }
+  } else {
+    if (D.jump === 'charge') {
+      // Plaukimo trajektorija kyla nenutrūkstamai; jokio laikmačio prie paviršiaus.
+      D.charge = clamp((D.speed - 3.2) / 7.3, 0, 1);
+      D.pitch = Math.max(D.pitch, 0.26);
+      D.pos.addScaledVector(dirFromYawPitch(D.yaw, D.pitch), D.speed * dt);
+      D.pos.y = Math.max(D.pos.y, sandY(D.pos.x, D.pos.z) + 1.1);
+    } else {
+      D.pos.addScaledVector(dirFromYawPitch(D.yaw, D.pitch), D.speed * dt);
+      // dugno riba
+      const sy = sandY(D.pos.x, D.pos.z);
+      if (D.pos.y < sy + 1.1) {
+        D.pos.y = sy + 1.1;
+        if (D.pitch < 0) D.pitch *= 0.5;
+      }
+      // paviršiaus riba
+      const sl = waterY(D.pos.x, D.pos.z) - 0.55;
+      if (D.pos.y > sl) {
+        D.pos.y = sl;
+        if (D.pitch > 0) D.pitch = 1 - Math.pow(0.01, dt) < 1 ? D.pitch * 0.6 : 0;
+        if (D.speed > 1.0 && W.time - D.lastPoke > 2.8) {
+          D.lastPoke = W.time;
+          pokeSnout();
+        }
+      }
+    }
+  }
+
+  // Resolve solid rocks after movement and before rendering or collecting pearls.
+  moveAroundRocks(previousPos,D.pos,dirFromYawPitch(D.yaw,D.pitch),D.jump!=='none');
+  // Tik pasiekus paviršių po susidūrimų tikrinimo prasideda skrydis.
+  if (D.jump === 'charge' && D.pos.y >= waterY(D.pos.x,D.pos.z) - 0.02) {
+    const cls = D.speed >= 9.7 ? 'high' : D.speed >= 8.0 ? 'mid' : 'low';
+    launchJump(cls);
+  }
+
+  // vandens linijos kirtimas
+  const nowAbove = D.pos.y > -0.12;
+  if (nowAbove !== D.above) {
+    D.above = nowAbove;
+    if (nowAbove) {
+      audio.crossToAir();
+      if (D.jump === 'air') spawnDroplet(D.pos.clone(), false);
+    } else {
+      audio.crossToWater();
+    }
+  }
+  D.prevY = D.pos.y;
+
+  // išplaukimas už rifo – švelni srovė namo
+  const r = Math.hypot(D.pos.x, D.pos.z);
+  if (r > 130) {
+    const home = new THREE.Vector3(-D.pos.x, 0, -D.pos.z).normalize();
+    D.pos.addScaledVector(home, 0.3 * dt);
+  }
+
+  // poza
+  dolphinGroup.position.copy(D.pos);
+  dolphinGroup.quaternion.setFromEuler(new THREE.Euler(-D.pitch, D.yaw, D.roll, 'YXZ'));
+
+  // plaukimo banga
+  D.phase = (D.phase + dt / lerp(0.95, 0.36, clamp(D.speed / 7, 0, 1))) % 1;
+  if (dolphinMat.userData.shader) {
+    dolphinMat.userData.shader.uniforms.uTime.value = D.phase;
+    dolphinMat.userData.shader.uniforms.uAmp.value = 0.35 + clamp(D.speed / 7, 0, 1) * 0.9 + (D.jump === 'air' ? 0.25 : 0);
+  }
+
+  // akies blizgesys
+  for (const eye of dolphinEyes) {
+    eye.material.emissiveIntensity = 0.25 + 0.4 * Math.max(0, Math.sin(W.time * 0.8)) * 0.3;
+  }
+  // įsibėgėjimo žiedas
+  const cr = dolphinGroup.userData.chargeRing;
+  const ch = dolphinGroup.userData.chargeHalo;
+  if (D.jump === 'charge') {
+    cr.material.opacity = 0.6 + 0.3 * Math.sin(W.time * 8);
+    cr.scale.setScalar(0.6 + D.charge * 2.4);
+    ch.material.opacity = 0.5 * D.charge;
+    ch.scale.setScalar(0.6 + D.charge * 2.2);
+  } else {
+    cr.material.opacity = 0;
+    ch.material.opacity = 0;
+  }
+
+  // sidabrinis šleivas
+  if (D.speed > 2.0 && Math.random() < dt * 8) {
+    spawnSpark(D.pos.clone().addScaledVector(dirFromYawPitch(D.yaw, D.pitch), -1.4).add(new THREE.Vector3(0, -0.15, 0)), 0xDCEEF5, 0.3);
+  }
+
+  // burbuliukai iš snapo
+  if (D.speed > 1.0 && W.time - D.lastBubble > 0.55) {
+    D.lastBubble = W.time;
+    const mid = D.pos.clone().addScaledVector(dirFromYawPitch(D.yaw, D.pitch), 1.2);
+    for (let i = 0; i < 2; i++) {
+      spawnBubbleAt(mid.x + rnd(-0.2, 0.2), mid.y + rnd(-0.1, 0.2), mid.z + rnd(-0.2, 0.2));
+    }
+  }
+
+  // čirškesys sinchronizuotas su uodega
+  const chirpInterval = lerp(2.4, 0.45, clamp(D.speed / 7, 0, 1));
+  if (W.time - D.lastChirp > chirpInterval && D.speed > 1.2) {
+    D.lastChirp = W.time;
+    audio.chirp();
+    if (D.speed > 3.4) audio.chirp();
+  }
+
+  updateCuriousFishIdle(dt);
+}
+
+function pokeSnout() {
+  const nose = D.pos.clone().addScaledVector(dirFromYawPitch(D.yaw, D.pitch), 0.9);
+  spawnSpark(nose, 0xFFFFFF, 0.3);
+  spawnBubbleAt(nose.x, nose.y, nose.z);
+  audio.puff();
+  // pūkelis
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xFFFFFF, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  spr.position.copy(nose).add(new THREE.Vector3(0, 0.35, 0));
+  spr.scale.setScalar(0.5);
+  scene.add(spr);
+  fxPool.push({ type: 'spark', mesh: spr, t: 0, life: 1.4, startScale: 0.5 });
+}
+
+function launchJump(cls) {
+  const h = cls === 'tip' ? 0.5 : cls === 'low' ? 2.2 : (cls === 'mid' ? 4.5 : 7.0);
+  D.jumpClass = cls;
+  if (cls === 'tip') {
+    D.jump = 'none';
+    D.charge = 0;
+    pokeSnout();
+    return;
+  }
+  D.airSpeed = D.speed * Math.cos(D.pitch);
+  D.jump = 'air';
+  D.charge = 0;
+  D.vy = Math.sqrt(2 * 17.5 * h);
+  D.pos.y = Math.max(D.pos.y, waterY(D.pos.x, D.pos.z) + 0.05);
+  spawnSplash(D.pos.clone(), cls === 'high');
+  if (cls === 'mid' || cls === 'high') {
+    spawnRainbow();
+  }
+  emitFn('jump', { cls });
+  audio.plop();
+  audio.jump();
+  if (!W.firsts.has('jump')) { W.firsts.add('jump'); audio.chime(1); }
+}
+
+/* ----- tyli akimirka ----- */
+function updateCuriousFishIdle(dt) {
+  if (!W.started) return;
+  if (D.jump !== 'air' && D.pos.y < -1.5 && D.idle > 4.5 && !creatures.curiousFish.active && creatures.curiousFish.mesh.visible === false) {
+    if (!creatures.curiousFish.cooldown || W.time - creatures.curiousFish.cooldown > 12) {
+      creatures.curiousFish.active = true;
+      creatures.curiousFish.timer = 0;
+      creatures.curiousFish.cooldown = W.time;
+      audio.blip();
+    }
+  }
+  if (D.idle > 30 && W.time - W.hintTimer > 12) {
+    W.hintTimer = W.time;
+    showToast('brauk pirštu per vandenį', 1600);
+    audio.chime(0.5);
+  }
+  if (D.idle > 12 && D.bellyUp < 0.01) {
+    dolphinMat.emissive.set(0xFFC8C0);
+    dolphinMat.emissiveIntensity = 0.6;
+    setTimeout(() => { if (dolphinMat) { dolphinMat.emissive.set(0xFFD27A); dolphinMat.emissiveIntensity = 0; } }, 1600);
+    D.bellyUp = 1;
+    setTimeout(() => { D.bellyUp = 0; }, 4000);
+  }
+  if (D.idle < 0.5) D.bellyUp = 0;
+}
+
+/* ============================================================================
+   KAMERA
+   ============================================================================ */
+const camLook = { v: null };
+function updateCamera(dt) {
+  if (!camLook.v) camLook.v = new THREE.Vector3(0, -4, 0);
+  const f = dirFromYawPitch(D.yaw, D.pitch * 0.6);
+  let dist = 6.4, height = 2.35;
+  if (D.jump === 'air') {
+    dist = 7.4;
+    height = 2.8;
+    if (D.jumpClass === 'high') {
+      const air = clamp(D.pos.y / 7, 0, 1);
+      dist = lerp(7.4, 14.5, smooth(0.25, 0.9, air));
+      height = lerp(2.8, 6.5, smooth(0.2, 0.95, air));
+    }
+  }
+  if (D.idle > 8) height -= 0.5;
+
+  const desired = D.pos.clone().addScaledVector(f, -dist).add(new THREE.Vector3(0, height, 0));
+
+  // Keep the underwater camera on the sea side of the island.
+  if(D.jump!=='air') for(let i=0;i<12 && sandY(desired.x,desired.z)>-2.0;i++) desired.lerp(D.pos,.22);
+  // kliūčių vengimas
+  const sy = sandY(desired.x, desired.z) + 1.35;
+  if (desired.y < sy) desired.y = sy;
+  if (D.jump !== 'air') {
+    const wl = waterY(desired.x, desired.z) - 0.55;
+    if (desired.y > wl) desired.y = wl;
+  } else {
+    if (desired.y > waterY(desired.x, desired.z) + 8) desired.y = waterY(desired.x, desired.z) + 8;
+  }
+
+  const k = 1 - Math.exp(-dt / 0.30);
+  camera.position.lerp(desired, k);
+
+  const lookTarget = D.pos.clone().addScaledVector(f, 3.2).add(new THREE.Vector3(0, 0.55, 0));
+  camLook.v.lerp(lookTarget, 1 - Math.exp(-dt / 0.22));
+  camera.lookAt(camLook.v);
+
+  const under = camera.position.y < waterY(camera.position.x, camera.position.z) - 0.05;
+  if (under !== audio.underNow) {
+    audio.underNow = under;
+    audio.setDepth(under);
+  }
+}
+
+/* ============================================================================
+   GARSAS
+   ============================================================================ */
+audio.init = function () {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    const t = this.ctx.currentTime;
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.0;
+    this.master.connect(this.ctx.destination);
+
+    this.bus = this.ctx.createGain();
+    this.bus.gain.value = 1.0;
+
+    this.under = this.ctx.createGain();
+    this.under.gain.value = 1.0;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1100;
+    lp.Q.value = 0.4;
+    const conv = this.ctx.createConvolver();
+    conv.buffer = this.makeIR(1.9, 2.0);
+    this.under.connect(lp);
+    lp.connect(conv);
+    conv.connect(this.master);
+
+    this.above = this.ctx.createGain();
+    this.above.gain.value = 0.0;
+    this.above.connect(this.master);
+
+    this.bus.connect(this.under);
+    this.bus.connect(this.above);
+
+    this.ready = true;
+    this.underNow = true;
+  } catch (e) { this.ready = false; }
+};
+audio.makeIR = function (sec, decay) {
+  const rate = this.ctx.sampleRate;
+  const len = Math.max(1, Math.floor(rate * sec));
+  const buf = this.ctx.createBuffer(1, len, rate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  return buf;
+};
+audio.unlock = function () {
+  if (!this.ready) return;
+  try {
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const t = this.ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.linearRampToValueAtTime(this.enabled ? 0.6 : 0, t + 0.6);
+    this.unlocked = true;
+    // lėtas rifo humas
+    const o1 = this.ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
+    const o2 = this.ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 110;
+    const g = this.ctx.createGain(); g.gain.value = 0.035;
+    const lfo = this.ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.083;
+    const lfoG = this.ctx.createGain(); lfoG.gain.value = 0.02;
+    lfo.connect(lfoG); lfoG.connect(g.gain);
+    o1.connect(g); o2.connect(g);
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+    g.connect(lp); lp.connect(this.under);
+    o1.start(t); o2.start(t); lfo.start(t);
+    this.drone = { o1, o2, g, lfo };
+    // labai tolimas banginio dūsas
+    setTimeout(() => { if (this.ready && this.enabled) this.whale(0.05); }, 700);
+  } catch (e) {}
+};
+audio.setDepth = function (under) {
+  if (!this.ready) return;
+  const t = this.ctx.currentTime;
+  if (under) {
+    this.under.gain.cancelScheduledValues(t); this.under.gain.linearRampToValueAtTime(1.0, t + 0.25);
+    this.above.gain.cancelScheduledValues(t); this.above.gain.linearRampToValueAtTime(0.12, t + 0.25);
+  } else {
+    this.under.gain.cancelScheduledValues(t); this.under.gain.linearRampToValueAtTime(0.15, t + 0.25);
+    this.above.gain.cancelScheduledValues(t); this.above.gain.linearRampToValueAtTime(1.0, t + 0.25);
+  }
+};
+audio.voice = function (freq, dur, type, gainVal, when) {
+  if (!this.ready || !this.enabled) return;
+  const t = this.ctx.currentTime + (when || 0);
+  const o = this.ctx.createOscillator(); o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t);
+  const g = this.ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(gainVal || 0.05, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o.connect(g); g.connect(this.bus);
+  o.start(t); o.stop(t + dur + 0.05);
+};
+audio.chirp = function () {
+  if (!this.ready || !this.enabled) return;
+  const t = this.ctx.currentTime;
+  const o = this.ctx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(1750, t);
+  o.frequency.exponentialRampToValueAtTime(2650, t + 0.055);
+  o.frequency.exponentialRampToValueAtTime(1250, t + 0.19);
+  const g = this.ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.05, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+  o.connect(g); g.connect(this.bus);
+  o.start(t); o.stop(t + 0.26);
+};
+audio.puff = function () {
+  if (!this.ready || !this.enabled) return;
+  const t = this.ctx.currentTime;
+  const buf = this.noise(0.35);
+  const s = this.ctx.createBufferSource(); s.buffer = buf;
+  const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 900;
+  const g = this.ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.3);
+  s.connect(f); f.connect(g); g.connect(this.bus);
+  s.start(t); s.stop(t + 0.35);
+};
+audio.noise = function (sec) {
+  if (this._noiseCache && this._noiseCache[sec]) return this._noiseCache[sec];
+  const rate = this.ctx.sampleRate, len = Math.floor(rate * sec);
+  const buf = this.ctx.createBuffer(1, len, rate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  this._noiseCache = this._noiseCache || {};
+  this._noiseCache[sec] = buf;
+  return buf;
+};
+audio.splash = function (big) {
+  if (!this.ready || !this.enabled) return;
+  const t = this.ctx.currentTime;
+  const s = this.ctx.createBufferSource(); s.buffer = this.noise(big ? 0.9 : 0.5);
+  const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = big ? 900 : 1300; f.Q.value = 0.7;
+  const g = this.ctx.createGain();
+  g.gain.setValueAtTime(0.0, t);
+  g.gain.linearRampToValueAtTime(big ? 0.14 : 0.07, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + (big ? 0.8 : 0.45));
+  s.connect(f); f.connect(g); g.connect(this.bus);
+  s.start(t); s.stop(t + 0.95);
+};
+audio.plop = function () {
+  this.voice(520, 0.22, 'sine', 0.04, 0);
+  this.voice(320, 0.3, 'sine', 0.03, 0.05);
+};
+audio.ding = function () {
+  const notes = [523.25, 659.25, 783.99];
+  for (let i = 0; i < notes.length; i++) this.voice(notes[i], 2.2, 'sine', 0.028, i * 0.08);
+};
+audio.blip = function () {
+  this.voice(rnd(900, 1300), 0.12, 'sine', 0.018, 0);
+};
+audio.chime = function (v) {
+  this.voice(392 * (1 + (v || 0) * 0.25), 2.8, 'triangle', 0.03, 0);
+  this.voice(783.99, 2.2, 'sine', 0.018, 0.12);
+};
+audio.whale = function (vol) {
+  if (!this.ready || !this.enabled) return;
+  const t = this.ctx.currentTime;
+  const o = this.ctx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(155, t);
+  o.frequency.linearRampToValueAtTime(72, t + 2.6);
+  const g = this.ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.3);
+  g.gain.linearRampToValueAtTime(0, t + 3.0);
+  o.connect(g); g.connect(this.bus);
+  o.start(t); o.stop(t + 3.2);
+  // aidas
+  setTimeout(() => {
+    if (!this.ready || !this.enabled) return;
+    const t2 = this.ctx.currentTime;
+    const o2 = this.ctx.createOscillator(); o2.type = 'sine';
+    o2.frequency.setValueAtTime(118, t2);
+    o2.frequency.linearRampToValueAtTime(64, t2 + 2.2);
+    const g2 = this.ctx.createGain();
+    g2.gain.setValueAtTime(0, t2); g2.gain.linearRampToValueAtTime(0.03, t2 + 0.3); g2.gain.linearRampToValueAtTime(0, t2 + 2.6);
+    o2.connect(g2); g2.connect(this.bus);
+    o2.start(t2); o2.stop(t2 + 2.8);
+  }, 1800);
+};
+audio.jump = function () {
+  this.voice(392, 1.4, 'sine', 0.03, 0);
+  this.voice(587.33, 1.2, 'sine', 0.02, 0.09);
+  this.voice(783.99, 1.0, 'sine', 0.018, 0.18);
+};
+audio.crossToWater = function () { this.setDepth(true); this.voice(220, 0.6, 'sine', 0.02, 0); };
+audio.crossToAir = function () { this.setDepth(false); this.voice(440, 0.5, 'sine', 0.02, 0); };
+audio.playSong = function (count) {
+  if (!this.ready || !this.enabled) return;
+  const penta = [293.66, 329.63, 392.00, 440.00, 523.25];
+  const base = penta[Math.floor(Math.random() * 5)];
+  const voices = Math.min(5, 1 + Math.floor(count / 2));
+  for (let i = 0; i < voices; i++) {
+    const f = base * Math.pow(2, (i % 3) / 12) * (i % 2 === 0 ? 1 : 1.5);
+    this.voice(f, 2.6, i % 2 === 0 ? 'sine' : 'triangle', 0.03, i * 0.14);
+  }
+  this.voice(base / 2, 3.0, 'sine', 0.02, 0.1);
+};
+
+/* ============================================================================
+   ATRA DIMAI
+   ============================================================================ */
+function wakeMiracle(i, external) {
+  if (W.awakened[i]) return;
+  W.awakened[i] = true;
+  W.count++;
+  W.warmthTarget = Math.min(1, W.warmthTarget + 0.1);
+  if (archGlowLights[i]) { archGlowLights[i].visible = true; archGlowLights[i].material.opacity = 0.7; }
+  spawnSpark(new THREE.Vector3(PLACES[i].pos[0], PLACES[i].glintY + 2, PLACES[i].pos[2]), 0xFFD27A, 1.4);
+  const p = PLACES[i];
+  switch (p.kind) {
+    case 'coral': specialCoral.group.visible = true; specialCoral.mat.emissiveIntensity = 0.55; break;
+    case 'moray': creatures.moray.awake = true; creatures.moray.group.visible = true; break;
+    case 'turtle': creatures.turtle.awake = true; creatures.turtle.group.visible = true; break;
+    case 'seahorse': creatures.seahorse.awake = true; creatures.seahorse.group.visible = true; break;
+    case 'octopus': creatures.octopus.awake = true; creatures.octopus.group.visible = true; break;
+    case 'silver':
+      // Pažadink artimiausius savarankiškai plaukiojančius būrius, o ne delfino palydą.
+      for (const sc of schools) if (Math.hypot(sc.center.x - p.pos[0], sc.center.z - p.pos[2]) < 36) sc.spiral = 1.2;
+      break;
+    case 'shells':
+      for (const s of creatures.shells) { s.t = 0; s.startY = s.mesh.position.y; }
+      break;
+    case 'blueFish': creatures.blueFish.awake = true; creatures.blueFish.mesh.visible = true; break;
+    case 'jelly': break;
+    case 'whale': creatures.whale.awake = true; creatures.whale.group.visible = true; creatures.whale.timer = 0; audio.whale(0.06); break;
+  }
+  audio.chime(W.count / 10);
+  if (W.count === 10) fullBloom();
+  if (!external) emitFn('discover', { i, count: W.count });
+}
+
+function fullBloom() {
+  for (const sc of schools) sc.spiral = 1.2;
+  audio.playSong(10);
+  audio.whale(0.08);
+  spawnSpark(new THREE.Vector3(0, -1.2, 0), 0xFFF4E0, 4);
+  W.warmthTarget = 1.0;
+  // danguje pasirodo banginis – didelis šviesus siluetas
+  if (creatures.whale) { creatures.whale.awake = true; creatures.whale.group.visible = true; creatures.whale.timer = 0; }
+}
+
+function updateDiscoveries(dt) {
+  for (let i = 0; i < 10; i++) {
+    if (W.awakened[i]) continue;
+    const p = PLACES[i];
+    const dx = D.pos.x - p.pos[0];
+    const dy = D.pos.y - p.pos[1];
+    const dz = D.pos.z - p.pos[2];
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (d < p.radius * 1.3) {
+      W.near = W.near || {};
+      W.near[i] = (W.near[i] || 0) + dt;
+      if (W.near[i] > 2.4) wakeMiracle(i, false);
+    } else if (W.near && W.near[i]) {
+      W.near[i] = Math.max(0, W.near[i] - dt * 0.5);
+    }
+  }
+  // auksiniai mirgėjimai virš miegančių vietų
+  for (let i = 0; i < 10; i++) {
+    if (W.awakened[i]) { if (glints[i]) glints[i].group.visible = false; continue; }
+    if (!glints[i]) {
+      const g = new THREE.Group();
+      for (let k = 0; k < 5; k++) {
+        const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xFFD27A, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        g.add(spr);
+      }
+      const p = PLACES[i];
+      g.position.set(p.pos[0], p.glintY, p.pos[2]);
+      scene.add(g);
+      glints[i] = { group: g, ph: rnd(0, 6.283) };
+    }
+    const g = glints[i];
+    g.group.visible = true;
+    const d = D.pos.distanceTo(g.group.position);
+    const near = 1 - smooth(2, p_radius(i) * 2.6, d);
+    for (let k = 0; k < g.group.children.length; k++) {
+      const spr = g.group.children[k];
+      const a = W.time * 0.55 + k / 5 * 6.283 + g.ph;
+      spr.position.set(Math.cos(a) * 2.2, Math.sin(a * 1.7) * 0.9, Math.sin(a) * 2.2);
+      spr.scale.setScalar(0.25 + 0.9 * near + 0.15 * Math.sin(W.time * 2 + k));
+      spr.material.opacity = 0.10 + 0.55 * near;
+    }
+  }
+}
+function p_radius(i) { return PLACES[i].radius; }
+
+function updateWarmth(dt) {
+  W.warmth += (W.warmthTarget - W.warmth) * (1 - Math.exp(-dt / 1.1));
+  if (W.sun) {
+    W.sun.color.set(PAL.sun).lerp(new THREE.Color(PAL.gold), W.warmth);
+    W.sun.intensity = 2.1 + W.warmth * 0.55;
+  }
+  if (W.hemi) {
+    W.hemi.color.set(0x8ED8F0).lerp(new THREE.Color(0xFFE8B0), W.warmth * 0.4);
+  }
+}
+
+/* ============================================================================
+   TAKAS ANT SMĖLIO
+   ============================================================================ */
+function buildMarkMesh(x, z, type) {
+  const y = sandY(x, z);
+  const group = new THREE.Group();
+  const col = 0xFFF1C8;
+  if (type === 0) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 10), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 }));
+    c.rotation.x = Math.PI;
+    c.position.y = 0.16;
+    group.add(c);
+    const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xFFD27A, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+    h.scale.setScalar(1.8);
+    group.add(h);
+  } else if (type === 1) {
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * 6.283;
+      const arm = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.32, 4), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8 }));
+      arm.position.set(Math.cos(a) * 0.2, 0.04, Math.sin(a) * 0.2);
+      arm.rotation.z = Math.PI / 2;
+      arm.rotation.y = -a;
+      group.add(arm);
+    }
+  } else {
+    const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: col, emissive: 0xFFD27A, emissiveIntensity: 0.5, roughness: 0.3 }));
+    s.position.y = 0.16;
+    group.add(s);
+  }
+  group.position.set(x, y + 0.02, z);
+  scene.add(group);
+  return group;
+}
+
+function addMark(x, z, type) {
+  const g = buildMarkMesh(x, z, type);
+  W.marks.push({ x, z, type, mesh: g });
+  if (W.marks.length >= 5) rebuildTrailPath();
+  emitFn('mark', { x, z, type });
+  audio.chime(0.2);
+}
+
+let trailPathLine = null;
+function rebuildTrailPath() {
+  if (trailPathLine) {
+    scene.remove(trailPathLine);
+    trailPathLine.geometry.dispose();
+    trailPathLine.material.dispose();
+    trailPathLine = null;
+  }
+  if (W.marks.length < 5) return;
+  const pts = W.marks.map(m => new THREE.Vector3(m.x, sandY(m.x, m.z) + 0.05, m.z));
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({ color: 0xFFE8B0, transparent: true, opacity: 0.35, depthWrite: false });
+  trailPathLine = new THREE.Line(geo, mat);
+  scene.add(trailPathLine);
+}
+
+function updateMarks(dt) {
+  if (D.speed < 0.5 && D.pos.y < sandY(D.pos.x, D.pos.z) + 3.2 && W.started) {
+    D.dwell = (D.dwell || 0) + dt;
+    if (D.dwell > 4.2) {
+      D.dwell = 0;
+      const step = W.marks.length;
+      const type = step % 3;
+      addMark(D.pos.x + rnd(-0.4, 0.4), D.pos.z + rnd(-0.4, 0.4), type);
+    }
+  } else {
+    D.dwell = 0;
+  }
+}
+
+/* ============================================================================
+   UI / TOAST / NAUJAS RIFAS
+   ============================================================================ */
+function showToast(text, ms) {
+  uiToast.textContent = text;
+  uiToast.classList.add('on');
+  clearTimeout(W.toastTimer);
+  W.toastTimer = setTimeout(() => uiToast.classList.remove('on'), ms || 800);
+}
+
+function startWorld(external) {
+  if (W.started) return;
+  W.started = true;
+  W.inviteVisible = false;
+  uiInviteWrap.classList.remove('on');
+  uiSong.classList.add('on');
+  updatePearlHud();
+  audio.init();
+  audio.unlock();
+  showToast('Garsas įjungtas', 950);
+  // akies švystelėjimas
+  for (const eye of dolphinEyes) eye.material.emissiveIntensity = 1.4;
+  setTimeout(() => { for (const eye of dolphinEyes) eye.material.emissiveIntensity = 0.3; }, 900);
+  // arkos pulsas
+  if (archGlowLights[0]) {
+    const spr = archGroup.userData.coreHalo;
+    if (spr) { spr.material.opacity = 1; }
+  }
+  if (!external) emitFn('start', {});
+}
+
+function sing() {
+  if (!W.started) { startWorld(false); return; }
+  if (W.helpOpen) { setHelp(false, true); return; }
+  if (!ready) return;
+  // paspaudimas ant mygtuko nesugadina
+  spawnRing(D.pos.clone(), true);
+  audio.chirp();
+  audio.playSong(W.count);
+  uiSong.classList.add('hit');
+  setTimeout(() => uiSong.classList.remove('hit'), 280);
+  emitFn('song', {});
+  if (!W.firsts.has('song')) { W.firsts.add('song'); audio.chime(1); }
+  if (W.firsts.size === 1) showToast('', 1);
+}
+
+function resetReef() {
+  reefTransition = false;
+  resetPearls();
+  for (let i = 0; i < 10; i++) {
+    W.awakened[i] = false;
+    if (archGlowLights[i]) { archGlowLights[i].visible = false; archGlowLights[i].material.opacity = 0; }
+  }
+  W.count = 0;
+  W.warmthTarget = 0.28;
+  W.warmth = 0.28;
+  W.marks.length = 0;
+  if (specialCoral) { specialCoral.group.visible = false; specialCoral.mat.emissiveIntensity = 0; }
+  for (const key of ['moray', 'turtle', 'seahorse', 'octopus', 'whale']) {
+    if (creatures[key]) { creatures[key].awake = false; creatures[key].group.visible = false; }
+  }
+  for (const s of creatures.shells) { s.t = -1; s.mesh.visible = false; }
+  if (creatures.blueFish) { creatures.blueFish.awake = false; creatures.blueFish.mesh.visible = false; }
+  if (trailPathLine) { scene.remove(trailPathLine); trailPathLine.geometry.dispose(); trailPathLine.material.dispose(); trailPathLine = null; }
+  for (const m of W.marks) if (m.mesh) scene.remove(m.mesh);
+  if (archCore) archCore.intensity = 1.8;
+  audio.chime(0.2);
+  emitFn('newReef', {});
+  setHelp(false, true);
+}
+
+function updateUI(dt) {
+  if (!ready) return;
+  if (dolphinEyes.length) {
+    dolphinEyes[0].material.emissiveIntensity = Math.max(0.25, dolphinEyes[0].material.emissiveIntensity - dt * 1.5);
+    dolphinEyes[1].material.emissiveIntensity = dolphinEyes[0].material.emissiveIntensity;
+  }
+  if (W.newReefHold > 0) {
+    W.newReefHold += dt;
+    uiNewReef.style.setProperty('--p', clamp(W.newReefHold / 2, 0, 1));
+    if (W.newReefHold >= 2) { W.newReefHold = 0; uiNewReef.style.setProperty('--p', 0); resetReef(); }
+  } else {
+    uiNewReef.style.setProperty('--p', 0);
+  }
+}
+
+/* ============================================================================
+   RYBOS / ŠUOLIO DEKORACIJOS
+   ============================================================================ */
+function spawnRainbow() {
+  if (prefersReduced()) return;
+  if (rainbowMesh) { scene.remove(rainbowMesh); rainbowMesh.geometry.dispose(); rainbowMesh.material.dispose(); rainbowMesh = null; }
+  const geo = new THREE.RingGeometry(9, 10.5, 48, 1, Math.PI * 0.15, Math.PI * 0.7);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xFFF4E0, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+  rainbowMesh = new THREE.Mesh(geo, mat);
+  rainbowMesh.position.set(D.pos.x, waterY(D.pos.x, D.pos.z) + 1.5, D.pos.z);
+  rainbowMesh.rotation.x = -Math.PI / 2;
+  rainbowMesh.rotation.z = rnd(-0.3, 0.3);
+  scene.add(rainbowMesh);
+  fxRainbow = 0;
+}
+let fxRainbow = 0;
+function updateRainbow(dt) {
+  if (!rainbowMesh) return;
+  fxRainbow += dt;
+  rainbowMesh.material.opacity = Math.max(0, Math.sin(fxRainbow * 1.6) * 0.35);
+  if (fxRainbow > 2.0) {
+    scene.remove(rainbowMesh);
+    rainbowMesh.geometry.dispose();
+    rainbowMesh.material.dispose();
+    rainbowMesh = null;
+  }
+}
+
+function prefersReduced() {
+  try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+}
+
+/* ============================================================================
+   BURBULAS / SPLAŠAI
+   ============================================================================ */
+function spawnBubbleAt(x, y, z) {
+  if (!bubbleSys) return;
+  for (let i = 0; i < 10; i++) {
+    const idx = Math.floor(Math.random() * bubbleSys.parts.length);
+    const bp = bubbleSys.pos;
+    bp[idx * 3] = x + rnd(-0.25, 0.25);
+    bp[idx * 3 + 1] = y + rnd(-0.15, 0.15);
+    bp[idx * 3 + 2] = z + rnd(-0.25, 0.25);
+    bubbleSys.parts[idx].vy = rnd(0.4, 1.1);
+    bubbleSys.parts[idx].vx = rnd(-0.08, 0.08);
+    bubbleSys.parts[idx].vz = rnd(-0.08, 0.08);
+    break;
+  }
+}
+
+/* ============================================================================
+   GYVENIMO CIKLAS
+   ============================================================================ */
+function update(dt) {
+  W.time += dt;
+  updateInput(dt);
+  updateWater(dt);
+  updateDolphin(dt);
+  updateCamera(dt);
+  updatePearls(dt);
+  updateKelp();
+  updateShafts();
+  updateSchools(dt);
+  updateCreatures(dt);
+  updateSeaAdventure(dt);
+  updateIslandLife(dt);
+  updateRings(dt);
+  updateDiscoveries(dt);
+  updateWarmth(dt);
+  updateArch(dt);
+  updateMarks(dt);
+  updateParticles(dt);
+  updateFX(dt);
+  updateTrail(dt);
+  updateRainbow(dt);
+  updateUI(dt);
+}
+
+function updateInput(dt) {
+  if (input.active) {
+    const dx = input.x - input.sx, dy = input.y - input.sy;
+    if (Math.hypot(dx, dy) > 6) input.moved = true;
+  }
+}
+
+/* ============================================================================
+   STATE / RENDER
+   ============================================================================ */
+function applyState(state) {
+  if (!state) return;
+  if (typeof state.started === 'boolean' && state.started) {
+    if (!W.started) startWorld(true);
+  }
+  if (typeof state.soundOn === 'boolean') setSound(state.soundOn, true);
+  if (typeof state.helpOpen === 'boolean') setHelp(state.helpOpen, true);
+  if (typeof state.warmth === 'number') { W.warmth = clamp(state.warmth, 0, 1); W.warmthTarget = W.warmth; }
+  if (Array.isArray(state.awakened)) {
+    for (let i = 0; i < 10; i++) {
+      if (state.awakened[i] && !W.awakened[i]) wakeMiracle(i, true);
+    }
+  }
+  if (state.dolphin && typeof state.dolphin.x === 'number') {
+    D.pos.set(state.dolphin.x, state.dolphin.y, state.dolphin.z);
+    if (typeof state.dolphin.yaw === 'number') D.yaw = state.dolphin.yaw;
+    if (typeof state.dolphin.pitch === 'number') D.pitch = clamp(state.dolphin.pitch, -0.6, 0.6);
+    constrainRockPosition(D.pos,dirFromYawPitch(D.yaw,D.pitch));
+    dolphinGroup.position.copy(D.pos);
+  }
+  if (Array.isArray(state.marks)) {
+    for (const m of W.marks) if (m.mesh) scene.remove(m.mesh);
+    W.marks.length = 0;
+    for (const m of state.marks) {
+      if (typeof m.x !== 'number' || typeof m.z !== 'number') continue;
+      const g = buildMarkMesh(m.x, m.z, m.type || 0);
+      W.marks.push({ x: m.x, z: m.z, type: m.type || 0, mesh: g });
+    }
+    rebuildTrailPath();
+  }
+}
+
+function render(state) {
+  pendingState.current = state || pendingState.current;
+  if (!ready) return;
+  if (state) applyState(state);
+}
+
+function previewState() {
+  return {
+    started: false,
+    soundOn: false,
+    helpOpen: false,
+    dolphin: { x: 16, y: -6.2, z: 24, yaw: Math.atan2(-16, -24), pitch: 0 },
+    awakened: [true, true, true, true, false, true, false, false, false, false],
+    marks: [
+      { x: 12, z: 20, type: 0 },
+      { x: 14, z: 22, type: 1 },
+      { x: 16, z: 19, type: 2 },
+      { x: 18, z: 23, type: 1 },
+      { x: 20, z: 21, type: 0 }
+    ],
+    warmth: 0.42
+  };
+}
+
+/* ============================================================================
+   VIEŠA SĄSAJA
+   ============================================================================ */
+window.GenesisArt = { mount, render, previewState };
+
+})();
+</script>
+<script>
+window.GenesisGame = (function () {
+  'use strict';
+
+  /* ==================================================================
+     „Delfino daina“ – žaidimo valdiklis
+     ==================================================================
+     Vienas būsenos tiesos šaltinis yra S. Grafikos komponentas
+     (window.GenesisArt) gauna tik tas dalis, kurias jis moka
+     pritaikyti: started, soundOn, helpOpen, awakened[], marks[],
+     warmth. Visi jo veiksmai grįžta per emit(action, payload).
+
+     Valdiklio atsakomybė:
+       • pirmas kadras visada „kvietimas“ (started = false) – ritualas;
+       • pažadinti stebuklai, vaiko takas ir rifo šiluma išsaugomi;
+       • garso pasirinkimas išsaugomas;
+       • „Naujas rifas“ tyliai išvalo atmintį ir pasaulį;
+       • joks veiksmas negriauna būsenos, jokia atminties klaida
+         nieko nepraranda.
+     ================================================================== */
+
+  const SAVE_KEY = 'delfinoDaina.v2';
+  const SAVE_VERSION = 2;
+  const MAX_MARKS = 120;           // tiek ženklų telpa ir atmintyje, ir akyse
+  const WARMTH_BASE = 0.28;        // vėsus rytas
+  const WARMTH_STEP = 0.10;        // vienas atradimas = vienas šilumos laiptelis
+  const SAVE_THROTTLE = 1400;      // ms – kad naršyklė nebūtų rašoma kas kadrą
+  const JUMP_RANK = { none: 0, tip: 1, low: 2, mid: 3, high: 4 };
+
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  const isNum = (v) => typeof v === 'number' && isFinite(v);
+
+  /* ---------------- būsena ---------------- */
+  const S = {
+    started: false,
+    soundOn: true,
+    helpOpen: false,
+    awakened: new Array(10).fill(false),
+    marks: [],
+    warmth: WARMTH_BASE,
+
+    /* skaičiuojama tik sesijos metu – į atmintį nerašoma */
+    songs: 0,
+    jumps: 0,
+    bestJump: 'none',
+    firsts: Object.create(null)
+  };
+
+  const memory = {
+    hasSave: false,
+    lastVisit: 0,
+    visits: 0
+  };
+
+  let art = null;
+  let rootEl = null;
+  let mounted = false;
+  let lastSaveAt = 0;
+  let delayedSave = 0;
+  let fallbackEl = null;
+
+  /* ---------------- pagalbinės ---------------- */
+  function awokenCount() {
+    let n = 0;
+    for (let i = 0; i < 10; i++) if (S.awakened[i]) n++;
+    return n;
+  }
+
+  function warmthFor(count) {
+    // Ta pati kreivė, kuria pasaulį šildo grafikos komponentas:
+    // 0.28 → po dešimto atradimo 1.0 (auksinė valanda).
+    return clamp(WARMTH_BASE + WARMTH_STEP * count, 0, 1);
+  }
+
+  function cleanMark(m) {
+    if (!m || !isNum(m.x) || !isNum(m.z)) return null;
+    const type = (m.type === 1 || m.type === 2) ? m.type : 0;
+    return {
+      x: clamp(m.x, -400, 400),
+      z: clamp(m.z, -400, 400),
+      type: type
+    };
+  }
+
+  /* ---------------- atmintis: skaitymas ---------------- */
+  function readMemory() {
+    try {
+      const raw = window.localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object') return false;
+      if (data.v !== SAVE_VERSION) return false;
+
+      const aw = Array.isArray(data.awakened) ? data.awakened : [];
+      for (let i = 0; i < 10; i++) S.awakened[i] = aw[i] === true;
+
+      const marks = Array.isArray(data.marks) ? data.marks : [];
+      const kept = [];
+      for (let i = 0; i < marks.length && kept.length < MAX_MARKS; i++) {
+        const m = cleanMark(marks[i]);
+        if (m) kept.push(m);
+      }
+      S.marks = kept;
+
+      // Garso pasirinkimas išsaugomas; pagal nutylėjimą – įjungtas.
+      S.soundOn = data.soundOn !== false;
+
+      // Šiluma yra atradimų funkcija – visada suderinta su arka.
+      S.warmth = warmthFor(awokenCount());
+
+      memory.lastVisit = isNum(data.lastVisit) ? data.lastVisit : 0;
+      memory.visits = isNum(data.visits) ? Math.max(0, Math.round(data.visits)) : 0;
+      memory.hasSave = true;
+      return true;
+    } catch (e) {
+      // Sugadinta arba uždrausta atmintis – pradedam tyliai, be pranešimų.
+      return false;
+    }
+  }
+
+  /* ---------------- atmintis: rašymas ---------------- */
+  function writeMemory() {
+    try {
+      const data = {
+        v: SAVE_VERSION,
+        lastVisit: Date.now(),
+        visits: memory.visits,
+        soundOn: S.soundOn,
+        awakened: S.awakened.slice(),
+        count: awokenCount(),
+        warmth: S.warmth,
+        marks: S.marks.slice(-MAX_MARKS)
+      };
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      memory.hasSave = true;
+      memory.lastVisit = data.lastVisit;
+      lastSaveAt = Date.now();
+    } catch (e) {
+      /* privatumo režimas arba pilna atmintis – žaidimas lieka toks pat gražus */
+    }
+  }
+
+  function persist(force) {
+    if (force) {
+      writeMemory();
+      return;
+    }
+    if (Date.now() - lastSaveAt >= SAVE_THROTTLE) {
+      writeMemory();
+      return;
+    }
+    if (!delayedSave) {
+      delayedSave = window.setTimeout(function () {
+        delayedSave = 0;
+        writeMemory();
+      }, SAVE_THROTTLE);
+    }
+  }
+
+  /* ---------------- grafikos komponento kvietimas ---------------- */
+  function render(payload) {
+    if (!mounted || !art || typeof art.render !== 'function') return;
+    try { art.render(payload); } catch (e) { /* vaizdas neturi griūti */ }
+  }
+
+  // Saugus būsenos gabalas: be delfino pozos, be takų, be šilumos –
+  // kad komponentas neperšoktų to, ką pats sklandžiai animuoja.
+  function basePayload() {
+    return {
+      started: S.started,
+      soundOn: S.soundOn,
+      helpOpen: S.helpOpen,
+      awakened: S.awakened.slice()
+    };
+  }
+
+  function initialPayload() {
+    return {
+      started: false,              // ritualas: visada pirmas kadras su „Plaukti“
+      soundOn: S.soundOn,
+      helpOpen: false,
+      warmth: S.warmth,            // grįžus rifas jau šiltesnis
+      awakened: S.awakened.slice(),// arkoje dega tiek švieselių, kiek palikta
+      marks: S.marks.map(function (m) {
+        return { x: m.x, z: m.z, type: m.type };
+      })
+    };
+  }
+
+  /* ---------------- veiksmų apdorojimas ---------------- */
+  function emit(action, payload) {
+    try {
+      handle(action, payload || {});
+    } catch (e) {
+      // Vienas veiksmas niekada nesugriauna pasaulio.
+    }
+  }
+
+  function handle(action, p) {
+    switch (action) {
+
+      case 'start': {
+        // Pirmas vaiko palietimas – pasisveikinimas, ne daina.
+        if (!S.started) {
+          S.started = true;
+          memory.visits += 1;
+          persist(false);
+        }
+        render(basePayload());
+        break;
+      }
+
+      case 'song': {
+        S.songs += 1;
+        S.firsts.song = true;
+        render(basePayload());
+        break;
+      }
+
+      case 'jump': {
+        S.jumps += 1;
+        const cls = (typeof p.cls === 'string') ? p.cls : 'low';
+        if ((JUMP_RANK[cls] || 0) > (JUMP_RANK[S.bestJump] || 0)) S.bestJump = cls;
+        if (cls !== 'tip') S.firsts.jump = true;
+        render(basePayload());
+        break;
+      }
+
+      case 'discover': {
+        const i = Math.round(isNum(p.i) ? p.i : -1);
+        if (i >= 0 && i < 10) S.awakened[i] = true;
+
+        // Skaičius imamas iš tikros būsenos, o ne iš payloado – viena tiesa.
+        const c = awokenCount();
+        S.warmth = warmthFor(c);
+        if (!S.firsts.discover) S.firsts.discover = true;
+
+        // Šilumos neperduodam: komponentas ją pats išlygina per 2,5 s.
+        render({ awakened: S.awakened.slice() });
+        persist(true);           // atradimas – verta įrašyti iškart
+        break;
+      }
+
+      case 'mark': {
+        const m = cleanMark(p);
+        if (!m) break;
+        S.marks.push(m);
+        if (S.marks.length > MAX_MARKS) {
+          S.marks.splice(0, S.marks.length - MAX_MARKS);
+        }
+        persist(false);
+        break;
+      }
+
+      case 'help': {
+        S.helpOpen = (p.open === true);
+        render(basePayload());
+        break;
+      }
+
+      case 'sound': {
+        S.soundOn = (p.on !== false);
+        persist(true);
+        render(basePayload());
+        break;
+      }
+
+      case 'newReef': {
+        resetReefState();
+        break;
+      }
+
+      default:
+        break;
+    }
+  }
+
+  /* ---------------- naujas rifas ---------------- */
+  function resetReefState() {
+    for (let i = 0; i < 10; i++) S.awakened[i] = false;
+    S.marks.length = 0;
+    S.warmth = warmthFor(0);
+    S.songs = 0;
+    S.jumps = 0;
+    S.bestJump = 'none';
+    S.firsts = Object.create(null);
+
+    if (!S.started) {
+      S.started = true;   // pasaulis jau prabudo – „Plaukti“ nebegrįžta
+    }
+
+    render({
+      started: S.started,
+      soundOn: S.soundOn,
+      helpOpen: false,
+      awakened: new Array(10).fill(false),
+      marks: [],
+      warmth: S.warmth   // grįžtam į vėsų rytą
+    });
+
+    persist(true);       // atmintyje lieka tuščias, ramus rifas
+  }
+
+  /* ---------------- sąsajos klaida ---------------- */
+  function showFallback() {
+    if (fallbackEl) return;
+    try {
+      fallbackEl = document.createElement('div');
+      fallbackEl.style.cssText =
+        'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;' +
+        'justify-content:center;padding:24px;text-align:center;' +
+        'background:radial-gradient(130% 120% at 50% 0%,#8FE9E0 0%,#3FC8C0 26%,#0E7C86 64%,#062B45 100%);' +
+        'color:#FFF4E0;font-family:"Segoe UI",system-ui,sans-serif';
+      const p = document.createElement('p');
+      p.style.cssText = 'max-width:420px;margin:0;font-size:16px;line-height:1.45';
+      p.textContent = 'Delfinas šiandien neranda kelio į vandenį. Palauk akimirką ir atidaryk puslapį dar kartą.';
+      fallbackEl.appendChild(p);
+      document.body.appendChild(fallbackEl);
+    } catch (e) {}
+  }
+
+  /* ==================================================================
+     PALEIDIMAS
+     ================================================================== */
+  function start(root, artObj) {
+    if (mounted) return;                 // nekartojam ritualo
+
+    rootEl = root || document.body;
+    const a = artObj || (typeof window !== 'undefined' ? window.GenesisArt : null);
+
+    if (!a || typeof a.mount !== 'function') {
+      showFallback();
+      return;
+    }
+
+    art = a;
+    readMemory();                        // atmintis prieš pirmą kadrą
+
+    mounted = true;
+    try {
+      a.mount(rootEl, emit);
+    } catch (e) {
+      mounted = false;
+      showFallback();
+      return;
+    }
+
+    // Pirmas kadras: jau šviečiantis (jei grįžta) rifas, bet visada
+    // sukvietimas „Plaukti“ – pirmos trys sekundės lieka tokios pat.
+    render(initialPayload());
+
+    // Tylus atminties įrašymas išeinant arba paslepiant puslapį.
+    window.addEventListener('pagehide', function () { persist(true); });
+    window.addEventListener('beforeunload', function () { persist(true); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) persist(true);
+    });
+
+    // Grįžus po pertraukos: arka jau dega, takas matomas, šiluma išsaugota.
+    if (memory.hasSave && memory.lastVisit > 0) {
+      memory.visits += 1;
+    }
+  }
+
+  return { start: start };
+})();
+</script>
+<script>
+(()=>{const root=document.getElementById('genesis-root');const art=window.GenesisArt, game=window.GenesisGame;if(!root||typeof art?.mount!=='function'||typeof art?.render!=='function'||typeof game?.start!=='function')throw Error('Genesis III: netinkama komponentų sąsaja');game.start(root,art);})();
+</script>
+  <script>
+    /* =========================================================================
+       Integracijos apvalkalas.
+
+       Grafikos komponentas (GenesisArt) ir mechanikų valdiklis (GenesisGame)
+       įterpiami aukščiau esančios žymos vietoje. Pats žaidimas paleidžiamas
+       automatiškai. Čia – tik saugiklis kraštutiniam gedimui, kad vaikas
+       niekada nematytų tuščio balto ekrano.
+       ========================================================================= */
+    (function () {
+      'use strict';
+
+      var CHECK_EARLY = 4500;
+      var CHECK_LATE  = 9500;
+      var fallbackShown = false;
+
+      function gameIsVisible() {
+        if (window.__DD_READY) return true;
+        var root = document.getElementById('genesis-root');
+        if (!root) return false;
+        if (root.querySelector('.dd-shell')) return true;
+        if (root.querySelector('.dd-fallback')) return true;
+        return false;
+      }
+
+      function showGlobalFallback() {
+        if (fallbackShown) return;
+        if (gameIsVisible()) return;
+
+        var root = document.getElementById('genesis-root');
+        if (!root) return;
+
+        fallbackShown = true;
+
+        var f = document.createElement('div');
+        f.className = 'genesis-fallback';
+        f.setAttribute('role', 'status');
+        f.innerHTML =
+          '<svg viewBox="0 0 240 140" fill="none" aria-hidden="true">' +
+            '<path d="M42 92c18-24 38-32 68-28 15 2 27 9 35 19 9-13 22-17 42-16-9 12-14 25-23 33-18 16-43 19-65 13-19-5-34-12-57-21Z" fill="#24507D"/>' +
+            '<path d="M118 44c8-16 16-20 26-18-5 10-9 19-14 26" fill="#7C9AB0"/>' +
+            '<path d="M8 104c22 16 44 16 66 6s46-10 68-2 44 8 66-4" stroke="#9BE8E0" stroke-width="8" stroke-linecap="round"/>' +
+            '<circle cx="118" cy="58" r="6" fill="#FFE8B0"/>' +
+          '</svg>' +
+          '<p>Nepavyko paleisti žaidimo komponentų. Tai gali būti programos klaida, o ne 3D grafikos nepalaikymas.</p>';
+
+        root.appendChild(f);
+      }
+
+      function maybeRemove() {
+        if (!fallbackShown) return;
+        var root = document.getElementById('genesis-root');
+        var f = root && root.querySelector('.genesis-fallback');
+        if (!f) { fallbackShown = false; return; }
+        if (gameIsVisible()) {
+          f.remove();
+          fallbackShown = false;
+        }
+      }
+
+      function schedule() {
+        setTimeout(showGlobalFallback, CHECK_EARLY);
+        setTimeout(showGlobalFallback, CHECK_LATE);
+        setInterval(maybeRemove, 1500);
+      }
+
+      if (document.readyState === 'complete') {
+        schedule();
+      } else {
+        window.addEventListener('load', schedule, { once: true });
+      }
+
+      /* ----------------------------------------------------------------
+         Gestų apsauga: jei komponentas dar neįkeltas arba vaikas paliečia
+         tuščią plotą, kūnas neturi šokinėti nuo dvigubo bakstelėjimo ar
+         iOS „gesturestart“. Paties žaidimo viduje šias taisykles valdo
+         jo paties CSS (touch-action: none).
+         ---------------------------------------------------------------- */
+      document.addEventListener('gesturestart', function (e) {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      document.addEventListener('dblclick', function (e) {
+        var t = e.target;
+        if (t && (t.tagName === 'CANVAS' || (t.closest && t.closest('canvas')))) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+    })();
+  </script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
