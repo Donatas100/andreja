@@ -274,8 +274,19 @@ const CSS = `
 .dd-new{position:relative;margin:4px auto 0;width:190px;height:52px;border-radius:26px;border:0;background:rgba(255,244,224,.1);color:#FFE8B0;font-size:15px;letter-spacing:.02em;cursor:pointer;overflow:hidden;transition:background .3s,color .3s;display:flex;align-items:center;justify-content:center;gap:2px}
 .dd-new .dd-ring{position:absolute;inset:0;border-radius:26px;background:conic-gradient(from -90deg,rgba(155,232,224,.5) calc(var(--p,0)*360deg),transparent 0);opacity:.9;pointer-events:none}
 .dd-new span{position:relative;z-index:1}
-.dd-toast{position:absolute;left:50%;bottom:calc(22% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;letter-spacing:.03em;color:#FFF4E0;background:rgba(6,43,69,.55);border-radius:18px;padding:8px 16px;opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap}
+.dd-toast{position:absolute;left:50%;bottom:calc(22% + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:13px;letter-spacing:.03em;color:#FFF4E0;background:rgba(6,43,69,.55);border-radius:18px;padding:8px 16px;opacity:0;transition:opacity .35s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center;white-space:normal}
 .dd-toast.on{opacity:.95}
+.dd-level-banner{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(2,18,43,.72);opacity:0;pointer-events:none;transition:opacity .45s ease;text-align:center;padding:24px}
+.dd-level-banner.on{opacity:1;pointer-events:none}
+.dd-level-banner .dd-level-emoji{font-size:clamp(64px,18vw,110px);line-height:1;filter:drop-shadow(0 8px 28px rgba(0,0,0,.45));animation:ddLevelPop .7s cubic-bezier(.2,1.4,.4,1)}
+.dd-level-banner .dd-level-title{font-size:clamp(22px,6vw,34px);font-weight:900;letter-spacing:.04em;color:#FFF4E0;text-transform:uppercase;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+.dd-level-banner .dd-level-sub{font-size:clamp(14px,3.6vw,18px);font-weight:700;color:#FFE8B0;opacity:.95}
+@keyframes ddLevelPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+.dd-shell.phase-day{background-image:radial-gradient(130% 120% at 50% 0%,#9FF0FF 0%,#4DD4E8 28%,#1A8FA0 64%,#0A4A5C 100%)}
+.dd-shell.phase-sunset{background-image:radial-gradient(130% 120% at 50% 0%,#FFD9A0 0%,#FF9B6B 30%,#C45A6A 62%,#3A1A3A 100%)}
+.dd-shell.phase-night{background-image:radial-gradient(130% 120% at 50% 0%,#3A5A9A 0%,#1A2A6A 35%,#0A1035 70%,#020617 100%)}
+.dd-flash{position:absolute;inset:0;z-index:11;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s ease}
+.dd-flash.on{opacity:.85}
 .dd-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
 .dd-fallback p{max-width:420px;font-size:16px;line-height:1.45;color:#FFF4E0;margin:0}
 .dd-pearl-hud{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 138px);padding:8px 13px;border-radius:20px;background:rgba(6,43,69,.82);border:1px solid rgba(255,244,224,.55);box-shadow:0 4px 20px rgba(0,20,45,.28);text-align:center;pointer-events:none;color:#FFF4E0;line-height:1.15;display:none}
@@ -319,7 +330,9 @@ const W = {
   reefTint: null,
   reefFogBoost: 0,
   fishGlow: 0.08,
-  forceJellies: false
+  forceJellies: false,
+  dayPhase: 'day',
+  levelBannerTimer: 0
 };
 
 /* delfinas */
@@ -374,10 +387,11 @@ let pearls = [], pearlCount = 0, pearlHud = null, pearlNumber = null, pearlArrow
 let reefLevel = 0, totalPearlsCollected = 0, reefTransition = false;
 const PEARLS_PER_LEVEL = 5;
 const REEF_LEVELS = [
-  { name: 'Saulėtas rifas', start: 0, end: 5, spawn: [0, -6, 2], yaw: 0.0, pitch: -0.05, animals: ['seahorse', 'turtle'], warmth: 0.30, tint: 0x74dff2, fogBoost: 0.0005, fishGlow: 0.10, dayPhase: 'day', jellys: false },
-  { name: 'Vakaro koralų rifas', start: 5, end: 10, spawn: [-14, -8, -12], yaw: 0.8, pitch: -0.08, animals: ['octopus', 'moray'], warmth: 0.42, tint: 0xff9d6b, fogBoost: 0.0015, fishGlow: 0.26, dayPhase: 'sunset', jellys: false },
-  { name: 'Naktinis gilumos rifas', start: 10, end: 15, spawn: [24, -10, 10], yaw: -0.7, pitch: -0.05, animals: ['whale', 'turtle'], warmth: 0.16, tint: 0x3d67ff, fogBoost: 0.0035, fishGlow: 0.72, dayPhase: 'night', jellys: true }
+  { name: 'DIENA', longName: 'Saulėtas rifas', emoji: '☀️', start: 0, end: 5, spawn: [0, -6, 2], yaw: 0.0, pitch: -0.05, animals: ['seahorse', 'turtle'], warmth: 0.22, tint: 0x5ad8f5, fogBoost: 0.0002, fishGlow: 0.08, dayPhase: 'day', jellys: false, clear: 0x1A8FA0 },
+  { name: 'VAKARAS', longName: 'Vakaro koralų rifas', emoji: '🌅', start: 5, end: 10, spawn: [-14, -8, -12], yaw: 0.8, pitch: -0.08, animals: ['octopus', 'moray'], warmth: 0.85, tint: 0xff7a3a, fogBoost: 0.0045, fishGlow: 0.45, dayPhase: 'sunset', jellys: false, clear: 0xC45A6A },
+  { name: 'NAKTIS', longName: 'Naktinis gilumos rifas', emoji: '🌙', start: 10, end: 15, spawn: [24, -10, 10], yaw: -0.7, pitch: -0.05, animals: ['whale', 'turtle'], warmth: 0.05, tint: 0x2a4fff, fogBoost: 0.0085, fishGlow: 1.15, dayPhase: 'night', jellys: true, clear: 0x0A1035 }
 ];
+let uiLevelBanner = null, uiLevelEmoji = null, uiLevelTitle = null, uiLevelSub = null, uiFlash = null;
 let creatures = {};
 let bubbleSys = null, snowSys = null, planktonSys = null, sandSparkles = [];
 let lightShafts = [];
@@ -494,8 +508,14 @@ function mount(root, emit) {
       <button class="dd-new" id="dd-new"><span class="dd-ring"></span><span>Naujas rifas</span></button>
     </div>
     <div class="dd-pearl-hud" id="dd-pearl-hud" role="status" aria-label="Jūros perlai">
-      <div class="dd-pearl-main"><span class="dd-pearl-icon" aria-hidden="true"></span><span id="dd-pearl-number">Rifas 1 · 0 / 5</span><span>perlų</span></div>
-      <div class="dd-pearl-dir"><span id="dd-pearl-arrow" class="dd-pearl-arrow" aria-hidden="true">↑</span><span id="dd-pearl-hint">Plauk prie perlo!</span></div>
+      <div class="dd-pearl-main"><span class="dd-pearl-icon" aria-hidden="true"></span><span id="dd-pearl-number">☀️ RIFAS 1 · 0 / 5</span><span>PERLŲ</span></div>
+      <div class="dd-pearl-dir"><span id="dd-pearl-arrow" class="dd-pearl-arrow" aria-hidden="true">↑</span><span id="dd-pearl-hint">PLAUK PRIE PERLO!</span></div>
+    </div>
+    <div class="dd-flash" id="dd-flash" aria-hidden="true"></div>
+    <div class="dd-level-banner" id="dd-level-banner" aria-live="polite">
+      <div class="dd-level-emoji" id="dd-level-emoji">☀️</div>
+      <div class="dd-level-title" id="dd-level-title">DIENA</div>
+      <div class="dd-level-sub" id="dd-level-sub">RIFAS 1</div>
     </div>
     <div class="dd-toast" id="dd-toast"></div>
   `;
@@ -510,6 +530,11 @@ function mount(root, emit) {
   uiSound = overlay.querySelector('#dd-sound');
   uiCard = overlay.querySelector('#dd-card');
   uiToast = overlay.querySelector('#dd-toast');
+  uiFlash = overlay.querySelector('#dd-flash');
+  uiLevelBanner = overlay.querySelector('#dd-level-banner');
+  uiLevelEmoji = overlay.querySelector('#dd-level-emoji');
+  uiLevelTitle = overlay.querySelector('#dd-level-title');
+  uiLevelSub = overlay.querySelector('#dd-level-sub');
   pearlHud = overlay.querySelector('#dd-pearl-hud');
   pearlNumber = overlay.querySelector('#dd-pearl-number');
   pearlArrow = overlay.querySelector('#dd-pearl-arrow');
@@ -881,26 +906,46 @@ function buildSky() {
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: {},
+    uniforms: {
+      uTime: { value: 0 },
+      uPhase: { value: 0 } // 0 day, 1 sunset, 2 night
+    },
     vertexShader: `
       varying vec3 vW;
       void main(){ vW = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }
     `,
     fragmentShader: `
       uniform float uTime;
+      uniform float uPhase;
       varying vec3 vW;
       void main(){
         float y = clamp(vW.y, -0.2, 1.0);
-        vec3 horizon = vec3(1.0, 0.937, 0.788);
-        vec3 high = vec3(0.557, 0.847, 0.941);
+        vec3 dayH = vec3(1.0, 0.937, 0.788);
+        vec3 dayT = vec3(0.45, 0.82, 0.95);
+        vec3 setH = vec3(1.0, 0.55, 0.28);
+        vec3 setT = vec3(0.35, 0.12, 0.38);
+        vec3 nightH = vec3(0.12, 0.18, 0.42);
+        vec3 nightT = vec3(0.02, 0.04, 0.14);
+        vec3 horizon = mix(dayH, setH, clamp(uPhase, 0.0, 1.0));
+        vec3 high = mix(dayT, setT, clamp(uPhase, 0.0, 1.0));
+        horizon = mix(horizon, nightH, clamp(uPhase - 1.0, 0.0, 1.0));
+        high = mix(high, nightT, clamp(uPhase - 1.0, 0.0, 1.0));
         vec3 col = mix(horizon, high, smoothstep(0.02, 0.55, y));
-        float sun = pow(max(0.0, dot(normalize(vW), normalize(vec3(0.42, 0.62, 0.66)))), 220.0);
-        col += vec3(1.0, 0.95, 0.82) * sun * 1.5;
+        float sun = pow(max(0.0, dot(normalize(vW), normalize(vec3(0.42, 0.55 - 0.25 * uPhase, 0.66)))), 180.0);
+        float sunStr = mix(1.5, 0.9, clamp(uPhase, 0.0, 1.0));
+        sunStr = mix(sunStr, 0.08, clamp(uPhase - 1.0, 0.0, 1.0));
+        col += vec3(1.0, 0.92, 0.72) * sun * sunStr;
+        // žvaigždės naktį
+        float stars = 0.0;
+        if (uPhase > 1.2) {
+          float n = fract(sin(dot(floor(vW.xy * 80.0), vec2(12.9898,78.233))) * 43758.5453);
+          stars = step(0.985, n) * smoothstep(1.2, 2.0, uPhase);
+        }
+        col += vec3(0.85, 0.92, 1.0) * stars;
         gl_FragColor = vec4(col, 1.0);
       }
     `
   });
-  mat.uniforms.uTime = { value: 0 };
   skyMesh = new THREE.Mesh(geo, mat);
   skyMesh.renderOrder = -10;
   scene.add(skyMesh);
@@ -912,6 +957,7 @@ function buildWater() {
   waterU = {
     uTime: { value: 0 },
     uWarm: { value: W.warmth },
+    uPhase: { value: 0 },
     uAmp: { value: 1.0 },
     uRingR: { value: 0 },
     uRingPos: { value: new THREE.Vector3(0, -100, 0) },
@@ -949,15 +995,23 @@ function buildWater() {
       }
     `,
     fragmentShader: `
-      uniform float uTime; uniform float uWarm;
+      uniform float uTime; uniform float uWarm; uniform float uPhase;
       varying vec3 vW; varying vec3 vN; varying float vD;
       void main(){
         vec3 V = normalize(cameraPosition - vW);
         float fres = pow(1.0 - abs(dot(V, vN)), 3.0);
         vec3 topTurq = vec3(0.34, 0.80, 0.78);
         vec3 deep = vec3(0.02, 0.18, 0.29);
+        vec3 setTop = vec3(0.92, 0.42, 0.28);
+        vec3 setDeep = vec3(0.28, 0.08, 0.22);
+        vec3 nightTop = vec3(0.12, 0.18, 0.48);
+        vec3 nightDeep = vec3(0.02, 0.04, 0.16);
+        topTurq = mix(topTurq, setTop, clamp(uPhase, 0.0, 1.0));
+        deep = mix(deep, setDeep, clamp(uPhase, 0.0, 1.0));
+        topTurq = mix(topTurq, nightTop, clamp(uPhase - 1.0, 0.0, 1.0));
+        deep = mix(deep, nightDeep, clamp(uPhase - 1.0, 0.0, 1.0));
         vec3 base = mix(topTurq, deep, smoothstep(18.0, 150.0, vD));
-        base = mix(base, vec3(1.0,0.82,0.48), uWarm * 0.32);
+        base = mix(base, vec3(1.0,0.82,0.48), uWarm * 0.32 * (1.0 - clamp(uPhase - 0.4, 0.0, 1.0)));
         float c = sin(vW.x*0.7 + uTime*0.9) * sin(vW.z*0.8 - uTime*0.7)
                 + 0.6 * sin(vW.x*1.3 - uTime*1.4) * sin(vW.z*0.9 + uTime*1.1);
         c = 0.5 + 0.25*c;
@@ -991,6 +1045,7 @@ function buildWater() {
 function updateWater(dt) {
   waterU.uTime.value = W.time;
   waterU.uWarm.value = W.warmth;
+  if (waterU.uPhase) waterU.uPhase.value = W.dayPhase === 'night' ? 2 : W.dayPhase === 'sunset' ? 1 : 0;
   const breath = Math.sin(W.time * Math.PI * 2 / 12);
   waterU.uAmp.value = 1.0 + breath * 0.18;
   if (W.ringRipple > 0) {
@@ -1005,7 +1060,8 @@ function updateWater(dt) {
   const depth = Math.max(0, -camY);
   const fogCol = new THREE.Color(PAL.turq).lerp(new THREE.Color(PAL.deep), smooth(0, 40, depth));
   fogCol.lerp(new THREE.Color(0xFFD27A), W.warmth * 0.22);
-  if (W.reefTint) fogCol.lerp(W.reefTint, 0.34);
+  const tintMix = W.dayPhase === 'night' ? 0.72 : W.dayPhase === 'sunset' ? 0.58 : 0.28;
+  if (W.reefTint) fogCol.lerp(W.reefTint, tintMix);
   scene.fog.color.copy(fogCol);
   scene.fog.density = 0.0115 + smooth(0, 60, depth) * 0.006 + (W.reefFogBoost || 0);
 }
@@ -2961,42 +3017,58 @@ const PEARL_COLORS = [0xff398b, 0x45f264, 0xffc329, 0xbb59ff, 0x36baff];
 
 
 function applyReefMood(cfg) {
+  W.dayPhase = cfg.dayPhase || 'day';
   W.reefTint = new THREE.Color(cfg.tint || 0x74dff2);
   W.reefFogBoost = cfg.fogBoost || 0;
   W.fishGlow = cfg.fishGlow || 0.08;
   W.forceJellies = !!cfg.jellys;
+  if (shell) {
+    shell.classList.remove('phase-day', 'phase-sunset', 'phase-night');
+    shell.classList.add('phase-' + W.dayPhase);
+  }
+  if (renderer && cfg.clear != null) {
+    renderer.setClearColor(cfg.clear, 1);
+  }
   if (W.hemi && W.sun && W.fill) {
     if (cfg.dayPhase === 'night') {
-      W.hemi.color.setHex(0x9dbbff);
-      W.hemi.groundColor.setHex(0x0b2244);
-      W.hemi.intensity = 0.48;
-      W.sun.color.setHex(0x7ea6ff);
-      W.sun.intensity = 0.55;
-      W.fill.color.setHex(0x59b8ff);
-      W.fill.intensity = 0.75;
-      if (archCore) { archCore.color.setHex(0x8dd8ff); archCore.intensity = 2.6; }
+      W.hemi.color.setHex(0x6a88ff);
+      W.hemi.groundColor.setHex(0x050d28);
+      W.hemi.intensity = 0.32;
+      W.sun.color.setHex(0x6e8fff);
+      W.sun.intensity = 0.28;
+      W.fill.color.setHex(0x3a7dff);
+      W.fill.intensity = 0.95;
+      if (archCore) { archCore.color.setHex(0x8dd8ff); archCore.intensity = 3.4; }
     } else if (cfg.dayPhase === 'sunset') {
-      W.hemi.color.setHex(0xffddb8);
-      W.hemi.groundColor.setHex(0x185d68);
-      W.hemi.intensity = 0.78;
-      W.sun.color.setHex(0xffc17a);
-      W.sun.intensity = 1.3;
-      W.fill.color.setHex(0xff9e73);
-      W.fill.intensity = 0.48;
-      if (archCore) { archCore.color.setHex(0xffd27a); archCore.intensity = 2.4; }
+      W.hemi.color.setHex(0xffb080);
+      W.hemi.groundColor.setHex(0x4a2038);
+      W.hemi.intensity = 0.62;
+      W.sun.color.setHex(0xff8a3a);
+      W.sun.intensity = 1.05;
+      W.fill.color.setHex(0xff6a4a);
+      W.fill.intensity = 0.72;
+      if (archCore) { archCore.color.setHex(0xffb24a); archCore.intensity = 3.0; }
     } else {
       W.hemi.color.setHex(0x8ED8F0);
       W.hemi.groundColor.setHex(0x0E7C86);
-      W.hemi.intensity = 0.90;
+      W.hemi.intensity = 0.95;
       W.sun.color.setHex(0xFFE8B0);
-      W.sun.intensity = 2.1;
+      W.sun.intensity = 2.25;
       W.fill.color.setHex(0x9BE8E0);
       W.fill.intensity = 0.55;
       if (archCore) { archCore.color.setHex(0xFFD27A); archCore.intensity = 2.2; }
     }
   }
-  if (skyMesh && skyMesh.material && skyMesh.material.color) {
-    skyMesh.material.color.setHex(cfg.dayPhase === 'night' ? 0x17315c : cfg.dayPhase === 'sunset' ? 0xffb27a : 0xffffff);
+  if (skyMesh && skyMesh.material && skyMesh.material.uniforms && skyMesh.material.uniforms.uPhase) {
+    skyMesh.material.uniforms.uPhase.value = cfg.dayPhase === 'night' ? 2 : cfg.dayPhase === 'sunset' ? 1 : 0;
+  }
+  if (waterU && waterU.uPhase) {
+    waterU.uPhase.value = cfg.dayPhase === 'night' ? 2 : cfg.dayPhase === 'sunset' ? 1 : 0;
+  }
+  if (sunSprite) {
+    sunSprite.visible = cfg.dayPhase !== 'night';
+    if (cfg.dayPhase === 'sunset') sunSprite.material.color.setHex(0xff7a2a);
+    else sunSprite.material.color.setHex(0xfff2c8);
   }
 }
 
@@ -3049,7 +3121,47 @@ function applyReefLevel(nextLevel, announce) {
     }
   }
   updatePearlHud();
-  if (announce) showToast('Naujas rifas: ' + cfg.name + '! ' + (reefLevel === 1 ? 'Ieškok laivo ir skrynios!' : 'Atrask milžinišką kalmarą!'), 3200);
+  if (announce) {
+    const tip = reefLevel === 1 ? 'IEŠKOK LAIVO IR SKRYNIOS!' : reefLevel === 2 ? 'ATRASK MILŽINIŠKĄ KALMARĄ!' : '';
+    showLevelBanner(cfg, tip);
+  }
+}
+
+function flashScreen() {
+  if (!uiFlash) return;
+  uiFlash.classList.add('on');
+  setTimeout(() => uiFlash && uiFlash.classList.remove('on'), 180);
+}
+
+function showLevelBanner(cfg, tip) {
+  if (!uiLevelBanner) {
+    showToast((cfg.emoji || '') + ' ' + cfg.name + (tip ? ' · ' + tip : ''), 3600);
+    return;
+  }
+  flashScreen();
+  uiLevelEmoji.textContent = cfg.emoji || '🌊';
+  uiLevelTitle.textContent = cfg.name || 'RIFAS';
+  uiLevelSub.textContent = 'RIFAS ' + (reefLevel + 1) + (tip ? ' · ' + tip : '');
+  uiLevelBanner.classList.remove('on');
+  void uiLevelBanner.offsetWidth;
+  uiLevelEmoji.style.animation = 'none';
+  void uiLevelEmoji.offsetWidth;
+  uiLevelEmoji.style.animation = '';
+  uiLevelBanner.classList.add('on');
+  clearTimeout(W.levelBannerTimer);
+  W.levelBannerTimer = setTimeout(() => {
+    if (uiLevelBanner) uiLevelBanner.classList.remove('on');
+  }, 3400);
+  // Dideli spark efektai aplink delfiną
+  if (D.pos) {
+    const cols = cfg.dayPhase === 'night' ? [0x6e8fff, 0xffffff, 0x9be8e0] : cfg.dayPhase === 'sunset' ? [0xff7a2a, 0xffd27a, 0xff398b] : [0xffe8b0, 0x5ad8f5, 0x45f264];
+    for (let i = 0; i < 10; i++) {
+      const p = D.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 8));
+      spawnSpark(p, cols[i % cols.length], 3.2 + Math.random() * 2);
+    }
+  }
+  try { audio.chime(1.2); } catch (_) {}
+  showToast((cfg.emoji || '') + ' ' + cfg.longName, 2800);
 }
 
 function buildUIWorld() {
@@ -3081,12 +3193,13 @@ function buildUIWorld() {
 }
 function updatePearlHud() {
   if (!pearlHud) return;
+  const cfg = REEF_LEVELS[reefLevel] || REEF_LEVELS[0];
   pearlHud.classList.toggle('on',W.started && ready && !failed && !W.helpOpen);
   pearlHud.classList.toggle('done',reefLevel===REEF_LEVELS.length-1 && pearlCount===PEARLS_PER_LEVEL);
-  pearlNumber.textContent = 'Rifas ' + (reefLevel + 1) + ' · ' + pearlCount + ' / ' + PEARLS_PER_LEVEL;
-  if (reefTransition) pearlHint.textContent = 'Keliaujam į kitą rifą...';
-  else if (reefLevel===REEF_LEVELS.length-1 && pearlCount===PEARLS_PER_LEVEL) pearlHint.textContent='Visi rifai įveikti!';
-  else pearlHint.textContent='Plauk prie perlo!';
+  pearlNumber.textContent = (cfg.emoji || '') + ' RIFAS ' + (reefLevel + 1) + ' · ' + pearlCount + ' / ' + PEARLS_PER_LEVEL;
+  if (reefTransition) pearlHint.textContent = 'KELIAUJAM Į KITĄ RIFĄ...';
+  else if (reefLevel===REEF_LEVELS.length-1 && pearlCount===PEARLS_PER_LEVEL) pearlHint.textContent='VISI RIFAI ĮVEIKTI!';
+  else pearlHint.textContent='PLAUK PRIE PERLO!';
 }
 function updatePearls(dt) {
   if (!D.pos || !pearls.length) return;
@@ -3105,17 +3218,41 @@ function updatePearls(dt) {
       if (pearlCount >= PEARLS_PER_LEVEL) {
         if (reefLevel < REEF_LEVELS.length - 1) {
           reefTransition = true;
-          pearlHint.textContent = 'Keliaujam į kitą rifą...';
-          showToast('Puiku! Keliaujam į ' + REEF_LEVELS[reefLevel + 1].name + '!', 2400);
+          pearlHint.textContent = 'KELIAUJAM Į KITĄ RIFĄ...';
+          flashScreen();
+          const next = REEF_LEVELS[reefLevel + 1];
+          if (uiLevelBanner) {
+            uiLevelEmoji.textContent = '🎉';
+            uiLevelTitle.textContent = 'ŠAUNU!';
+            uiLevelSub.textContent = 'DABAR ' + next.name;
+            uiLevelBanner.classList.add('on');
+          }
+          showToast('ŠAUNU! DABAR ' + next.emoji + ' ' + next.name, 2600);
           audio.chime(1);
+          if (D.pos) {
+            for (let i = 0; i < 12; i++) {
+              spawnSpark(D.pos.clone().add(new THREE.Vector3((Math.random()-.5)*6,(Math.random()-.5)*4,(Math.random()-.5)*6)), 0xffd27a, 4);
+            }
+          }
           const completedLevel = reefLevel;
-          setTimeout(() => { if (reefTransition && reefLevel === completedLevel) applyReefLevel(completedLevel + 1, true); }, 900);
+          setTimeout(() => {
+            if (reefTransition && reefLevel === completedLevel) applyReefLevel(completedLevel + 1, true);
+          }, 2200);
         } else {
-          showToast('Valio! Įveikei visus rifus ir surinkai 15 perlų!', 4800);
+          flashScreen();
+          if (uiLevelBanner) {
+            uiLevelEmoji.textContent = '🏆';
+            uiLevelTitle.textContent = 'ŠAUNU!';
+            uiLevelSub.textContent = 'VISI RIFAI ĮVEIKTI';
+            uiLevelBanner.classList.add('on');
+            clearTimeout(W.levelBannerTimer);
+            W.levelBannerTimer = setTimeout(() => uiLevelBanner && uiLevelBanner.classList.remove('on'), 4200);
+          }
+          showToast('ŠAUNU! VISI 15 PERLŲ!', 4800);
           audio.chime(1);
         }
       } else {
-        showToast('Perlas! ' + pearlCount + ' / ' + PEARLS_PER_LEVEL, 1100);
+        showToast('PERLAS! ' + pearlCount + ' / ' + PEARLS_PER_LEVEL, 1100);
       }
       continue;
     }
@@ -3127,8 +3264,8 @@ function updatePearls(dt) {
     const forward = dx * Math.sin(D.yaw) + dz * Math.cos(D.yaw);
     const right = -dx * Math.cos(D.yaw) + dz * Math.sin(D.yaw);
     pearlArrow.style.transform = 'rotate(' + Math.atan2(right, forward) + 'rad)';
-    const vertical = dy > 1.2 ? ' · kilk' : dy < -1.2 ? ' · nerk' : '';
-    pearlHint.textContent = Math.max(1, Math.round(best)) + ' m' + vertical;
+    const vertical = dy > 1.2 ? ' · KILK' : dy < -1.2 ? ' · NERK' : '';
+    pearlHint.textContent = Math.max(1, Math.round(best)) + ' M' + vertical;
   }
   if (pearlHud) pearlHud.classList.toggle('on', W.started && ready && !failed && !W.helpOpen);
 }
@@ -3900,12 +4037,11 @@ function p_radius(i) { return PLACES[i].radius; }
 
 function updateWarmth(dt) {
   W.warmth += (W.warmthTarget - W.warmth) * (1 - Math.exp(-dt / 1.1));
-  if (W.sun) {
+  // Neperrašom dienos/vakaro/nakties šviesų — tik švelnus šilumos poslinkis dieną
+  if (W.dayPhase === 'day' && W.sun && W.hemi) {
     W.sun.color.set(PAL.sun).lerp(new THREE.Color(PAL.gold), W.warmth);
-    W.sun.intensity = 2.1 + W.warmth * 0.55;
-  }
-  if (W.hemi) {
-    W.hemi.color.set(0x8ED8F0).lerp(new THREE.Color(0xFFE8B0), W.warmth * 0.4);
+    W.sun.intensity = 2.1 + W.warmth * 0.45;
+    W.hemi.color.set(0x8ED8F0).lerp(new THREE.Color(0xFFE8B0), W.warmth * 0.35);
   }
 }
 
