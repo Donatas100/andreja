@@ -775,35 +775,6 @@
     }
   }
 
-  function speakText(text) {
-    try {
-      if (!window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(text).toLowerCase());
-      u.lang = 'lt-LT';
-      u.rate = 0.9;
-      window.speechSynthesis.speak(u);
-    } catch (_) {}
-  }
-
-  function speakLettersThenWord(word) {
-    try {
-      if (!window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      const letters = String(word).split('');
-      letters.forEach((ch, i) => {
-        const u = new SpeechSynthesisUtterance(ch.toLowerCase());
-        u.lang = 'lt-LT';
-        u.rate = 0.85;
-        window.speechSynthesis.speak(u);
-      });
-      const whole = new SpeechSynthesisUtterance(String(word).toLowerCase());
-      whole.lang = 'lt-LT';
-      whole.rate = 0.9;
-      window.speechSynthesis.speak(whole);
-    } catch (_) {}
-  }
-
   function note(freq, start, dur, type = 'triangle', vol = 0.14, freqEnd = null) {
     const ctx = state.audioCtx;
     if (!ctx) return;
@@ -1081,7 +1052,6 @@
       state.phase = 'BUILD';
       renderSlots(item, 0);
       renderChoices(buildSlotChoices(item, 0));
-      speakLettersThenWord(item.word);
       state.busy = false;
     } else {
       const activeIdx = state.filled.indexOf(false);
@@ -1089,14 +1059,12 @@
       state.busy = true;
       const filledCount = state.filled.filter(Boolean).length;
       playTone('step', filledCount);
-      speakText(letter);
       const slotEl = el.slots.querySelector(`.slot[data-idx="${activeIdx}"]`);
       flyLetter(btnEl, slotEl, letter, () => {
         state.filled[activeIdx] = true;
         const nextIdx = state.filled.indexOf(false);
         renderSlots(item, nextIdx === -1 ? -1 : nextIdx);
         if (nextIdx === -1) {
-          speakText(item.word);
           wakeCharacter(item);
         } else {
           renderChoices(buildSlotChoices(item, nextIdx));
