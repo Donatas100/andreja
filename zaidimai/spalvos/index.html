@@ -475,12 +475,24 @@
         const kampas = i * 40;
         const lapelis = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         // Grakštus smailėjantis vainiklapio kontūras
-        lapelis.setAttribute('d', 'M 150 150 C 130 90, 125 35, 150 15 C 175 35, 170 90, 150 150 Z');
+        // Ramunės žiedlapis — platesnis, apvalesnis
+        lapelis.setAttribute('d', 'M 150 150 C 128 105, 118 55, 150 22 C 182 55, 172 105, 150 150 Z');
         lapelis.setAttribute('transform', `rotate(${kampas} 150 150)`);
         lapelis.setAttribute('class', 'lotoso-lapelis lapelis-uzdarytas');
         lapelis.setAttribute('id', `lapelis-${i}`);
         grupe.appendChild(lapelis);
       }
+    }
+
+    function pasakytiSpalva(pavadinimas) {
+      try {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(pavadinimas).toLowerCase());
+        u.lang = 'lt-LT';
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
     }
 
     /* ŽVAIGŽDŽIŲ SKAITYMAS IR ATNAUJINIMAS */
@@ -548,6 +560,7 @@
       busena.dabartineSpalva = busena.likusiosSpalvos.pop();
       const ieskomaEl = document.getElementById('ieskoma-spalva');
       ieskomaEl.textContent = busena.dabartineSpalva.pavadinimas;
+      pasakytiSpalva(busena.dabartineSpalva.pavadinimas);
 
       // Parinkti 4 variantus: 1 teisingas + 3 klaidingi iš visų 9 spalvų
       const kitosSpalvos = SPALVOS.filter(s => s.id !== busena.dabartineSpalva.id);

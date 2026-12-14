@@ -420,6 +420,11 @@
   .day-btn:active:not(:disabled) {
     transform: scale(0.96);
   }
+  .day-btn .btn-num {
+    color: var(--gold, #fbbf24);
+    font-weight: 900;
+    margin-right: 4px;
+  }
   .day-btn .btn-pre {
     color: var(--text);
   }
@@ -966,7 +971,7 @@
 
     if (dayIdx !== null && dayIdx !== undefined) {
       const d = DAYS[dayIdx];
-      inner.innerHTML = `<span style="color:${d.color}">${d.pre}</span><span class="word-suf">${d.suf}</span>`;
+      inner.innerHTML = `<span style="color:${d.color}">${d.id + 1}. ${d.pre}</span><span class="word-suf">${d.suf}</span>`;
     } else if (isPraise) {
       inner.innerHTML = `<span class="word-praise">${customText}</span>`;
     } else {
@@ -1059,7 +1064,7 @@
         btn.classList.add('hint-glow');
       }
 
-      btn.innerHTML = `<span class="btn-pre">${d.pre}</span><span class="btn-suf">${d.suf}</span>`;
+      btn.innerHTML = `<span class="btn-num">${d.id + 1}</span><span class="btn-pre">${d.pre}</span><span class="btn-suf">${d.suf}</span>`;
       btn.addEventListener('click', () => onDayClick(dayIdx, btn));
       grid.appendChild(btn);
     });

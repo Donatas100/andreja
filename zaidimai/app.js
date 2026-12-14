@@ -2216,12 +2216,10 @@
       if (el.stickerHandles) el.stickerHandles.classList.add('hidden');
       return;
     }
-    const rect = el.worldStage.getBoundingClientRect();
-    const sx = (s.x / el.worldPaint.width) * rect.width;
-    const sy = (s.y / el.worldPaint.height) * rect.height;
+    // Įrankiai po paveikslu — netrukdo piešti
     el.stickerHandles.classList.remove('hidden');
-    el.stickerHandles.style.left = `${sx}px`;
-    el.stickerHandles.style.top = `${sy}px`;
+    el.stickerHandles.style.left = '';
+    el.stickerHandles.style.top = '';
   }
 
   function selectSticker(id) {
@@ -3061,13 +3059,16 @@
 
   /* ——— Music orchestra ——— */
   const MUSIC_ROUNDS = 8;
+  // Pilna gama: do re mi fa sol la si do
   const MUSIC_PADS = [
-    { id: 0, emoji: '🐱', label: 'KATĖ', freq: 261.63, color: '#fda4af' },
-    { id: 1, emoji: '🐶', label: 'ŠUO', freq: 293.66, color: '#fdba74' },
-    { id: 2, emoji: '🐸', label: 'VARLĖ', freq: 329.63, color: '#86efac' },
-    { id: 3, emoji: '🐤', label: 'VIŠČIUKAS', freq: 392.0, color: '#fde047' },
-    { id: 4, emoji: '🐰', label: 'ZUIKIS', freq: 440.0, color: '#93c5fd' },
-    { id: 5, emoji: '🦄', label: 'VIENARAGIS', freq: 523.25, color: '#d8b4fe' },
+    { id: 0, emoji: '🐱', label: 'DO', freq: 261.63, color: '#fda4af' },
+    { id: 1, emoji: '🐶', label: 'RE', freq: 293.66, color: '#fdba74' },
+    { id: 2, emoji: '🐸', label: 'MI', freq: 329.63, color: '#86efac' },
+    { id: 3, emoji: '🐥', label: 'FA', freq: 349.23, color: '#fef08a' },
+    { id: 4, emoji: '🐤', label: 'SOL', freq: 392.0, color: '#fde047' },
+    { id: 5, emoji: '🐰', label: 'LA', freq: 440.0, color: '#93c5fd' },
+    { id: 6, emoji: '🦊', label: 'SI', freq: 493.88, color: '#c4b5fd' },
+    { id: 7, emoji: '🦄', label: 'DO', freq: 523.25, color: '#d8b4fe' },
   ];
 
   function stopMusicTimers() {

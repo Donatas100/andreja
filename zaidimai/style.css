@@ -917,18 +917,20 @@ main {
 }
 
 .sticker-handles {
-  position: absolute;
+  position: relative;
   z-index: 8;
   display: flex;
-  gap: 6px;
-  transform: translate(-50%, -120%);
+  justify-content: center;
+  gap: 10px;
+  margin: 8px auto 0;
+  padding: 6px 0;
   pointer-events: auto;
 }
 .sticker-handles.hidden { display: none; }
 .handle-btn {
   appearance: none;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.7);
   background: rgba(15, 8, 40, 0.82);
@@ -1210,9 +1212,9 @@ main {
 
 .music-pads {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  max-width: 520px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 560px;
   margin: 0 auto;
   padding: 4px 0 12px;
 }

@@ -241,12 +241,12 @@ const POOLS={
   LIETUS:[
     {w:'LIETPALTIS',s:'KŪNAS',e:'🧥',ok:true},
     {w:'KEPURĖ',s:'GALVA',e:'🧢',ok:true},
-    {w:'KREPŠINIAI',s:'KOJOS',e:'👖',ok:true},
-    {w:'MAIKĖ',s:'KŪNAS',e:'👕',ok:false}
+    {w:'KELNĖS',s:'KOJOS',e:'👖',ok:true},
+    {w:'MAIKĖ',s:'KŪNAS',e:'👕',ok:true,under:true}
   ],
   SNIEGAS:[
     {w:'STRIUKĖ',s:'KŪNAS',e:'🧥',ok:true},
-    {w:'KEPURĖ',s:'GALVA',e:'🧢',ok:true},
+    {w:'KEPURĖ',s:'GALVA',e:'🧶',ok:true},
     {w:'KELNĖS',s:'KOJOS',e:'👖',ok:true},
     {w:'ŠORTAI',s:'KOJOS',e:'🩳',ok:false}
   ],
@@ -264,8 +264,7 @@ const META={
   'KEPURĖ':{tone:740,color:'#4ade80'},
   'ŠORTAI':{tone:440,color:'#fb7185'},
   'LIETPALTIS':{tone:520,color:'#67e8f9'},
-  'KELNĖS':{tone:380,color:'#c084fc'},
-  'KREPŠINIAI':{tone:600,color:'#4ade80'}
+  'KELNĖS':{tone:380,color:'#c084fc'}
 };
 
 const THREADS={
@@ -274,8 +273,7 @@ const THREADS={
   'KEPURĖ':['M20 56A30 30 0 0 1 80 56','M30 56A20 20 0 0 1 70 56','M40 56A10 10 0 0 1 60 56','M12 70H88'],
   'ŠORTAI':['M12 86L40 18','M30 86L58 18','M48 86L76 18','M66 86L94 18'],
   'LIETPALTIS':['M18 18L82 82','M82 18L18 82','M8 50H92','M50 8V92'],
-  'KELNĖS':['M28 10V90','M50 10V90','M72 10V90','M28 34H50','M50 64H72'],
-  'KREPŠINIAI':['M12 44L28 30L44 44L60 30L76 44','M12 68L28 54L44 68L60 54L76 68']
+  'KELNĖS':['M28 10V90','M50 10V90','M72 10V90','M28 34H50','M50 64H72']
 };
 
 const SHADOW={
@@ -580,7 +578,7 @@ function renderCloset(){
 /* ---------- DRABUŽIAI ---------- */
 function buildItems(id){
   return POOLS[id].map(it=>({
-    word:it.w, slot:it.s, emoji:it.e, correct:it.ok,
+    word:it.w, slot:it.s, emoji:it.e, correct:it.ok, under:!!it.under,
     tone:(META[it.w]||{tone:600}).tone,
     color:(META[it.w]||{color:'#c084fc'}).color,
     memory:S.memoryItem===it.w
@@ -590,9 +588,24 @@ function buildItems(id){
 function fillSlot(item){
   const d=SLOTDEF[item.slot];
   const g=$('wear-'+item.slot);
-  g.innerHTML=
-    '<text class="gar" x="'+d.p.x+'" y="'+d.p.y+'" text-anchor="middle" dominant-baseline="central" font-size="'+d.p.s+'">'+item.emoji+'</text>'+
-    '<g transform="translate('+d.st.x+','+d.st.y+')"><path class="slotStar on" d="'+SPARK+'"/></g>';
+  const under = S.under && S.under[item.slot];
+  const outer = item.under ? (S.filled[item.slot] || null) : item;
+  if(item.under){
+    if(!S.under) S.under={};
+    S.under[item.slot]=item;
+  }
+  const showUnder = S.under && S.under[item.slot];
+  const showOuter = item.under ? S.filled[item.slot] : item;
+  let html='';
+  if(showUnder && showOuter && showUnder.word !== (showOuter && showOuter.word)){
+    html += '<text class="gar" x="'+(d.p.x-14)+'" y="'+d.p.y+'" text-anchor="middle" dominant-baseline="central" font-size="'+(d.p.s*0.85)+'">'+showUnder.emoji+'</text>';
+    html += '<text class="gar" x="'+(d.p.x+16)+'" y="'+d.p.y+'" text-anchor="middle" dominant-baseline="central" font-size="'+(d.p.s*1.05)+'">'+showOuter.emoji+'</text>';
+  } else {
+    const one = showOuter || showUnder || item;
+    html += '<text class="gar" x="'+d.p.x+'" y="'+d.p.y+'" text-anchor="middle" dominant-baseline="central" font-size="'+(d.p.s*1.15)+'">'+one.emoji+'</text>';
+  }
+  html += '<g transform="translate('+d.st.x+','+d.st.y+')"><path class="slotStar on" d="'+SPARK+'"/></g>';
+  g.innerHTML=html;
   const rect=$('slot-'+item.slot);
   rect.classList.add('filled');
   $('lab-'+item.slot).classList.add('on');
@@ -650,6 +663,7 @@ function pickWeather(exclude){
 function loadWeather(id){
   S.weatherId=id;
   S.filled={GALVA:null,KŪNAS:null,KOJOS:null};
+  S.under={};
   const w=WEATHERS[id];
   const scene=$('scene');
   scene.style.setProperty('--acc',w.accent);
@@ -693,7 +707,8 @@ async function nextWeather(){
 
 async function onTry(item,btn){
   if(S.busy) return;
-  if(item.correct&&S.filled[item.slot]) return;
+  if(item.correct && item.under && S.under && S.under[item.slot]) return;
+  if(item.correct && !item.under && S.filled[item.slot]) return;
 
   S.busy=true;
   ensureAmbient();
@@ -712,8 +727,15 @@ async function onTry(item,btn){
   if(item.correct){
     btn.classList.add('gone');
     await flyer(item.emoji,from,to);
-    fillSlot(item);
-    S.filled[item.slot]=item;
+    if(item.under){
+      if(!S.under) S.under={};
+      S.under[item.slot]=item;
+      fillSlot(item);
+      // apatinis sluoksnis vienas neužbaigia aprangos — reikia viršutinio
+    } else {
+      S.filled[item.slot]=item;
+      fillSlot(item);
+    }
     if(S.history.indexOf(item.word)<0) S.history.push(item.word);
     playDing();
     dollHop();
